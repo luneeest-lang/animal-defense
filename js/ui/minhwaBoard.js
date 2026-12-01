@@ -1,6 +1,8 @@
 // 민화·한지 화풍 맵 그리기 (docs/art-bible.md 4·6절). 세로 맵은 돌리지 않으니 맵 좌표 그대로 그린다.
 // - 바탕(한지·길·높은 단·돗자리)은 한 번 그려 두고 다시 쓴다(칸 크기·화면 배율이 바뀌면 다시 그린다)
 // - 요괴 문과 먹 소용돌이 블랙홀은 매 프레임 그린다
+import { trailShape } from './trail.js';
+
 export const HANJI = '#efe3c8';
 export const INK = '#2a2420';
 const SEAL = '#b8322a';
@@ -48,6 +50,121 @@ export function fillPaper(ctx, x, y, w, h) {
 }
 
 // 바탕 한 장: 한지 + 송록 담채, 먹 붓 길, 높은 단(나무 벽·밝은 윗면·돗자리 자리)
+// 길: 둥근 굽이·들쭉날쭉한 가장자리의 흙길(바다는 물길). 몬스터가 걷는 꺾은선은 늘 이 안에 있다(ui/trail.js)
+function trailPoly(x, t, grow = 0) {
+  x.beginPath();
+  t.left.forEach(([px, py], i) => {
+    const s = t.samples[i];
+    const gx = px + s.nx * grow;
+    const gy = py + s.ny * grow;
+    if (i) x.lineTo(gx, gy);
+    else x.moveTo(gx, gy);
+  });
+  for (let i = t.right.length - 1; i >= 0; i--) {
+    const s = t.samples[i];
+    x.lineTo(t.right[i][0] - s.nx * grow, t.right[i][1] - s.ny * grow);
+  }
+  x.closePath();
+}
+
+function drawTrail(x, map, cell, look) {
+  const t = trailShape(map.waypoints, cell, 7);
+  const r = seeded(13);
+  const water = look.kind === 'raft';
+  const S = t.samples;
+  // 먹 번진 테두리: 조금 넓게 여러 번 옅게
+  for (let k = 0; k < 3; k++) {
+    x.fillStyle = `rgba(42,36,32,${0.09 + k * 0.03})`;
+    trailPoly(x, t, cell * (0.07 - k * 0.025));
+    x.fill();
+  }
+  x.fillStyle = look.path;
+  trailPoly(x, t);
+  x.fill();
+  x.save();
+  trailPoly(x, t);
+  x.clip();
+  // 가장자리는 진하게, 가운데는 밟혀서 밝게
+  x.lineJoin = 'round';
+  x.lineCap = 'round';
+  const band = (style, width, off) => {
+    x.strokeStyle = style;
+    x.lineWidth = width;
+    x.beginPath();
+    S.forEach((s, i) => {
+      const px = s.x + s.nx * off * s.half;
+      const py = s.y + s.ny * off * s.half;
+      if (i) x.lineTo(px, py);
+      else x.moveTo(px, py);
+    });
+    x.stroke();
+  };
+  const edge = water ? 'rgba(30,60,100,0.16)' : 'rgba(90,55,25,0.16)';
+  band(edge, cell * 0.16, 0.92);
+  band(edge, cell * 0.16, -0.92);
+  band(water ? 'rgba(255,255,255,0.18)' : 'rgba(255,240,205,0.28)', cell * 0.26, 0);
+  // 흙 얼룩(물길은 잔물결)
+  const n = Math.round(S.length * 1.2);
+  for (let i = 0; i < n; i++) {
+    const s = S[Math.floor(r() * S.length)];
+    const o = (r() * 2 - 1) * s.half * 0.85;
+    const px = s.x + s.nx * o;
+    const py = s.y + s.ny * o;
+    if (water) {
+      if (r() < 0.25) {
+        x.strokeStyle = 'rgba(255,255,255,0.35)';
+        x.lineWidth = Math.max(1, cell * 0.025);
+        x.beginPath();
+        x.arc(px, py, cell * 0.08, Math.PI * 1.15, Math.PI * 1.85);
+        x.stroke();
+      }
+    } else {
+      x.fillStyle = `rgba(90,60,30,${r() * 0.13})`;
+      x.fillRect(px, py, 1 + r() * 2.5, 1 + r() * 2);
+    }
+  }
+  // 조약돌: 길 가장자리 쪽에 드문드문(가운데는 비운다)
+  if (!water) {
+    for (let i = 0; i < S.length / 7; i++) {
+      const s = S[Math.floor(r() * S.length)];
+      const o = (r() < 0.5 ? -1 : 1) * s.half * (0.5 + r() * 0.35);
+      const rx = cell * (0.035 + r() * 0.035);
+      x.fillStyle = r() < 0.5 ? '#b0a596' : '#c9bfae';
+      x.strokeStyle = 'rgba(42,36,32,0.55)';
+      x.lineWidth = Math.max(1, cell * 0.018);
+      x.beginPath();
+      x.ellipse(s.x + s.nx * o, s.y + s.ny * o, rx, rx * 0.7, r() * Math.PI, 0, Math.PI * 2);
+      x.fill();
+      x.stroke();
+    }
+  }
+  x.restore();
+  // 길가: 흙길은 풀 포기, 물길은 갈대 대신 흰 물거품 점
+  for (let i = 0; i < S.length / 4; i++) {
+    const idx = Math.floor(r() * S.length);
+    const s = S[idx];
+    const side = r() < 0.5 ? 1 : -1;
+    const [ex, ey] = side > 0 ? t.left[idx] : t.right[idx];
+    if (water) {
+      x.fillStyle = 'rgba(255,255,255,0.5)';
+      x.beginPath();
+      x.arc(ex - s.nx * side * cell * 0.03, ey - s.ny * side * cell * 0.03, cell * (0.02 + r() * 0.025), 0, Math.PI * 2);
+      x.fill();
+      continue;
+    }
+    const h = cell * (0.1 + r() * 0.08);
+    x.strokeStyle = r() < 0.5 ? 'rgba(79,138,62,0.75)' : 'rgba(47,90,40,0.75)';
+    x.lineWidth = Math.max(1, cell * 0.025);
+    x.lineCap = 'round';
+    x.beginPath();
+    for (const lean of [-0.6, 0, 0.6]) {
+      x.moveTo(ex, ey);
+      x.lineTo(ex + lean * h * 0.5, ey - h * (1 - Math.abs(lean) * 0.3));
+    }
+    x.stroke();
+  }
+}
+
 const LOOK = { wash: '120,150,90', wall: WALL, top: ['#f6ecd6', '#e4d4b2'], kind: 'wood', path: PATH };
 
 function drawStatic(x, map, cell) {
@@ -75,37 +192,7 @@ function drawStatic(x, map, cell) {
     }
   }
 
-  // 길: 위로 한 칸 더 뻗어 요괴 문까지 잇는다. 먹 붓 테두리를 여러 번 겹쳐 마른 붓 느낌
-  const pts = map.waypoints.map(([c, r]) => [(c + 0.5) * cell, (r + 0.5) * cell]);
-  pts.unshift([pts[0][0], pts[0][1] - cell * 0.5]);
-  const line = (style, width, jitter, rnd) => {
-    x.save();
-    x.lineJoin = 'round';
-    x.lineCap = 'round';
-    x.strokeStyle = style;
-    x.lineWidth = width;
-    x.beginPath();
-    pts.forEach(([px, py], i) => {
-      const jx = (rnd() - 0.5) * jitter;
-      const jy = (rnd() - 0.5) * jitter;
-      if (i) x.lineTo(px + jx, py + jy);
-      else x.moveTo(px + jx, py + jy);
-    });
-    x.stroke();
-    x.restore();
-  };
-  const r = seeded(7);
-  for (let k = 0; k < 6; k++) line(`rgba(42,36,32,${0.1 + r() * 0.1})`, cell * 0.92 + r() * cell * 0.08, cell * 0.07, r);
-  line(look.path, cell * 0.78, 0, r);
-  line('rgba(255,240,205,0.25)', cell * 0.3, 0, r);
-  for (let i = 0; i < map.cols * map.rows * 5; i++) {
-    const seg = Math.floor(r() * (pts.length - 1));
-    const t = r();
-    const [ax, ay] = pts[seg];
-    const [bx, by] = pts[seg + 1];
-    x.fillStyle = `rgba(90,60,30,${r() * 0.12})`;
-    x.fillRect(ax + (bx - ax) * t + (r() - 0.5) * cell * 0.6, ay + (by - ay) * t + (r() - 0.5) * cell * 0.6, 2, 2);
-  }
+  drawTrail(x, map, cell, look);
 
   // 높은 단: 그림자 → 나무 벽 → 밝은 윗면 → 먹 테두리 → 송록 담채 → 자리마다 점선 돗자리
   const wall = Math.max(6, cell * 0.2);
