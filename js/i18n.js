@@ -88,7 +88,7 @@ export const KO = {
   'ach.kills1000': '천 마리 사냥',
   'ach.kills1000.desc': '몬스터를 모두 1000마리 잡아요',
   'ach.golden10': '황금 사냥꾼',
-  'ach.golden10.desc': '황금 몬스터를 모두 10마리 잡아요',
+  'ach.golden10.desc': '금두꺼비를 모두 10마리 잡아요',
   'ach.dexMax': '도감 박사',
   'ach.dexMax.desc': '도감 하나를 최고 레벨(10)로 올려요',
   'ach.button': '🏆 업적',
@@ -175,7 +175,7 @@ export const KO = {
   'result.time': '시간',
   'result.ranking': '🏅 피해량 순위',
   'result.killCount': ({ kills }) => `처치 ${kills}`,
-  'fx.golden': '✨ 황금 몬스터 출현!',
+  'fx.golden': '✨ 금두꺼비 출현!',
   'fx.escaped': '도망갔다…',
   'fx.newMission': '🎯 새 미션!',
   'fx.missionDone': '🎯 미션 성공!',
@@ -255,7 +255,7 @@ export const EN = {
   'ach.kills1000': 'Thousand Hunts',
   'ach.kills1000.desc': 'Defeat 1000 monsters in total',
   'ach.golden10': 'Gold Hunter',
-  'ach.golden10.desc': 'Catch 10 golden monsters in total',
+  'ach.golden10.desc': 'Catch 10 golden toads in total',
   'ach.dexMax': 'Collection Expert',
   'ach.dexMax.desc': 'Raise one collection entry to max level (10)',
   'ach.button': '🏆 Achievements',
@@ -342,7 +342,7 @@ export const EN = {
   'result.time': 'Time',
   'result.ranking': '🏅 Damage ranking',
   'result.killCount': ({ kills }) => `${kills} kills`,
-  'fx.golden': '✨ A golden monster appears!',
+  'fx.golden': '✨ A golden toad appears!',
   'fx.escaped': 'It got away…',
   'fx.newMission': '🎯 New mission!',
   'fx.missionDone': '🎯 Mission complete!',
@@ -378,13 +378,13 @@ const EN_MYTHICS = {
   girin: { name: 'Girin', desc: 'Attacks very fast and is strong against bosses. Its kills give extra gold' },
 };
 const EN_ENEMIES = {
-  golden: { name: 'Golden Monster' },
-  boss: { name: 'Red Demon', skill: 'Rage — 1.5x faster below half health' },
-  slimeKing: { name: 'Slime King', skill: 'Split — releases 2 slimes at 75%, 50% and 25% health' },
-  lich: { name: 'Lich King', skill: 'Summon — calls a skeleton shield every 5 seconds' },
-  lavaGolem: { name: 'Lava Golem', skill: 'Tough — takes 30% less damage' },
-  shadowWolf: { name: 'Shadow Wolf', skill: 'Dash — 3x faster for 1.5 seconds every 6 seconds' },
-  dragon: { name: 'Black Dragon', skill: 'Roar — stuns nearby animals for 2 seconds every 8 seconds' },
+  golden: { name: 'Golden Toad' },
+  boss: { name: 'Red Dokkaebi Chief', skill: 'Rage — 1.5x faster below half health' },
+  slimeKing: { name: 'Water Ghost King', skill: 'Split — releases 2 droplets at 75%, 50% and 25% health' },
+  lich: { name: 'Grim Reaper', skill: 'Summon — calls a ghost soldier every 5 seconds' },
+  lavaGolem: { name: 'Bulgasari', skill: 'Tough — its iron body takes 30% less damage' },
+  shadowWolf: { name: 'Eodukshini', skill: 'Dash — 3x faster for 1.5 seconds every 6 seconds' },
+  dragon: { name: 'Imugi', skill: 'Roar — stuns nearby animals for 2 seconds every 8 seconds' },
 };
 const EN_MAPS = {
   meadow: { name: 'Easy', place: 'Rocky Hill' },
@@ -406,7 +406,7 @@ const EN_MISSIONS = {
   noLeak: () => 'Clear a wave without losing a life',
   awaken: () => 'Make an awakened animal',
   trio: () => 'Gather 3 of the same animal',
-  golden: () => 'Catch the golden monster',
+  golden: () => 'Catch the golden toad',
   skip: () => 'Start a wave early 3 times',
   upgrade: () => 'Upgrade animals 2 times',
   mythic: () => 'Make a mythic animal',
@@ -419,13 +419,16 @@ export const mythicDesc = (id) => (en() ? EN_MYTHICS[id].desc : MYTHICS[id].desc
 // 동물이면 동물 이름, 신화면 신화 이름
 export const unitName = (id) => (MYTHICS[id] ? mythicName(id) : towerName(id));
 // 일반 몬스터 이름과 처음 나올 때의 한 줄 안내 (보스 이름은 data/enemies.js)
+// 일반 요괴 이름과 한 줄 설명 (docs/art-bible.md 5절)
 const BASIC_ENEMIES = {
-  runner: { ko: ['붉은 도마뱀', '아주 빨라요. 사거리가 긴 동물로 일찍 잡아요.'], en: ['Red Lizard', 'Very fast. Catch it early with long-range animals.'] },
-  splitter: { ko: ['보라 슬라임', '쓰러지면 작은 슬라임 2마리로 나뉘어요.'], en: ['Purple Slime', 'Splits into 2 small slimes when defeated.'] },
-  tank: { ko: ['돌 거인', '느리지만 체력이 아주 많아요. 강한 공격을 모아요.'], en: ['Stone Giant', 'Slow but very tough. Focus your strongest attacks.'] },
-  shield: { ko: ['해골 방패병', '방패로 직접 공격을 반쯤 막아요. 독은 그대로 들어가요.'], en: ['Skeleton Shield', 'Its shield blocks about half of direct damage. Poison still works.'] },
-  bat: { ko: ['박쥐', '날아다녀서 코끼리·뱀은 공격하지 못해요. 다람쥐·펭귄·독수리로 잡아요.'], en: ['Bat', "It flies, so elephants and snakes can't hit it. Use squirrels, penguins or eagles."] },
-  healer: { ko: ['치유사', '3초마다 주변 몬스터를 회복시켜요. 먼저 잡아요!'], en: ['Healer', 'Heals nearby monsters every 3 seconds. Take it out first!'] },
+  soldier: { ko: ['도깨비 졸개', '방망이를 든 기본 요괴예요.'], en: ['Dokkaebi Grunt', 'A basic goblin with a club.'] },
+  runner: { ko: ['바람 도깨비', '아주 빨라요. 사거리가 긴 동물로 일찍 잡아요.'], en: ['Wind Dokkaebi', 'Very fast. Catch it early with long-range animals.'] },
+  splitter: { ko: ['물방울 요괴', '쓰러지면 작은 물방울 2개로 나뉘어요.'], en: ['Water Droplet', 'Splits into 2 small droplets when defeated.'] },
+  mini: { ko: ['물방울 새끼', '물방울 요괴가 나뉜 작은 물방울이에요.'], en: ['Little Droplet', 'A small droplet split from a water droplet.'] },
+  tank: { ko: ['바위 요괴', '느리지만 체력이 아주 많아요. 강한 공격을 모아요.'], en: ['Rock Yokai', 'Slow but very tough. Focus your strongest attacks.'] },
+  shield: { ko: ['귀신 병졸', '장승 방패로 직접 공격을 반쯤 막아요. 독은 그대로 들어가요.'], en: ['Ghost Soldier', 'Its jangseung shield blocks about half of direct damage. Poison still works.'] },
+  bat: { ko: ['박쥐 요괴', '날아다녀서 코끼리·뱀은 공격하지 못해요. 다람쥐·펭귄·독수리로 잡아요.'], en: ['Bat Yokai', "It flies, so elephants and snakes can't hit it. Use squirrels, penguins or eagles."] },
+  healer: { ko: ['산삼 정령', '3초마다 주변 요괴를 회복시켜요. 먼저 잡아요!'], en: ['Ginseng Spirit', 'Heals nearby monsters every 3 seconds. Take it out first!'] },
 };
 export const enemyName = (id) => (BASIC_ENEMIES[id] ? BASIC_ENEMIES[id][en() ? 'en' : 'ko'][0] : en() ? EN_ENEMIES[id].name : ENEMIES[id].name);
 export const enemyTip = (id) => BASIC_ENEMIES[id]?.[en() ? 'en' : 'ko'][1] ?? '';

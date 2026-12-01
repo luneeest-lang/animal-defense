@@ -172,7 +172,7 @@ test('몬스터가 블랙홀에 닿으면 빨려 들어가는 효과가 생기�
 test('황금 몬스터: 나타나면 큰 알림, 잡으면 금화 폭죽, 놓치면 도망 문구', () => {
   const fx = createEffects(fixed);
   fx.fromEvent({ type: 'goldenSpawn', enemyId: 1, x: 1, y: 1 }, 0);
-  assert.ok(fx.active(0).some((f) => f.kind === 'text' && f.text === '✨ 황금 몬스터 출현!' && f.big));
+  assert.ok(fx.active(0).some((f) => f.kind === 'text' && f.text === '✨ 금두꺼비 출현!' && f.big));
   fx.fromEvent({ type: 'death', enemy: 'golden', reward: 100, x: 3, y: 3 }, 0);
   assert.ok(fx.active(0).filter((f) => f.kind === 'particle').length >= 30);
   fx.fromEvent({ type: 'goldenEscape', enemy: 'golden', x: 5, y: 5 }, 0);

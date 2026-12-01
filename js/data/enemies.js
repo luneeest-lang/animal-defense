@@ -11,14 +11,14 @@ export const ENEMIES = {
   bat: { hp: 30, speed: 1.6, reward: 6, leak: 1, air: true },
   // 치유사: every초마다 radius칸 안의 다른 몬스터(보스 제외)를 최대 체력의 pct만큼 회복시킨다
   healer: { hp: 70, speed: 0.85, reward: 9, leak: 1, heal: { every: 3, radius: 1.5, pct: 0.1 } },
-  // 황금 몬스터: 판마다 무작위 웨이브에 가끔 나온다. 아주 빠르고, 잡으면 골드를 크게 주며(core/missions.js의 goldenReward), 놓쳐도 생명은 그대로다
-  golden: { name: '황금 몬스터', golden: true, hp: 100, speed: 2.6, reward: 0, leak: 0 },
-  // 보스: 5웨이브마다 다른 보스가 1마리 나온다 (boss는 첫 보스 붉은 악마)
+  // 금두꺼비(황금 몬스터): 판마다 무작위 웨이브에 가끔 나온다. 아주 빠르고, 잡으면 골드를 크게 주며(core/missions.js의 goldenReward), 놓쳐도 생명은 그대로다
+  golden: { name: '금두꺼비', golden: true, hp: 100, speed: 2.6, reward: 0, leak: 0 },
+  // 보스: 5웨이브마다 다른 보스가 1마리 나온다 (boss는 첫 보스 붉은 도깨비 대장). 이름은 한국 요괴(docs/art-bible.md 5절)
   // skill: 중급·고급에서 쓰는 고유 능력 설명
-  boss: { name: '붉은 악마', skill: '분노 — 체력이 절반 아래면 1.5배 빨라진다', boss: true, hp: 1500, speed: 0.5, reward: 200, leak: 5 },
-  slimeKing: { name: '슬라임 왕', skill: '분열 — 체력 75·50·25%마다 슬라임 2마리', boss: true, hp: 1600, speed: 0.5, reward: 200, leak: 5 },
-  lich: { name: '리치 왕', skill: '부하 소환 — 5초마다 해골 방패병', boss: true, hp: 1400, speed: 0.55, reward: 200, leak: 5 },
-  lavaGolem: { name: '용암 거인', skill: '단단함 — 받는 피해 30% 감소', boss: true, hp: 2000, speed: 0.4, reward: 200, leak: 5 },
-  shadowWolf: { name: '그림자 늑대', skill: '질주 — 6초마다 1.5초 동안 3배 빠르다', boss: true, hp: 1200, speed: 0.7, reward: 200, leak: 5 },
-  dragon: { name: '흑룡', skill: '포효 — 8초마다 주변 동물을 2초 기절', boss: true, hp: 3500, speed: 0.45, reward: 300, leak: 5 },
+  boss: { name: '붉은 도깨비 대장', skill: '분노 — 체력이 절반 아래면 1.5배 빨라진다', boss: true, hp: 1500, speed: 0.5, reward: 200, leak: 5 },
+  slimeKing: { name: '물귀신 왕', skill: '분열 — 체력 75·50·25%마다 물방울 2개', boss: true, hp: 1600, speed: 0.5, reward: 200, leak: 5 },
+  lich: { name: '저승사자', skill: '부하 소환 — 5초마다 귀신 병졸', boss: true, hp: 1400, speed: 0.55, reward: 200, leak: 5 },
+  lavaGolem: { name: '불가사리', skill: '단단함 — 쇠로 된 몸이라 받는 피해 30% 감소', boss: true, hp: 2000, speed: 0.4, reward: 200, leak: 5 },
+  shadowWolf: { name: '어둑시니', skill: '질주 — 6초마다 1.5초 동안 3배 빠르다', boss: true, hp: 1200, speed: 0.7, reward: 200, leak: 5 },
+  dragon: { name: '이무기', skill: '포효 — 8초마다 주변 동물을 2초 기절', boss: true, hp: 3500, speed: 0.45, reward: 300, leak: 5 },
 };
