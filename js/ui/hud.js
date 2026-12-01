@@ -431,11 +431,20 @@ export function createHud(root, handlers) {
         return row;
       }));
     },
-    // 시험판: 큰 PLAY 버튼이 시험판 맵을 시작한다(이어하기 버튼이 있어도 PLAY를 보인다)
-    showProto(mapId) {
+    // 시험판: 큰 PLAY 버튼이 시험판 맵을 시작하고, 맵 목록은 시험 맵들(잠금 없음)로 바꾼다
+    showProto(mapIds, playId) {
       el.btnPlay.hidden = false;
-      el.btnPlay.dataset.map = mapId;
+      el.btnPlay.dataset.map = playId;
       el.btnPlay.innerHTML = iconize(`<span class="c-title">${t('menu.proto')}</span><span class="c-sub">${t('menu.protoSub')}</span>`);
+      el.maps.replaceChildren(...mapIds.map((id) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'map-card';
+        b.dataset.map = id;
+        b.innerHTML = iconize(`<span><div class="name">${mapName(id)} · ${mapPlace(id)}</div><div class="sub">${t('menu.protoSub')}</div></span>`);
+        b.addEventListener('click', () => handlers.onStartMap(id));
+        return b;
+      }));
     },
     showGame() {
       hero.stop();

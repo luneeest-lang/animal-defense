@@ -5,7 +5,7 @@ import { TOWERS, STAGE_NAMES } from './data/towers.js';
 import { MYTHICS, GRADE_NAMES } from './data/mythics.js';
 import { ENEMIES } from './data/enemies.js';
 import { CARDS, CARD_POWER } from './data/cards.js';
-import { MAPS } from './data/maps.js';
+import { MAPS, PROTO_MAPS } from './data/maps.js';
 import { MISSIONS } from './core/missions.js';
 
 export const LANG_KEY = 'td-lang';
@@ -394,6 +394,9 @@ const EN_MAPS = {
   meadow: { name: 'Easy', place: 'Rocky Hill' },
   forest: { name: 'Normal', place: 'Forest' },
   canyon: { name: 'Hard', place: 'Sea' },
+  'proto-rocky': { name: 'Easy', place: 'Rocky Hill' },
+  'proto-minhwa': { name: 'Normal', place: 'Forest' },
+  'proto-sea': { name: 'Hard', place: 'Sea' },
 };
 const EN_CARDS = {
   haste: { name: 'Swift Claws', desc: () => `All animals attack ${pct(CARD_POWER.haste)}% faster` },
@@ -434,8 +437,9 @@ const BASIC_ENEMIES = {
 export const enemyName = (id) => (BASIC_ENEMIES[id] ? BASIC_ENEMIES[id][en() ? 'en' : 'ko'][0] : en() ? EN_ENEMIES[id].name : ENEMIES[id].name);
 export const enemyTip = (id) => BASIC_ENEMIES[id]?.[en() ? 'en' : 'ko'][1] ?? '';
 export const bossSkill = (id) => (en() ? EN_ENEMIES[id].skill : ENEMIES[id].skill);
-export const mapName = (id) => (en() ? EN_MAPS[id].name : MAPS.find((m) => m.id === id).name);
-export const mapPlace = (id) => (en() ? EN_MAPS[id].place : MAPS.find((m) => m.id === id).place);
+const ALL_MAPS = [...MAPS, ...Object.values(PROTO_MAPS)];
+export const mapName = (id) => (en() ? EN_MAPS[id].name : ALL_MAPS.find((m) => m.id === id).name);
+export const mapPlace = (id) => (en() ? EN_MAPS[id].place : ALL_MAPS.find((m) => m.id === id).place);
 export const stageName = (i) => (en() ? EN_STAGES[i] : STAGE_NAMES[i]);
 export const gradeName = (i) => (en() ? EN_GRADES[i] : GRADE_NAMES[i]);
 

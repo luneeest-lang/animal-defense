@@ -51,3 +51,19 @@ test('소환은 늘 단 위에 놓인다', () => {
 test('예전 맵 3개는 시험 맵 규칙의 영향을 받지 않는다 (높은 단 없음)', () => {
   for (const m of MAPS) assert.equal(m.blocks, undefined);
 });
+
+test('시험 맵 3개(초급 돌산·중급 숲·고급 바다): 단은 길과 겹치지 않고, 모든 단 칸에 놓을 수 있다', () => {
+  const list = Object.values(PROTO_MAPS);
+  assert.deepEqual(list.map((m) => m.place), ['돌산', '숲', '바다']);
+  for (const m of list) {
+    assert.equal(m.cols, 7);
+    assert.equal(m.rows, 10);
+    const path = pathCells(m);
+    const slots = slotKeys(m);
+    for (const k of slots) assert.ok(!path.has(k), `${m.id} 단 칸 ${k}가 길 위`);
+    const g = createGame(m);
+    assert.equal(emptyCells(g).length, slots.size, m.id);
+    assert.ok(slots.size >= 30, `${m.id} 자리 ${slots.size}`);
+    assert.ok(m.look && m.look.kind, `${m.id} 모양`);
+  }
+});

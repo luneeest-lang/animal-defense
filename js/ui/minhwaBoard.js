@@ -48,15 +48,32 @@ export function fillPaper(ctx, x, y, w, h) {
 }
 
 // 바탕 한 장: 한지 + 송록 담채, 먹 붓 길, 높은 단(나무 벽·밝은 윗면·돗자리 자리)
+const LOOK = { wash: '120,150,90', wall: WALL, top: ['#f6ecd6', '#e4d4b2'], kind: 'wood', path: PATH };
+
 function drawStatic(x, map, cell) {
+  const look = { ...LOOK, ...map.look };
   const W = map.cols * cell;
   const H = map.rows * cell;
   fillPaper(x, 0, 0, W, H);
   const wash = x.createRadialGradient(W / 2, H * 0.45, cell, W / 2, H * 0.45, Math.max(W, H));
-  wash.addColorStop(0, 'rgba(120,150,90,0.16)');
-  wash.addColorStop(1, 'rgba(120,150,90,0.04)');
+  wash.addColorStop(0, `rgba(${look.wash},0.18)`);
+  wash.addColorStop(1, `rgba(${look.wash},0.05)`);
   x.fillStyle = wash;
   x.fillRect(0, 0, W, H);
+  // 바다: 한지 위에 먹선 물결
+  if (look.kind === 'raft') {
+    const rw = seeded(5);
+    x.strokeStyle = `rgba(${look.wash},0.35)`;
+    x.lineWidth = Math.max(1, cell * 0.03);
+    for (let i = 0; i < map.cols * map.rows; i++) {
+      const wx = rw() * W;
+      const wy = rw() * H;
+      x.beginPath();
+      x.arc(wx, wy, cell * 0.16, Math.PI * 1.1, Math.PI * 1.9);
+      x.arc(wx + cell * 0.3, wy, cell * 0.16, Math.PI * 1.1, Math.PI * 1.9);
+      x.stroke();
+    }
+  }
 
   // 길: 위로 한 칸 더 뻗어 요괴 문까지 잇는다. 먹 붓 테두리를 여러 번 겹쳐 마른 붓 느낌
   const pts = map.waypoints.map(([c, r]) => [(c + 0.5) * cell, (r + 0.5) * cell]);
@@ -79,7 +96,7 @@ function drawStatic(x, map, cell) {
   };
   const r = seeded(7);
   for (let k = 0; k < 6; k++) line(`rgba(42,36,32,${0.1 + r() * 0.1})`, cell * 0.92 + r() * cell * 0.08, cell * 0.07, r);
-  line(PATH, cell * 0.78, 0, r);
+  line(look.path, cell * 0.78, 0, r);
   line('rgba(255,240,205,0.25)', cell * 0.3, 0, r);
   for (let i = 0; i < map.cols * map.rows * 5; i++) {
     const seg = Math.floor(r() * (pts.length - 1));
@@ -101,23 +118,53 @@ function drawStatic(x, map, cell) {
     const h = (b.r1 - b.r0 + 1) * cell - pad * 2 - wall;
     x.fillStyle = 'rgba(42,36,32,0.18)';
     x.beginPath(); x.roundRect(x0 + cell * 0.08, y0 + cell * 0.12, w, h + wall, rad); x.fill();
-    x.fillStyle = WALL;
+    x.fillStyle = look.wall;
     x.beginPath(); x.roundRect(x0, y0 + wall, w, h, rad); x.fill();
     x.strokeStyle = 'rgba(30,20,12,0.35)';
     x.lineWidth = 1;
-    for (let k = rad; k < w - rad; k += cell * 0.26) {
-      x.beginPath(); x.moveTo(x0 + k, y0 + h); x.lineTo(x0 + k, y0 + h + wall); x.stroke();
+    if (look.kind === 'stone') {
+      // 돌 벽: 엇갈린 돌 줄눈
+      for (let k = rad, n = 0; k < w - rad; k += cell * 0.34, n++) {
+        x.beginPath(); x.moveTo(x0 + k, y0 + h + (n % 2 ? wall * 0.5 : 0)); x.lineTo(x0 + k, y0 + h + (n % 2 ? wall : wall * 0.5)); x.stroke();
+      }
+      x.beginPath(); x.moveTo(x0 + rad, y0 + h + wall * 0.5); x.lineTo(x0 + w - rad, y0 + h + wall * 0.5); x.stroke();
+    } else {
+      for (let k = rad; k < w - rad; k += cell * 0.26) {
+        x.beginPath(); x.moveTo(x0 + k, y0 + h); x.lineTo(x0 + k, y0 + h + wall); x.stroke();
+      }
     }
     const top = x.createLinearGradient(0, y0, 0, y0 + h);
-    top.addColorStop(0, '#f6ecd6');
-    top.addColorStop(1, '#e4d4b2');
+    top.addColorStop(0, look.top[0]);
+    top.addColorStop(1, look.top[1]);
     x.fillStyle = top;
     x.beginPath(); x.roundRect(x0, y0, w, h, rad); x.fill();
     x.strokeStyle = INK;
     x.lineWidth = Math.max(1.5, cell * 0.035);
     x.stroke();
-    x.fillStyle = 'rgba(110,140,80,0.16)';
+    x.fillStyle = `rgba(${look.wash},0.14)`;
     x.beginPath(); x.roundRect(x0 + pad, y0 + pad, w - pad * 2, h - pad * 2, rad * 0.7); x.fill();
+    if (look.kind === 'raft') {
+      // 뗏목: 세로 통나무 결과 가로 밧줄 두 줄
+      x.strokeStyle = 'rgba(90,60,30,0.35)';
+      for (let k = x0 + cell * 0.2; k < x0 + w - cell * 0.1; k += cell * 0.2) {
+        x.beginPath(); x.moveTo(k, y0 + pad); x.lineTo(k, y0 + h - pad); x.stroke();
+      }
+      x.strokeStyle = 'rgba(60,40,20,0.6)';
+      x.lineWidth = Math.max(1, cell * 0.04);
+      for (const f of [0.12, 0.88]) {
+        x.beginPath(); x.moveTo(x0, y0 + h * f); x.lineTo(x0 + w, y0 + h * f); x.stroke();
+      }
+      x.lineWidth = 1;
+    } else if (look.kind === 'stone') {
+      // 돌 윗면: 잔금 몇 개
+      const rs = seeded(b.c0 * 31 + b.r0 * 7 + 3);
+      x.strokeStyle = 'rgba(80,70,60,0.25)';
+      for (let k = 0; k < (b.c1 - b.c0 + 1) * (b.r1 - b.r0 + 1); k++) {
+        const sx = x0 + rs() * w;
+        const sy = y0 + rs() * h;
+        x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx + cell * 0.18, sy + cell * 0.06); x.lineTo(sx + cell * 0.26, sy - cell * 0.04); x.stroke();
+      }
+    }
     for (let c = b.c0; c <= b.c1; c++) {
       for (let rr = b.r0; rr <= b.r1; rr++) {
         x.strokeStyle = 'rgba(150,110,60,0.55)';

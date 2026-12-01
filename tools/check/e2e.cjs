@@ -122,6 +122,17 @@ async function flow(b, label, viewport, locale, url) {
   check('시험판: 한지 테마 켜짐', await t.evaluate(() => document.body.classList.contains('theme-minhwa')));
   await t.close();
 
+  // 시험판 메뉴: 시험 맵 3개가 잠금 없이 보이고, 눌러서 각각 시작된다
+  const pm = await b.newPage({ viewport: { width: 390, height: 844 }, locale: 'ko-KR' });
+  await pm.addInitScript(() => localStorage.setItem('td-tutorial', 'done'));
+  for (const id of ['proto-rocky', 'proto-minhwa', 'proto-sea']) {
+    await pm.goto(BASE + '?proto=minhwa'); await pm.waitForTimeout(700);
+    await pm.click(`.map-card[data-map="${id}"]`); await pm.waitForTimeout(400);
+    await pm.click('#btn-summon'); await pm.waitForTimeout(200);
+    check(`시험판 메뉴: ${id} 시작·소환`, (await pm.isVisible('#screen-game')) && (await num(pm, '#stat-gold')) === 200);
+  }
+  await pm.close();
+
   const fail = results.filter((r) => !r.ok).length;
   console.log(`FAILED: ${fail}/${results.length}`);
   await b.close();

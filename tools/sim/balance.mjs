@@ -15,6 +15,8 @@ const N = Number(process.argv[2] || 40);
 const ids = process.argv.slice(3);
 const ALL = [...MAPS, ...Object.values(PROTO_MAPS)];
 const maps = ids.length ? ALL.filter((m) => ids.includes(m.id)) : MAPS;
+// 실험용: HPM=2.0 이면 고른 맵의 몬스터 체력 배율을 바꿔 잰다(데이터 파일은 그대로)
+if (process.env.HPM) for (const m of maps) m.hpMult = Number(process.env.HPM);
 
 function seeded(seed) {
   let s = seed >>> 0;

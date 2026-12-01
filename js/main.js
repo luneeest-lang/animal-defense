@@ -199,7 +199,7 @@ const PROTO = new URLSearchParams(window.location.search).get('proto') === 'minh
 const isProto = (g) => g.map.id.startsWith('proto-');
 function showMenu(s, r) {
   hud.showMenu(s, r);
-  if (PROTO) hud.showProto(PROTO_MAPS.minhwa.id);
+  if (PROTO) hud.showProto(Object.values(PROTO_MAPS).map((m) => m.id), PROTO_MAPS.minhwa.id);
 }
 
 function autosave() {
