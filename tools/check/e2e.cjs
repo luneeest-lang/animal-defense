@@ -26,6 +26,39 @@ const hangulIn = (p) => p.evaluate(() => {
 const overflow = (p) => p.evaluate(() => [...document.querySelectorAll('#infobar .btn, .stat, .upgrade-btn, .summon-btn, .mythic-btn, .continue-btn, .map-card, .dex-btn')]
   .filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 1).map((e) => e.id || e.className));
 
+// 글자 대비: 보이는 글자마다 글자색과 가장 가까운 불투명 배경색의 대비(WCAG). 4.5 아래인 글자를 돌려준다
+const lowContrast = (p, rootSel) => p.evaluate((sel) => {
+  const rgb = (c) => (c.match(/[\d.]+/g) || []).map(Number);
+  const lum = ([r, g, b]) => {
+    const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  };
+  const bgOf = (el) => {
+    for (let e = el; e; e = e.parentElement) {
+      const cs = getComputedStyle(e);
+      const c = rgb(cs.backgroundColor);
+      if (c.length >= 3 && (c[3] === undefined || c[3] > 0.9)) return c;
+      // 그라데이션 배경은 색들의 평균으로 본다
+      const stops = (cs.backgroundImage.match(/rgba?\([^)]*\)/g) || []).map(rgb).filter((x) => x[3] === undefined || x[3] > 0.5);
+      if (stops.length) return [0, 1, 2].map((i) => stops.reduce((sum, x) => sum + x[i], 0) / stops.length);
+    }
+    return [255, 255, 255];
+  };
+  const bad = [];
+  for (const el of document.querySelectorAll(`${sel} *`)) {
+    if (!el.offsetParent || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+    if (el.closest(':disabled')) continue; // 꺼진 버튼은 일부러 흐리게 둔다(접근성 기준에서도 예외)
+    const bg = bgOf(el);
+    if (!bg) continue;
+    const fg = rgb(getComputedStyle(el).color);
+    const op = Number(getComputedStyle(el).opacity);
+    const [l1, l2] = [lum(fg), lum(bg)].sort((x, y) => y - x);
+    const ratio = (l1 + 0.05) / (l2 + 0.05);
+    if (ratio * op < 4.5) bad.push(`${el.textContent.trim().slice(0, 12)}(${ratio.toFixed(1)})`);
+  }
+  return bad;
+}, rootSel);
+
 // 튜토리얼 손가락이 가리키는 두 동물을 끌어 합친다
 async function dragFinger(p) {
   const v = await p.evaluate(() => {
@@ -72,6 +105,10 @@ async function flow(b, label, viewport, locale, url) {
     await p.locator('.upgrade-btn').first().click(); await p.waitForTimeout(200);
     check(`${label}: 강화하면 Lv.1`, /Lv\.1/.test(await p.locator('.upgrade-btn').first().innerText()));
   } else check(`${label}: 골드가 모자라면 강화 버튼 꺼짐`, await p.locator('.upgrade-btn').first().isDisabled(), String(gold));
+  await p.click('#btn-mythic'); await p.waitForTimeout(250);
+  const lowM = await lowContrast(p, '#mythic-pick');
+  check(`${label}: 신화 조합 창 글자가 읽힌다`, (await p.isVisible('#mythic-pick')) && lowM.length === 0, lowM.slice(0, 3).join(', '));
+  await p.click('#btn-close-mythic'); await p.waitForTimeout(150);
   check(`${label}: 오류 없음`, errs.length === 0, errs.slice(0, 2).join(' / '));
   return p;
 }
@@ -95,6 +132,8 @@ async function flow(b, label, viewport, locale, url) {
   for (const [btn, sheet, close, name] of [['#btn-dex', '#dex', '#btn-close-dex', '도감'], ['#btn-ach', '#ach', '#btn-close-ach', '업적'], ['#btn-transfer', '#transfer', '#btn-close-transfer', '기록 옮기기']]) {
     await m.click(btn); await m.waitForTimeout(200);
     const open = await m.isVisible(sheet);
+    const low = await lowContrast(m, sheet);
+    check(`메뉴: ${name} 창 글자가 읽힌다(대비 4.5 이상)`, low.length === 0, low.slice(0, 3).join(', '));
     await m.click(close); await m.waitForTimeout(150);
     check(`메뉴: ${name} 창 열고 닫기`, open && !(await m.isVisible(sheet)));
   }

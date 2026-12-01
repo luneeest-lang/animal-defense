@@ -749,3 +749,33 @@ html, body { background: #efe3c8; }
 .menu-small .lang-btn { background: rgba(42, 36, 32, 0.08); color: #2a2420; box-shadow: inset 0 0 0 1px rgba(42, 36, 32, 0.35); }
 /* 게임 안 큰 소환 버튼 글씨도 붓글씨 */
 .summon-btn .label { font-family: 'Nanum Brush Script', system-ui, sans-serif; font-weight: 400; font-size: 1.6rem; }
+
+/* ── 창들도 한지 (§64): 도감·업적·기록 옮기기·신화 조합·카드 고르기·동물 정보·결과 ── */
+.dex-inner, .sheet-inner, .mythic-inner, .card-inner, #tower-info, .result-card {
+  background: #f6ecd6; color: #2a2420; text-shadow: none;
+  border: 2px solid #2a2420; box-shadow: 0 6px 0 rgba(42, 36, 32, 0.25), 0 12px 28px rgba(0, 0, 0, 0.35);
+}
+.card-inner, .mythic-head h2, .result-card h2, .card-inner h2, .dex-head h2 { color: #2a2420; text-shadow: none; }
+.dex-help, .sheet-inner .dex-help, .mythic-inner p, .card-desc, .result-card p { color: #4d4339; opacity: 1; }
+.dex-row, .ach-row { background: #efe3c8; box-shadow: inset 0 0 0 1px rgba(42, 36, 32, 0.25); }
+.dex-row.mythic { background: #f3e2c2; box-shadow: inset 0 0 0 1px rgba(184, 50, 42, 0.45); }
+.dex-row .dex-name small { background: #b8322a; color: #fff4e0; }
+.ach-row.done { background: #f6e3a8; box-shadow: inset 0 0 0 1.5px #d9a627; }
+.dex-bar { background: rgba(42, 36, 32, 0.15); }
+.mythic-row { background: #efe3c8; color: #2a2420; box-shadow: inset 0 0 0 1px rgba(42, 36, 32, 0.25); }
+.mythic-row.ready { box-shadow: inset 0 0 0 2px #d9a627; }
+.card { background: #efe3c8; color: #2a2420; text-shadow: none; border: 2px solid rgba(42, 36, 32, 0.45); }
+.card:hover, .card:focus-visible { border-color: #b8322a; }
+.card-key { color: #2a2420; }
+.sheet-inner textarea { background: #fffaf0; color: #2a2420; border: 1px solid rgba(42, 36, 32, 0.4); }
+.transfer-msg { color: #b8322a; }
+/* 창 안 버튼: 보통은 먹색, 주된 버튼은 낙관 주홍 */
+:is(.dex-inner, .sheet-inner, .mythic-inner, .card-inner, #tower-info, .result-card) .btn { background: #2a2420; color: #efe3c8; text-shadow: none; }
+:is(.dex-inner, .sheet-inner, .mythic-inner, .card-inner, #tower-info, .result-card) .btn.primary { background: #b8322a; color: #fff4e0; }
+:is(.dex-inner, .sheet-inner, .mythic-inner, .card-inner, #tower-info, .result-card) .btn:disabled { background: rgba(42, 36, 32, 0.2); color: #4d4339; }
+#dex, .sheet, #mythic-pick, #card-pick { background: rgba(42, 36, 32, 0.6); }
+.dex-lv { color: #7a5a08; }
+.mat-ok { color: #b8322a; }
+.mat.have .mat-ok { color: #2f7a3a; }
+.mat { background: #f6ecd6; color: #2a2420; box-shadow: inset 0 0 0 1px rgba(42, 36, 32, 0.3); }
+.mat.have { background: #e3efd6; box-shadow: inset 0 0 0 1px #2f7a3a; }
