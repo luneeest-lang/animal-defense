@@ -1,4 +1,4 @@
-const cellKey = (col, row) => `${col},${row}`;
+export const cellKey = (col, row) => `${col},${row}`;
 
 export function waypointPoints(map) {
   return map.waypoints.map(([c, r]) => ({ x: c + 0.5, y: r + 0.5 }));
@@ -49,7 +49,13 @@ export function canBuild(map, col, row, occupied) {
   const key = cellKey(col, row);
   if (occupied.has(key)) return false;
   if (pathCells(map).has(key)) return false;
-  return !map.blocked.some(([c, r]) => c === col && r === row);
+  if (map.blocked.some(([c, r]) => c === col && r === row)) return false;
+  // 높은 단이 있는 맵(세로 시험판)은 단 위 칸에만 놓는다
+  return !map.blocks || inBlock(map, col, row);
+}
+
+export function inBlock(map, col, row) {
+  return (map.blocks ?? []).some((b) => col >= b.c0 && col <= b.c1 && row >= b.r0 && row <= b.r1);
 }
 
 export function pointToCell(px, py, width, height, cols, rows) {

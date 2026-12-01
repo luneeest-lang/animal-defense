@@ -41,3 +41,27 @@ export const MAPS = [
     blocked: [[5, 4], [10, 4]],
   },
 ];
+
+// 민화 화풍 시험판 맵 (docs/art-bible.md 6절): 세로 7x10, 높은 단 3개 위의 칸에만 동물이 선다.
+// 메뉴 목록(MAPS)에는 넣지 않고, 주소에 ?proto=minhwa를 붙였을 때만 쓴다.
+// blocks: 높은 단 {c0~c1 칸, r0~r1 줄}. 단이 있는 맵은 단 위 칸에만 놓을 수 있다(core/path.js canBuild)
+export const PROTO_MAPS = {
+  minhwa: {
+    id: 'proto-minhwa',
+    name: '시험판',
+    place: '숲',
+    theme: 'minhwa',
+    hpMult: 1,
+    bossAbilities: true,
+    cols: 7,
+    rows: 10,
+    // 위 왼쪽 요괴 문에서 단 사이를 ㄹ자로 돌아 아래 왼쪽 블랙홀로
+    waypoints: [[0, 0], [0, 3], [6, 3], [6, 7], [0, 7], [0, 9]],
+    blocked: [],
+    blocks: [
+      { c0: 1, c1: 6, r0: 0, r1: 2 },
+      { c0: 0, c1: 5, r0: 4, r1: 6 },
+      { c0: 1, c1: 6, r0: 8, r1: 9 },
+    ],
+  },
+};

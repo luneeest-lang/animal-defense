@@ -96,7 +96,8 @@ export function emptyCells(game) {
   const cells = [];
   for (let r = 0; r < game.map.rows; r++) {
     for (let c = 0; c < game.map.cols; c++) {
-      if (canBuild(game.map, c, r, occupied) && nearPath(game.map, c, r, path)) cells.push([c, r]);
+      // 높은 단이 있는 맵은 단 위 칸이 곧 자리라 길 옆 규칙을 쓰지 않는다
+      if (canBuild(game.map, c, r, occupied) && (game.map.blocks || nearPath(game.map, c, r, path))) cells.push([c, r]);
     }
   }
   return cells;
