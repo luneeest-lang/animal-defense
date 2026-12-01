@@ -8,5 +8,11 @@ docs/art-bible.md 8절에 따라 새 그림마다 만든 방법을 남긴다.
 | 민화 도깨비 졸개 | js/data/minhwaSprites.js (enemies.soldier) | 같은 방법, 남색 테두리, 둘째 걷기 프레임은 몸을 한 칸 내려 만듦. 원본 tools/art/src/dokkaebi.jpg | 2026-12-01 |
 | 민화 해태 | js/data/minhwaSprites.js (mythics.haetae) | 같은 방법, 40x40. 원본 tools/art/src/haetae.jpg | 2026-12-01 |
 
+| 민화 코끼리·펭귄·독수리·뱀 4단계 | js/data/minhwaSprites.js (animals) | AI 도트 시트 4장 → build_minhwa.py. 원본 tools/art/src/*-stages.jpg | 2026-12-01 |
+| 민화 불사조·천마·기린 | js/data/minhwaSprites.js (mythics) | AI 도트 시트 2장(2마리씩). 원본 tools/art/src/mythics-*.jpg | 2026-12-01 |
+| 민화 구미호 | js/data/minhwaSprites.js (mythics.gumiho) | 처음 시트의 꼬리 아홉 구미호는 40칸에서 뭉개져 꼬리 셋으로 다시 만듦. 원본 tools/art/src/gumiho.jpg | 2026-12-01 |
+| 요괴 7종 | js/data/minhwaSprites.js (enemies) | AI 도트 시트 2장 → 남색 테두리, 걷기 두 프레임. 원본 tools/art/src/yokai-*.jpg | 2026-12-01 |
+| 보스 요괴 6종 | js/data/minhwaSprites.js (enemies) | AI 도트 시트 2장. 원본 tools/art/src/boss-*.jpg | 2026-12-01 |
+
 - 원본 미리보기는 Figma가 돌려준 256px 그림이다(고해상도 원본은 Figma 파일 "쪼꼬미 신수단 AI 밑그림 시험"에 있다).
 - 이전 그림(js/data/animals.js 등)은 손으로 그린 도트다.

@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MINHWA_SPRITES as M } from '../js/data/minhwaSprites.js';
+import { TOWERS } from '../js/data/towers.js';
+import { MYTHICS } from '../js/data/mythics.js';
+import { ENEMY_LOOK } from '../js/data/sprites.js';
 
 // docs/art-bible.md 5·8절: 32x32(신수 40x40), 16색 이하, 아군 먹색·요괴 남색 테두리, 발은 맨 아랫줄
 const check = (rows, size, palette, name) => {
@@ -36,4 +39,28 @@ test('민화 해태: 40x40, 먹색 테두리', () => {
   const m = M.mythics.haetae;
   check(m.rows, 40, m.palette, '해태');
   assert.equal(m.palette.K, '#2a2420');
+});
+
+test('민화 그림이 모든 동물(4단계)·신수·몬스터에 있다', () => {
+  for (const id of Object.keys(TOWERS)) {
+    const a = M.animals[id];
+    assert.ok(a, `동물 ${id}`);
+    assert.equal(a.levels.length, 4);
+    a.levels.forEach((rows, i) => check(rows, 32, a.palette, `${id} ${i}`));
+    // 아기→청년→성체는 커진다. 각성은 금빛 구름·빛으로 구별되고, 옆으로 넓은 동물(뱀)은 폭 32칸에 걸려 성체와 같은 높이일 수 있다
+    const hs = a.levels.map(height);
+    for (let i = 1; i < 3; i++) assert.ok(hs[i] > hs[i - 1], `${id} 높이 ${hs}`);
+    assert.ok(hs[3] >= hs[2], `${id} 높이 ${hs}`);
+    assert.equal(a.palette.K, '#2a2420');
+  }
+  for (const id of Object.keys(MYTHICS)) {
+    assert.ok(M.mythics[id], `신수 ${id}`);
+    check(M.mythics[id].rows, 40, M.mythics[id].palette, id);
+  }
+  for (const sprite of new Set(Object.values(ENEMY_LOOK).map((l) => l.sprite))) {
+    const e = M.enemies[sprite];
+    assert.ok(e, `몬스터 ${sprite}`);
+    e.frames.forEach((rows, i) => check(rows, 32, e.palette, `${sprite} ${i}`));
+    assert.equal(e.palette.K, '#1c2140');
+  }
 });

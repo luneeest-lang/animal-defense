@@ -39,22 +39,54 @@ def cut_background(img, tol=222, chroma=24):
     return img
 
 
-def split_columns(img, count, merge_gap=4):
-    """투명한 세로 틈으로 나눠 가장 큰 count개를 왼쪽부터 돌려준다."""
+def defringe(img, tol=228, passes=3):
+    """바깥 가장자리에 남은 하얀 테(압축 번짐)를 벗긴다. 투명한 곳에 닿은 거의 흰 점만 지우고 passes번 되풀이한다
+    (몸 안쪽의 흰 털은 가장자리에 닿지 않아 남는다)."""
+    w, h = img.size
+    px = img.load()
+    for _ in range(passes):
+        kill = []
+        for y in range(h):
+            for x in range(w):
+                r, g, b, al = px[x, y]
+                if al == 0 or min(r, g, b) < tol:
+                    continue
+                if any(not (0 <= x + dx < w and 0 <= y + dy < h) or px[x + dx, y + dy][3] == 0
+                       for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                    kill.append((x, y))
+        if not kill:
+            break
+        for x, y in kill:
+            px[x, y] = (0, 0, 0, 0)
+    return img
+
+
+def split_columns(img, count, merge_gap=4, min_width=6):
+    """투명한 세로 틈으로 나눠 count개를 왼쪽부터 돌려준다.
+    6픽셀보다 좁은 조각(번진 점·반짝이)은 버리고, 조각이 모자라면 가장 넓은 조각을
+    가운데 근처에서 불투명 점이 가장 적은 세로줄로 잘라 나눈다(맞닿은 그림)."""
     w, h = img.size
     a = img.getchannel('A').load()
-    filled = [any(a[x, y] > 0 for y in range(h)) for x in range(w)]
+    col = [sum(1 for y in range(h) if a[x, y] > 0) for x in range(w)]
     runs, x = [], 0
     while x < w:
-        if filled[x]:
+        if col[x]:
             s = x
-            while x < w and filled[x]:
+            while x < w and col[x]:
                 x += 1
             if runs and s - runs[-1][1] < merge_gap:
                 runs[-1] = (runs[-1][0], x)
             else:
                 runs.append((s, x))
         x += 1
+    runs = [r for r in runs if r[1] - r[0] >= min_width]
+    while len(runs) < count:
+        i = max(range(len(runs)), key=lambda k: runs[k][1] - runs[k][0])
+        s, e = runs[i]
+        lo, hi = s + (e - s) * 3 // 10, s + (e - s) * 7 // 10
+        mid = (s + e) // 2
+        cut = min(range(lo, hi), key=lambda xx: (col[xx], abs(xx - mid)))
+        runs[i:i + 1] = [(s, cut), (cut, e)]
     runs = sorted(sorted(runs, key=lambda r: r[1] - r[0], reverse=True)[:count])
     return [img.crop((s, 0, e, h)) for s, e in runs]
 
@@ -105,6 +137,9 @@ def to_sprite(part, size, height, colors, outline, max_width=None):
     alpha = small.getchannel('A').point(lambda v: 255 if v >= 128 else 0)
     small.putalpha(alpha)
     small = _drop_orphans(_quantize(small, colors))
+    # 외톨이 점을 지운 뒤 빈 가장자리가 생길 수 있어 다시 잘라 발이 맨 아래에 닿게 한다
+    small = small.crop(small.getbbox())
+    w, h = small.size
     canvas = Image.new('RGBA', (size, size), (0, 0, 0, 0))
     canvas.alpha_composite(small, ((size - w) // 2, size - 1 - h))
     # 바깥 테두리 한 칸

@@ -7,7 +7,7 @@ from pathlib import Path
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
-from pixelize import cut_background, split_columns, to_sprite, to_rows, bob  # noqa: E402
+from pixelize import cut_background, defringe, split_columns, to_sprite, to_rows, bob  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / 'tools/art/src'
@@ -19,28 +19,65 @@ INDIGO = '#1c2140'   # 요괴 테두리
 STAGE_HEIGHTS = [22, 25, 28, 30]
 
 
+# 시트마다: 원본, 나눌 개수, 바탕 지우기 설정, 그림마다 (분류, 이름, 높이)
+# 분류: animal(단계 순서대로 같은 이름), enemy(요괴·보스, 남색 테두리, 걷기 두 프레임), mythic(40칸)
+GLOW = {'tol': 200, 'chroma': 90}   # 각성 단계 옅은 금빛 번짐을 바탕으로 지운다
+PLAIN = {}
+SHEETS = [
+    ('squirrel-stages.jpg', 4, GLOW, [('animal', 'squirrel', h) for h in STAGE_HEIGHTS]),
+    ('elephant-stages.jpg', 4, GLOW, [('animal', 'elephant', h) for h in STAGE_HEIGHTS]),
+    ('penguin-stages.jpg', 4, GLOW, [('animal', 'penguin', h) for h in STAGE_HEIGHTS]),
+    ('eagle-stages.jpg', 4, GLOW, [('animal', 'eagle', h) for h in STAGE_HEIGHTS]),
+    ('snake-stages.jpg', 4, GLOW, [('animal', 'snake', h) for h in STAGE_HEIGHTS]),
+    ('haetae.jpg', 1, PLAIN, [('mythic', 'haetae', 38)]),
+    # 거의 순백만 바탕으로 지우고 가장자리 흰 테를 벗긴다. 이 시트의 구미호는 꼬리 아홉이
+    # 40칸에서 흰 털 뭉치로 보여 쓰지 않고, 꼬리 셋짜리로 다시 만든 gumiho.jpg를 쓴다
+    ('mythics-phoenix-gumiho.jpg', 2, {'tol': 247, 'chroma': 12, 'fringe': True}, [('mythic', 'phoenix', 38), ('skip', 'gumiho-old', 0)]),
+    ('gumiho.jpg', 1, PLAIN, [('mythic', 'gumiho', 38)]),
+    ('mythics-cheonma-girin.jpg', 2, PLAIN, [('mythic', 'cheonma', 38), ('mythic', 'girin', 38)]),
+    ('dokkaebi.jpg', 1, PLAIN, [('enemy', 'soldier', 30)]),
+    ('yokai-runner-splitter-tank-shield.jpg', 4, PLAIN,
+     [('enemy', 'runner', 30), ('enemy', 'splitter', 28), ('enemy', 'tank', 28), ('enemy', 'shield', 30)]),
+    ('yokai-bat-healer-golden.jpg', 3, PLAIN, [('enemy', 'bat', 26), ('enemy', 'healer', 30), ('enemy', 'golden', 26)]),
+    ('boss-redchief-waterking-reaper.jpg', 3, PLAIN, [('enemy', 'boss', 32), ('enemy', 'slimeKing', 32), ('enemy', 'lich', 32)]),
+    ('boss-bulgasari-shadow-imugi.jpg', 3, PLAIN, [('enemy', 'lavaGolem', 30), ('enemy', 'shadowWolf', 32), ('enemy', 'dragon', 32)]),
+]
+
+
 def build():
-    # 각성 단계의 옅은 금빛 번짐은 바탕으로 지운다(진한 금빛 구름 문양은 남는다)
-    sheet = cut_background(Image.open(SRC / 'squirrel-stages.jpg'), tol=200, chroma=90)
-    stages = split_columns(sheet, 4, merge_gap=1)
-    squirrel = [to_sprite(p, 32, h, 14, INK) for p, h in zip(stages, STAGE_HEIGHTS)]
-
-    dok = cut_background(Image.open(SRC / 'dokkaebi.jpg'))
-    dokkaebi = [to_sprite(dok, 32, 30, 12, INDIGO)]
-
-    hae = cut_background(Image.open(SRC / 'haetae.jpg'))
-    haetae = [to_sprite(hae, 40, 38, 15, INK)]  # 15색 + 테두리 = 16색
-
-    sq_pal, sq_rows = to_rows(squirrel, INK)
-    dk_pal, dk_rows = to_rows(dokkaebi, INDIGO)
-    ht_pal, ht_rows = to_rows(haetae, INK)
-    data = {
-        'animals': {'squirrel': {'palette': sq_pal, 'levels': sq_rows}},
-        'enemies': {'soldier': {'palette': dk_pal, 'frames': [dk_rows[0], bob(dk_rows[0])]}},
-        'mythics': {'haetae': {'palette': ht_pal, 'rows': ht_rows[0]}},
-    }
+    data = {'animals': {}, 'enemies': {}, 'mythics': {}}
+    previews = []
+    for src, count, cut, items in SHEETS:
+        opts = dict(cut)
+        fringe = opts.pop('fringe', False)
+        sheet = cut_background(Image.open(SRC / src), **opts)
+        if fringe:
+            sheet = defringe(sheet)
+        # 한 마리짜리도 나눠서 가장 큰 조각만 쓴다(옆에 떠 있는 도깨비불·구름 조각은 버린다)
+        parts = split_columns(sheet, count, merge_gap=1)
+        if len(parts) != count:
+            raise SystemExit(f'{src}: {count}개로 나눠야 하는데 {len(parts)}개')
+        for part, (kind, name, height) in zip(parts, items):
+            if kind == 'skip':
+                continue
+            if kind == 'animal':
+                img = to_sprite(part, 32, height, 12, INK)
+                d = data['animals'].setdefault(name, {'imgs': []})
+                d['imgs'].append(img)
+            elif kind == 'mythic':
+                img = to_sprite(part, 40, height, 15, INK)  # 15색 + 테두리 = 16색
+                pal, rows = to_rows([img], INK)
+                data['mythics'][name] = {'palette': pal, 'rows': rows[0]}
+            else:
+                img = to_sprite(part, 32, height, 14, INDIGO)
+                pal, rows = to_rows([img], INDIGO)
+                data['enemies'][name] = {'palette': pal, 'frames': [rows[0], bob(rows[0])]}
+            previews.append(img)
+    for name, d in data['animals'].items():
+        pal, rows = to_rows(d.pop('imgs'), INK)
+        d.update({'palette': pal, 'levels': rows})
     write_module(data)
-    preview(squirrel + dokkaebi + haetae)
+    preview(previews)
 
 
 def write_module(data):
@@ -54,16 +91,16 @@ def write_module(data):
     (ROOT / 'js/data/minhwaSprites.js').write_text(text, encoding='utf-8')
 
 
-def preview(images):
+def preview(images, per_row=8, scale=3):
     OUT.mkdir(parents=True, exist_ok=True)
-    scale = 4
-    w = sum(im.width * scale + 16 for im in images) + 16
-    bg = Image.new('RGBA', (w, 40 * scale + 32), (239, 227, 200, 255))
-    x = 16
-    for im in images:
+    cell = 40 * scale + 16
+    rows = (len(images) + per_row - 1) // per_row
+    bg = Image.new('RGBA', (per_row * cell + 16, rows * cell + 16), (239, 227, 200, 255))
+    for i, im in enumerate(images):
         big = im.resize((im.width * scale, im.height * scale), Image.NEAREST)
-        bg.alpha_composite(big, (x, bg.height - 16 - big.height))
-        x += big.width + 16
+        x = 16 + (i % per_row) * cell + (cell - 16 - big.width) // 2
+        y = 16 + (i // per_row) * cell + (cell - 16 - big.height)
+        bg.alpha_composite(big, (x, y))
     bg.save(OUT / 'minhwa-preview.png')
 
 
