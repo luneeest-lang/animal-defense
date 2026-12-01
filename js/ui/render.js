@@ -7,7 +7,7 @@ import { reliefCells } from './relief.js';
 import { ENEMY_LOOK } from '../data/sprites.js';
 import { ENEMIES } from '../data/enemies.js';
 import {
-  bakeSprites, bakeTiles, bakeAnimals, bakeSilhouettes, bakeMythics, bakeDecor, bakeProjectiles, bakeCastle, ART_SIZE, ART_SCALE,
+  bakeSprites, bakeTiles, bakeAnimals, bakeSilhouettes, bakeMythics, bakeDecor, bakeProjectiles, bakeCastle, bakeMinhwa, ART_SIZE, ART_SCALE,
 } from './pixel.js';
 import { decorFor, marginDecor } from './decor.js';
 import { MYTHICS, GRADE_COLORS, gradeOf } from '../data/mythics.js';
@@ -19,6 +19,7 @@ import { towerName } from '../i18n.js';
 import { towerMotion } from './motion.js';
 import { skyTint } from './atmosphere.js';
 import { fillRichText, iconCanvas } from './icons.js';
+import { drawMinhwaBoard, drawYokaiGate, drawInkHole, fillPaper } from './minhwaBoard.js';
 
 const HIT_FLASH_MS = 90;
 const WATER_FRAME_MS = 700;
@@ -27,6 +28,9 @@ const AURA_LEVEL = 3;
 // 동물·몬스터를 칸에 비해 크게 그려 맵이 덜 비어 보이게 한다(§58). 그리기만 바뀌고 규칙은 그대로
 const TOWER_SCALE = 1.35;
 const ENEMY_SCALE = 1.2;
+// 세로 시험판(민화)은 칸이 커서 동물·몬스터를 조금 작게 그린다(몬스터 줄이 겹치지 않게)
+const MINHWA_TOWER_SCALE = 1.05;
+const MINHWA_ENEMY_SCALE = 0.78;
 
 const withAlpha = (hex, a) => {
   const n = parseInt(hex.slice(1), 16);
@@ -64,6 +68,15 @@ export function createRenderer(canvas) {
   const projectiles = bakeProjectiles();
   const castle = bakeCastle();
   const decor = bakeDecor();
+  // 민화 시험판 맵에서는 새로 그린 그림이 있으면 그것을 쓴다(없는 종류는 예전 그림)
+  const minhwa = bakeMinhwa();
+  let skin = null;
+  const towerScale = () => (skin ? MINHWA_TOWER_SCALE : TOWER_SCALE);
+  const enemyScale = () => (skin ? MINHWA_ENEMY_SCALE : ENEMY_SCALE);
+  const animalArt = (type, level) => skin?.animals[type]?.[level] ?? animals[type][level];
+  const mythicArt = (type) => skin?.mythics[type] ?? mythics[type];
+  const enemyArt = (sprite) => skin?.enemies[sprite] ?? sprites[sprite];
+  const silhouetteArt = (sprite) => skin?.silhouettes[sprite] ?? silhouettes[sprite];
   const decorCache = new Map(); // 맵 id → 장식 목록
   const towerFacing = new Map();
   // 타워 id → 마지막으로 쏜 시각 (공격 반동용, ui/motion.js)
@@ -106,12 +119,15 @@ export function createRenderer(canvas) {
   }
 
   // 맵 자리(부모 요소)의 크기를 재서 맵을 비율대로 맞춘다. 브라우저마다 다른 CSS 단위 지원에 기대지 않는다
-  function resize() {
+  // 맵 칸 수(맵마다 다를 수 있다). draw에서 맵이 바뀌면 다시 맞춘다
+  let dims = { cols: 16, rows: 10 };
+  function resize(map = null) {
+    if (map) dims = { cols: map.cols, rows: map.rows };
     const dpr = window.devicePixelRatio || 1;
     const box = canvas.parentElement;
     width = box.clientWidth;
     height = box.clientHeight;
-    const fit = fitBoard(width, height);
+    const fit = fitBoard(width, height, dims.cols, dims.rows);
     rotated = fit.portrait;
     Object.assign(board, {
       x: Math.floor((width - fit.width) / 2), y: Math.floor((height - fit.height) / 2), width: fit.width, height: fit.height,
@@ -310,6 +326,11 @@ export function createRenderer(canvas) {
   // 맵 바깥(화면을 꽉 채우는 여백)을 같은 배경 타일로 채우고, 놀 수 없는 곳이라 살짝 어둡게 한다.
   // 좌표는 맵 왼쪽 위가 (0, 0)인 화면 기준이다
   function drawMargins(map, cell, now) {
+    // 민화 맵: 판 바깥도 한지로 채운다
+    if (map.theme === 'minhwa') {
+      fillPaper(ctx, -board.x, -board.y, width, height);
+      return;
+    }
     const sc = rotated ? map.rows : map.cols;
     const sr = rotated ? map.cols : map.rows;
     const i0 = Math.floor(-board.x / cell) - 1;
@@ -439,7 +460,8 @@ export function createRenderer(canvas) {
     const u = Math.max(1, Math.round(cell / 24));
     inScreen(() => {
       ctx.fillStyle = 'rgba(0, 0, 25, 0.07)';
-      for (let k = 0; k < 2; k++) {
+      // 구름 그림자는 한지 위에서 얼룩처럼 보여 민화 맵에서는 그리지 않는다
+      for (let k = 0; k < (map.theme === 'minhwa' ? 0 : 2); k++) {
         const r = cell * (1.6 + k * 0.6);
         const span = W + r * 4;
         const x = x0 - r * 2 + ((t * cell * 0.18 + k * span * 0.55) % span);
@@ -573,6 +595,12 @@ export function createRenderer(canvas) {
     const { map } = game;
     const path = pathCells(map);
     ctx.imageSmoothingEnabled = false;
+    if (map.theme === 'minhwa') {
+      drawMinhwaBoard(ctx, map, cell, window.devicePixelRatio || 1);
+      drawInkHole(ctx, game.points[game.points.length - 1], cell, now, effects.portalPulse(now), reduceMotion);
+      drawYokaiGate(ctx, game.points[0], cell, now, reduceMotion);
+      return;
+    }
     if (map.theme === 'forest') drawForest(map, path, cell);
     else if (map.theme === 'sea') drawSea(map, path, cell, now);
     else drawMountain(map, path, cell);
@@ -768,11 +796,11 @@ export function createRenderer(canvas) {
   // 손가락(마우스)을 따라오는 타워. 손가락에 가리지 않게 조금 위에 그린다
   function drawDragged(tower, x, y, cell) {
     const dpr = window.devicePixelRatio || 1;
-    const unit = artUnit(1.1 * TOWER_SCALE * cell, ART_SIZE, dpr);
+    const unit = artUnit(1.1 * towerScale() * cell, ART_SIZE, dpr);
     const s = unit * ART_SIZE;
     ctx.imageSmoothingEnabled = false;
     ctx.globalAlpha = 0.9;
-    ctx.drawImage(animals[tower.type][tower.level], Math.round(x - s / 2), Math.round(y - s * 0.75), s, s);
+    ctx.drawImage(animalArt(tower.type, tower.level), Math.round(x - s / 2), Math.round(y - s * 0.75), s, s);
     ctx.globalAlpha = 1;
   }
 
@@ -791,7 +819,7 @@ export function createRenderer(canvas) {
 
   // 신화 동물: 더 큰 20x20 그림, 돌아가는 무지개 오라와 반짝이, 위아래로 살짝 떠 있다
   function drawMythic(tower, cx, cy, cell, dpr, now, theme, stunned) {
-    const unit = artUnit(1.15 * TOWER_SCALE * cell, (MYTHIC_SIZE * ART_SCALE), dpr);
+    const unit = artUnit(1.15 * towerScale() * cell, (MYTHIC_SIZE * ART_SCALE), dpr);
     const s = unit * MYTHIC_SIZE * ART_SCALE;
     const bob = Math.round(Math.sin(now / 400 + tower.id) * s * 0.03 * dpr) / dpr;
     const feet = cy + s * 0.4;
@@ -827,7 +855,7 @@ export function createRenderer(canvas) {
     ctx.translate(Math.round((cx + face * lunge * cell * 0.6) * dpr) / dpr, cy - s * 0.06 + bob);
     if (face === -1) ctx.scale(-1, 1);
     if (stunned) ctx.globalAlpha *= 0.55;
-    ctx.drawImage(mythics[tower.type], -s / 2, -s / 2, s, s);
+    ctx.drawImage(mythicArt(tower.type), -s / 2, -s / 2, s, s);
     ctx.restore();
     if (tower.type === 'phoenix') drawEmbers(tower, cx, cy, s, unit, now);
     ctx.save();
@@ -936,12 +964,12 @@ export function createRenderer(canvas) {
     upright(x + cell / 2, y + cell / 2, (px, py) => {
       // 바다에서는 발밑에 뗏목을 띄운다. 몸에 가려지지 않도록 조금 아래로 내려 그린다
       if (theme === 'sea') {
-        const k = TOWER_SCALE;
+        const k = towerScale();
         ctx.drawImage(tiles.seaRaft[0][0], px - cell * 0.55 * k, py - cell * 0.3 * k, cell * 1.1 * k, cell * 0.95 * k);
       }
       // 도트가 뭉개지지 않도록 화면 픽셀 기준 정수 배율로 그린다
       const dpr = window.devicePixelRatio || 1;
-      const unit = artUnit(0.95 * TOWER_SCALE * cell, ART_SIZE, dpr);
+      const unit = artUnit(0.95 * towerScale() * cell, ART_SIZE, dpr);
       const s = unit * ART_SIZE;
       const cx = Math.round(px * dpr) / dpr;
       const cy = Math.round(py * dpr) / dpr;
@@ -962,7 +990,7 @@ export function createRenderer(canvas) {
       ctx.translate(Math.round((cx + face * m.dx * cell) * dpr) / dpr, cy + s / 2);
       ctx.scale(face * m.sx, m.sy);
       if (stunned) ctx.globalAlpha *= 0.55;
-      ctx.drawImage(animals[tower.type][tower.level], -s / 2, -s, s, s);
+      ctx.drawImage(animalArt(tower.type, tower.level), -s / 2, -s, s, s);
       ctx.restore();
       if (awakened) drawAuraSparkles(tower, cx, cy, s, unit, now);
       // 기절: 머리 위에서 별이 돈다
@@ -996,7 +1024,7 @@ export function createRenderer(canvas) {
   function drawEnemyAt(e, look, face, px, py, cell) {
     // 도트가 뭉개지지 않도록 화면 픽셀 기준 정수 배율로 그린다
     const dpr = window.devicePixelRatio || 1;
-    const unit = artUnit(look.size * ENEMY_SCALE * cell, ART_SIZE, dpr);
+    const unit = artUnit(look.size * enemyScale() * cell, ART_SIZE, dpr);
     const s = unit * ART_SIZE;
     const cx = Math.round(px * dpr) / dpr;
     const ground = Math.round(py * dpr) / dpr;
@@ -1038,7 +1066,7 @@ export function createRenderer(canvas) {
       ctx.globalAlpha = 1;
     }
     const frameIndex = Math.floor(e.dist * 4) % 2;
-    const frame = sprites[look.sprite][frameIndex];
+    const frame = enemyArt(look.sprite)[frameIndex];
     // 슬라임은 몸이 눌리는 프레임이 있어서 위아래 통통거림은 다른 적에게만 준다
     const bob = frameIndex === 1 && look.sprite !== 'splitter' ? unit : 0;
     ctx.imageSmoothingEnabled = false;
@@ -1055,7 +1083,7 @@ export function createRenderer(canvas) {
     // 방금 맞았으면 하얗게 번쩍인다
     if (performance.now() - effects.hitTime(e.id) < HIT_FLASH_MS) {
       ctx.globalAlpha = 0.75;
-      ctx.drawImage(silhouettes[look.sprite][frameIndex], -s / 2, -s / 2, s, s);
+      ctx.drawImage(silhouetteArt(look.sprite)[frameIndex], -s / 2, -s / 2, s, s);
       ctx.globalAlpha = 1;
     }
     ctx.restore();
@@ -1065,9 +1093,9 @@ export function createRenderer(canvas) {
   // 얼음빛 실루엣 (몬스터 그림 모양 그대로 하늘색으로 칠한 것). 처음 쓸 때 만들어 둔다
   const frostCache = new Map();
   function frostTint(sprite, frame) {
-    const key = `${sprite}:${frame}`;
+    const key = `${skin ? 'm:' : ''}${sprite}:${frame}`;
     if (!frostCache.has(key)) {
-      const src = silhouettes[sprite][frame];
+      const src = silhouetteArt(sprite)[frame];
       const c = document.createElement('canvas');
       c.width = src.width; c.height = src.height;
       const x = c.getContext('2d');
@@ -1121,7 +1149,7 @@ export function createRenderer(canvas) {
 
   function drawHpBarAt(e, look, px, py, cell) {
     const dpr = window.devicePixelRatio || 1;
-    const unit = artUnit(look.size * ENEMY_SCALE * cell, ART_SIZE, dpr);
+    const unit = artUnit(look.size * enemyScale() * cell, ART_SIZE, dpr);
     const s = unit * ART_SIZE;
     const cx = Math.round(px * dpr) / dpr;
     const cy = Math.round((py - airLift(e, cell)) * dpr) / dpr;
@@ -1242,9 +1270,9 @@ export function createRenderer(canvas) {
   function drawSucked(f, k, cell) {
     const look = ENEMY_LOOK[f.enemy];
     if (!look) return;
-    const img = sprites[look.sprite][0];
+    const img = enemyArt(look.sprite)[0];
     const dpr = window.devicePixelRatio || 1;
-    const s = artUnit(look.size * ENEMY_SCALE * cell, ART_SIZE, dpr) * ART_SIZE;
+    const s = artUnit(look.size * enemyScale() * cell, ART_SIZE, dpr) * ART_SIZE;
     const orbit = Math.sin(k * Math.PI) * cell * 0.3;
     const ang = f.spin * k * Math.PI * 3;
     const shrink = Math.max(0.02, 1 - k * k);
@@ -1361,6 +1389,8 @@ export function createRenderer(canvas) {
 
   function draw(game, view) {
     const { cols, rows } = game.map;
+    if (cols !== dims.cols || rows !== dims.rows) resize(game.map);
+    skin = game.map.theme === 'minhwa' ? minhwa : null;
     const dpr = window.devicePixelRatio || 1;
     const cell = rotated ? board.height / cols : board.width / cols;
     boardH = rows * cell;

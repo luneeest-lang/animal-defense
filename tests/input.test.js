@@ -35,3 +35,12 @@ test('맵 좌표를 화면 점으로 바꾸면 화면 점 → 맵 좌표의 반�
     assert.ok(Math.abs(back.x - 7.5) < 1e-9 && Math.abs(back.y - 4.5) < 1e-9, JSON.stringify([w, h, p, back]));
   }
 });
+
+test('세로 맵(7x10)은 세로 화면에서도 돌리지 않고 그대로 칸을 찾는다', async () => {
+  const { screenToCell, screenToMap, mapToScreen } = await import('../js/ui/input.js');
+  // 판 350x500, 칸 50px
+  assert.deepEqual(screenToCell(10, 10, 350, 500, 7, 10), { col: 0, row: 0 });
+  assert.deepEqual(screenToCell(340, 490, 350, 500, 7, 10), { col: 6, row: 9 });
+  assert.deepEqual(screenToMap(175, 250, 350, 500, 7, 10), { x: 3.5, y: 5 });
+  assert.deepEqual(mapToScreen(3.5, 5, 350, 500, 7, 10), { x: 175, y: 250 });
+});

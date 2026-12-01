@@ -4,20 +4,23 @@ const DRAG_START_PX = 8;
 
 // 캔버스 위 점(CSS 픽셀)을 맵 칸으로 바꾼다. 밖이면 null.
 // 세로 화면(캔버스가 세로로 김)에서는 맵이 90도 돌아가 있다: 맵의 왼쪽이 화면 위, 맵의 위쪽이 화면 오른쪽.
+// 가로 맵(16x10)을 세로 화면에 그리면 90도 돌아가 있다. 세로 맵(7x10)은 돌리지 않는다(ui/layout.js fitBoard)
+const turned = (w, h, cols, rows) => h > w && cols > rows;
+
 export function screenToCell(x, y, w, h, cols, rows) {
-  if (h > w) return pointToCell(y, w - x, h, w, cols, rows);
+  if (turned(w, h, cols, rows)) return pointToCell(y, w - x, h, w, cols, rows);
   return pointToCell(x, y, w, h, cols, rows);
 }
 
 // 캔버스 위 점을 맵 좌표(칸 단위 소수, 왼쪽 위가 0,0)로 바꾼다. 맵 밖이어도 값을 준다(자석 합성용)
 export function screenToMap(x, y, w, h, cols, rows) {
-  if (h > w) return { x: (y / h) * cols, y: ((w - x) / w) * rows };
+  if (turned(w, h, cols, rows)) return { x: (y / h) * cols, y: ((w - x) / w) * rows };
   return { x: (x / w) * cols, y: (y / h) * rows };
 }
 
 // screenToMap의 반대: 맵 좌표(칸 단위) → 캔버스 위 점
 export function mapToScreen(mx, my, w, h, cols, rows) {
-  if (h > w) return { x: w - (my / rows) * w, y: (mx / cols) * h };
+  if (turned(w, h, cols, rows)) return { x: w - (my / rows) * w, y: (mx / cols) * h };
   return { x: (mx / cols) * w, y: (my / rows) * h };
 }
 
@@ -25,7 +28,9 @@ export function mapToScreen(mx, my, w, h, cols, rows) {
 // 짧게 누르면 탭(onTap), 일정 거리 이상 끌면 드래그(onDragStart → onDragMove → onDrop)로 본다.
 // onDragMove·onDrop은 맵 좌표(screenToMap)도 함께 받는다.
 // boardRect()는 캔버스 안에서 맵이 놓인 자리를 돌려준다(맵 바깥 여백은 칸이 없다). 없으면 캔버스 전체가 맵이다.
-export function attachInput(canvas, { cols, rows, boardRect, onTap, onCancel, onDragStart, onDragMove, onDrop }) {
+// size(): 지금 맵의 칸 수 { cols, rows } (맵마다 다를 수 있다). 없으면 cols·rows를 쓴다
+export function attachInput(canvas, { cols, rows, size, boardRect, onTap, onCancel, onDragStart, onDragMove, onDrop }) {
+  const dims = () => (size ? size() : { cols, rows });
   let press = null;
 
   const local = (e) => {
@@ -35,11 +40,13 @@ export function attachInput(canvas, { cols, rows, boardRect, onTap, onCancel, on
   const board = (p) => (boardRect ? boardRect() : { x: 0, y: 0, width: p.w, height: p.h });
   const toCell = (p) => {
     const b = board(p);
-    return screenToCell(p.x - b.x, p.y - b.y, b.width, b.height, cols, rows);
+    const d = dims();
+    return screenToCell(p.x - b.x, p.y - b.y, b.width, b.height, d.cols, d.rows);
   };
   const toMap = (p) => {
     const b = board(p);
-    return screenToMap(p.x - b.x, p.y - b.y, b.width, b.height, cols, rows);
+    const d = dims();
+    return screenToMap(p.x - b.x, p.y - b.y, b.width, b.height, d.cols, d.rows);
   };
 
   const down = (e) => {

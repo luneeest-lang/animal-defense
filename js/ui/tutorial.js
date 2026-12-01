@@ -10,7 +10,8 @@ export const createTutorial = () => ({ step: 'summon', firstType: null });
 
 // 처음으로 초급(보통 판)을 시작할 때만. 저장소를 읽을 수 없으면 연다
 export function shouldStart(store, mapId, endless) {
-  if (mapId !== 'meadow' || endless) return false;
+  // 첫 맵과 세로 시험판(proto-)에서만 한다
+  if ((mapId !== 'meadow' && !mapId.startsWith('proto-')) || endless) return false;
   try {
     return store.getItem(TUTORIAL_KEY) !== 'done';
   } catch {

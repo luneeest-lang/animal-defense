@@ -431,6 +431,12 @@ export function createHud(root, handlers) {
         return row;
       }));
     },
+    // 시험판: 큰 PLAY 버튼이 시험판 맵을 시작한다(이어하기 버튼이 있어도 PLAY를 보인다)
+    showProto(mapId) {
+      el.btnPlay.hidden = false;
+      el.btnPlay.dataset.map = mapId;
+      el.btnPlay.innerHTML = iconize(`<span class="c-title">${t('menu.proto')}</span><span class="c-sub">${t('menu.protoSub')}</span>`);
+    },
     showGame() {
       hero.stop();
       el.menu.hidden = true;

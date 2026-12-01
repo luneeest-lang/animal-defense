@@ -21,3 +21,11 @@ test('결과는 항상 자리 안에 들어가고, 아주 큰 화면에서는 �
   assert.equal(fitBoard(1000, 3000).width, 560);
   assert.deepEqual(fitBoard(0, 0), { width: 0, height: 0, portrait: false });
 });
+
+test('세로 맵(7x10)은 돌리지 않는다: 휴대폰은 그대로 꽉 차게, 컴퓨터는 가운데 세로로', () => {
+  assert.deepEqual(fitBoard(390, 700, 7, 10), { width: 390, height: 557, portrait: false });
+  const desk = fitBoard(1100, 640, 7, 10);
+  assert.equal(desk.portrait, false);
+  assert.ok(desk.height <= 640 && desk.width < desk.height, JSON.stringify(desk));
+  assert.equal(Math.round((desk.width / desk.height) * 10), 7);
+});

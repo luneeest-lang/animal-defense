@@ -1,4 +1,4 @@
-import { MAPS } from './data/maps.js';
+import { MAPS, PROTO_MAPS } from './data/maps.js';
 import {
   createGame, summonTower, canMerge, mergeTowers, snapMergeTarget, sellTower, callNextWave, step, upgradeAnimal, chooseCard,
 } from './core/game.js';
@@ -194,8 +194,16 @@ function afterAction(soundName) {
   autosave();
 }
 
+// 주소에 ?proto=minhwa가 있으면 PLAY 버튼이 민화 화풍 세로 시험판을 시작한다(지금 게임은 그대로)
+const PROTO = new URLSearchParams(window.location.search).get('proto') === 'minhwa';
+const isProto = (g) => g.map.id.startsWith('proto-');
+function showMenu(s, r) {
+  hud.showMenu(s, r);
+  if (PROTO) hud.showProto(PROTO_MAPS.minhwa.id);
+}
+
 function autosave() {
-  if (!game || !isBetweenWaves(game)) return;
+  if (!game || !isBetweenWaves(game) || isProto(game)) return;
   if (game.waveNumber === 0 && game.towers.length === 0) return; // 아무것도 안 한 새 게임은 저장하지 않는다
   run = snapshotGame(game);
   writeRun(store, run);
@@ -231,8 +239,8 @@ function togglePause() {
 const towerAt = (col, row) => game.towers.find((t) => t.col === col && t.row === row);
 
 attachInput(document.getElementById('board'), {
-  cols: MAPS[0].cols,
-  rows: MAPS[0].rows,
+  // 맵마다 칸 수가 다를 수 있다(세로 시험판 7x10)
+  size: () => ({ cols: game?.map.cols ?? MAPS[0].cols, rows: game?.map.rows ?? MAPS[0].rows }),
   boardRect: () => renderer.boardRect(),
   onTap(col, row) {
     if (!game || game.status !== 'running') return;
@@ -268,9 +276,11 @@ attachInput(document.getElementById('board'), {
 });
 
 // endless: 무한 모드로 시작 (그 맵을 한 번 깨서 별이 있어야 한다)
+// 시험판 맵(?proto=minhwa)은 잠금 없이 바로 시작한다
 function startMap(id, endless = false) {
-  const map = MAPS.find((m) => m.id === id);
-  if (!map || MAPS.indexOf(map) >= save.unlocked) return;
+  const proto = Object.values(PROTO_MAPS).find((m) => m.id === id);
+  const map = proto ?? MAPS.find((m) => m.id === id);
+  if (!map || (!proto && MAPS.indexOf(map) >= save.unlocked)) return;
   if (endless && !save.records[id]?.stars) return;
   run = null;
   clearRun(store);
@@ -283,13 +293,15 @@ function continueRun() {
   if (!restored) {
     run = null;
     clearRun(store);
-    hud.showMenu(save, null);
+    showMenu(save, null);
     return;
   }
   enterGame(restored);
 }
 
 function enterGame(g) {
+  // 민화 시험판이면 위 띠·아래 패널도 한지 색으로 (css .theme-minhwa)
+  document.body.classList.toggle('theme-minhwa', g.map.theme === 'minhwa');
   mergedThisGame = false;
   introQueue = [];
   introUntil = null;
@@ -307,7 +319,7 @@ function enterGame(g) {
   drag = null;
   selectTower(null);
   hud.showGame();
-  renderer.resize();
+  renderer.resize(g.map);
   lastTs = performance.now();
 }
 
@@ -316,6 +328,7 @@ document.getElementById('enemy-intro').addEventListener('pointerdown', () => { i
 
 function goMenu() {
   trackPlay(false);
+  document.body.classList.remove('theme-minhwa');
   tutorial = null;
   autosave();
   game = null;
@@ -323,7 +336,7 @@ function goMenu() {
   drag = null;
   selectTower(null);
   sound.setMusic(false);
-  hud.showMenu(save, menuRunInfo());
+  showMenu(save, menuRunInfo());
 }
 
 function finish() {
@@ -335,6 +348,11 @@ function finish() {
   sound.play(won ? 'win' : 'lose');
   // 패배한 웨이브는 막지 못한 것이므로 직전 웨이브까지만 기록한다
   const wave = won ? game.waveNumber : Math.max(0, game.waveNumber - 1);
+  // 시험판은 기록·도감 카드·업적에 넣지 않는다
+  if (isProto(game)) {
+    hud.showResult({ won, wave, lives: game.lives, starCount: won ? starsFor(game.lives) : 0, endless: null, stats: resultStats(game), rewards: null, achievements: [] });
+    return;
+  }
   const prevBest = save.records[mapId]?.endlessBest ?? 0;
   save = recordResult(save, mapId, { wave, lives: game.lives, won, endless: game.endless });
   // 보통 판 30웨이브를 깨면 도감 카드를 받는다 (core/dex.js)
@@ -463,7 +481,7 @@ new ResizeObserver(() => renderer.resize()).observe(document.getElementById('sta
 for (const type of ['pointerdown', 'keydown']) window.addEventListener(type, () => sound.unlock());
 
 hud.showSaveWarning(!writeSave(store, save));
-hud.showMenu(save, menuRunInfo());
+showMenu(save, menuRunInfo());
 
 // 기록 옮기기 창: 이 기기의 코드를 보여 주고, 다른 기기 코드를 합친다(savecode.js)
 {
@@ -496,7 +514,7 @@ hud.showMenu(save, menuRunInfo());
     hud.showSaveWarning(!ok);
     say(ok ? 'transfer.done' : 'transfer.saveFail');
     $('transfer-out').value = exportCode(save);
-    hud.showMenu(save, menuRunInfo());
+    showMenu(save, menuRunInfo());
   });
 }
 requestAnimationFrame((ts) => { lastTs = ts; requestAnimationFrame(frame); });

@@ -1,0 +1,129 @@
+// 브라우저 검사: 실제 화면에서 주요 흐름을 눌러 본다 (Playwright, 저장소에서 python3 -m http.server 8123 실행 뒤)
+// 사용: node tools/check/e2e.cjs [주소=http://localhost:8123/]
+// 휴대폰 세로·컴퓨터 가로에서: 메뉴 → 플레이 → 튜토리얼 소환·합성 → 웨이브 → 일시정지·배속 → 강화 → 메뉴·이어하기,
+// 도감·업적·기록 옮기기 창, 영어 화면(한글이 남지 않는지, 글자가 버튼 밖으로 넘치지 않는지), 시험판(?proto=minhwa).
+const { chromium } = require('playwright');
+
+const BASE = process.argv[2] || 'http://localhost:8123/';
+const results = [];
+const check = (name, ok, info = '') => {
+  results.push({ name, ok: !!ok });
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${info ? `  (${info})` : ''}`);
+};
+const num = async (p, sel) => parseInt(((await p.textContent(sel)) || '').replace(/\D/g, ''), 10);
+const hangulIn = (p) => p.evaluate(() => {
+  const out = [];
+  const walk = (el) => {
+    if (el.hidden || getComputedStyle(el).display === 'none') return;
+    for (const n of el.childNodes) {
+      if (n.nodeType === 3 && /[가-힣]/.test(n.textContent)) out.push(n.textContent.trim().slice(0, 30));
+      else if (n.nodeType === 1) walk(n);
+    }
+  };
+  walk(document.body);
+  return out.filter((t) => t && !t.includes('한국어'));
+});
+const overflow = (p) => p.evaluate(() => [...document.querySelectorAll('#infobar .btn, .stat, .upgrade-btn, .summon-btn, .mythic-btn, .continue-btn, .map-card, .dex-btn')]
+  .filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 1).map((e) => e.id || e.className));
+
+// 튜토리얼 손가락이 가리키는 두 동물을 끌어 합친다
+async function dragFinger(p) {
+  const v = await p.evaluate(() => {
+    const s = document.querySelector('.tut-finger')?.style;
+    return s ? ['--fx', '--fy', '--tx', '--ty'].map((k) => parseFloat(s.getPropertyValue(k))) : null;
+  });
+  if (!v || v.some(Number.isNaN)) return false;
+  await p.mouse.move(v[0], v[1]); await p.mouse.down();
+  await p.mouse.move((v[0] + v[2]) / 2, (v[1] + v[3]) / 2, { steps: 6 }); await p.mouse.move(v[2], v[3], { steps: 6 });
+  await p.mouse.up();
+  return true;
+}
+
+async function flow(b, label, viewport, locale, url) {
+  const p = await b.newPage({ viewport, locale });
+  const errs = [];
+  p.on('pageerror', (e) => errs.push(e.message));
+  p.on('console', (m) => { if (m.type() === 'error' && !/ERR_|Failed to load resource/.test(m.text())) errs.push(m.text()); });
+  await p.goto(BASE + (url || '')); await p.waitForTimeout(900);
+  check(`${label}: 메뉴와 플레이 버튼`, await p.isVisible('#btn-play') && await p.isVisible('#menu-hero'));
+  await p.click('#btn-play'); await p.waitForTimeout(600);
+  check(`${label}: 플레이 → 게임 화면`, await p.isVisible('#screen-game'));
+  check(`${label}: 처음이면 튜토리얼`, await p.isVisible('.tut-bubble'));
+  const g0 = await num(p, '#stat-gold');
+  await p.click('#btn-summon'); await p.waitForTimeout(250); await p.click('#btn-summon'); await p.waitForTimeout(600);
+  check(`${label}: 소환 두 번에 골드 100 사용`, g0 - (await num(p, '#stat-gold')) === 100, `${g0}→${await num(p, '#stat-gold')}`);
+  check(`${label}: 튜토리얼 두 동물을 끌어 합성`, await dragFinger(p));
+  await p.waitForTimeout(1800);
+  const tut = (await p.textContent('.tut-text').catch(() => '')) || '';
+  check(`${label}: 합성 뒤 튜토리얼이 웨이브 단계로`, /웨이브|wave/i.test(tut), tut.slice(0, 20));
+  await p.click('#btn-wave'); await p.waitForTimeout(1500);
+  check(`${label}: 웨이브 1 시작`, (await num(p, '#stat-wave')) >= 1);
+  // 일시정지하면 버튼 그림이 바뀌고, 다시 누르면 돌아온다
+  const pauseBefore = await p.innerHTML('#btn-pause');
+  await p.click('#btn-pause'); await p.waitForTimeout(200);
+  const paused = await p.innerHTML('#btn-pause');
+  await p.click('#btn-pause'); await p.waitForTimeout(200);
+  check(`${label}: 일시정지·다시 시작`, paused !== pauseBefore && (await p.innerHTML('#btn-pause')) === pauseBefore);
+  await p.click('#btn-speed'); await p.waitForTimeout(100);
+  check(`${label}: 배속 버튼`, /2/.test(await p.textContent('#btn-speed')));
+  await p.waitForTimeout(6000);
+  const gold = await num(p, '#stat-gold');
+  if (gold >= 80) {
+    await p.locator('.upgrade-btn').first().click(); await p.waitForTimeout(200);
+    check(`${label}: 강화하면 Lv.1`, /Lv\.1/.test(await p.locator('.upgrade-btn').first().innerText()));
+  } else check(`${label}: 골드가 모자라면 강화 버튼 꺼짐`, await p.locator('.upgrade-btn').first().isDisabled(), String(gold));
+  check(`${label}: 오류 없음`, errs.length === 0, errs.slice(0, 2).join(' / '));
+  return p;
+}
+
+(async () => {
+  const b = await chromium.launch();
+  const phone = await flow(b, '휴대폰', { width: 390, height: 844 }, 'ko-KR');
+  // 메뉴로 나갔다가 창들 열고 닫기
+  await phone.click('#btn-menu').catch(() => {});
+  await phone.waitForTimeout(300);
+  const toMenu = await phone.$('#btn-to-menu, [data-action="menu"], #menu-home');
+  if (toMenu) await toMenu.click();
+  await phone.close();
+
+  const desk = await flow(b, '컴퓨터', { width: 1280, height: 720 }, 'ko-KR');
+  await desk.close();
+
+  // 메뉴 창들
+  const m = await b.newPage({ viewport: { width: 390, height: 844 }, locale: 'ko-KR' });
+  await m.goto(BASE); await m.waitForTimeout(800);
+  for (const [btn, sheet, close, name] of [['#btn-dex', '#dex', '#btn-close-dex', '도감'], ['#btn-ach', '#ach', '#btn-close-ach', '업적'], ['#btn-transfer', '#transfer', '#btn-close-transfer', '기록 옮기기']]) {
+    await m.click(btn); await m.waitForTimeout(200);
+    const open = await m.isVisible(sheet);
+    await m.click(close); await m.waitForTimeout(150);
+    check(`메뉴: ${name} 창 열고 닫기`, open && !(await m.isVisible(sheet)));
+  }
+  await m.close();
+
+  // 영어 화면: 한글이 남지 않는지, 글자가 넘치지 않는지 (휴대폰 세로·가로)
+  for (const [name, vp] of [['세로', { width: 375, height: 667 }], ['가로', { width: 844, height: 390 }]]) {
+    const e = await b.newPage({ viewport: vp, locale: 'en-US' });
+    await e.addInitScript(() => localStorage.setItem('td-tutorial', 'done'));
+    await e.goto(BASE); await e.waitForTimeout(800);
+    let h = await hangulIn(e);
+    check(`영어 ${name}: 메뉴에 한글 없음`, h.length === 0, h.slice(0, 3).join(', '));
+    await e.click('#btn-play'); await e.waitForTimeout(500);
+    for (let i = 0; i < 4; i++) { await e.click('#btn-summon'); await e.waitForTimeout(120); }
+    await e.click('#btn-wave'); await e.waitForTimeout(2500);
+    h = await hangulIn(e);
+    check(`영어 ${name}: 게임 화면에 한글 없음`, h.length === 0, h.slice(0, 3).join(', '));
+    const ov = await overflow(e);
+    check(`영어 ${name}: 버튼 글자 넘침 없음`, ov.length === 0, ov.join(', '));
+    await e.close();
+  }
+
+  // 시험판: 한지 테마가 켜지고, 세로 맵에서도 끌어 합성이 된다
+  const t = await flow(b, '시험판 휴대폰', { width: 390, height: 844 }, 'ko-KR', '?proto=minhwa');
+  check('시험판: 한지 테마 켜짐', await t.evaluate(() => document.body.classList.contains('theme-minhwa')));
+  await t.close();
+
+  const fail = results.filter((r) => !r.ok).length;
+  console.log(`FAILED: ${fail}/${results.length}`);
+  await b.close();
+  process.exit(fail ? 1 : 0);
+})();
