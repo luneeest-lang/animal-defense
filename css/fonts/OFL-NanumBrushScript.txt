@@ -1,5 +1,8 @@
-Copyright (c) 2011, Font Diner, Inc (diner@fontdiner.com),
-with Reserved Font Names "Creepster"
+Nanum Brush Script
+Copyright (c) 2010, NAVER Corporation (https://www.navercorp.com/)
+The font file here (nanum-brush-subset.woff2) is a subset with only the letters this game uses,
+made by the Google Fonts API (text= parameter).
+
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

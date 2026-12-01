@@ -1,4 +1,5 @@
-// 첫 화면 위쪽 그림: 밤하늘 언덕 위에 신수 다섯이 숨 쉬며 서 있고, 앞에서 아기 동물들이 통통 뛴다.
+// 첫 화면 위쪽 그림: 한지 위 먹빛 산수(붉은 해, 먹 번진 산) 언덕에 신수 다섯이 숨 쉬며 서 있고,
+// 앞에서 아기 동물들이 통통 뛴다 (docs/art-bible.md 민화·한지).
 // 메뉴가 보일 때만 움직인다(start/stop). 움직임 줄이기 설정이면 한 장만 그린다.
 import { bakeMythics, bakeAnimals } from './pixel.js';
 import { MYTHICS } from '../data/mythics.js';
@@ -48,25 +49,29 @@ export function createMenuHero(canvas, reduceMotion = false) {
   function draw(now) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#1b1640');
-    g.addColorStop(0.55, '#2c3f6b');
-    g.addColorStop(1, '#3d6b4a');
+    g.addColorStop(0, '#f6ecd6');
+    g.addColorStop(1, '#e4d4b2');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
-    // 별 반짝임
+    // 한지 결
     for (const st of sky) {
-      const a = reduceMotion ? 0.7 : 0.45 + 0.45 * Math.sin(now / 700 + st.p);
-      ctx.fillStyle = `rgba(255,248,214,${a})`;
-      ctx.fillRect(st.x, st.y, st.r * 1.5, st.r * 1.5);
+      ctx.fillStyle = `rgba(120,90,50,${0.08 + (st.p % 1) * 0.06})`;
+      ctx.fillRect(st.x, st.y * 1.8, st.r * 2, st.r);
     }
-    // 달빛
-    const moon = ctx.createRadialGradient(W * 0.5, H * 0.3, 4, W * 0.5, H * 0.3, 150);
-    moon.addColorStop(0, 'rgba(255,236,160,0.35)');
-    moon.addColorStop(1, 'rgba(255,236,160,0)');
-    ctx.fillStyle = moon;
-    ctx.fillRect(0, 0, W, H);
-    hill(H * 0.66, 10, '#24452f', 0.4);
-    hill(H * 0.76, 7, '#2f5c37', 2.1);
+    // 붉은 해
+    ctx.fillStyle = 'rgba(184,50,42,0.85)';
+    ctx.beginPath(); ctx.arc(W * 0.82, H * 0.2, 20, 0, Math.PI * 2); ctx.fill();
+    // 먹 번진 먼 산 두 겹
+    for (const [y0, a, f] of [[H * 0.42, 0.13, 70], [H * 0.52, 0.2, 55]]) {
+      ctx.fillStyle = `rgba(42,36,32,${a})`;
+      ctx.beginPath();
+      ctx.moveTo(0, H);
+      for (let x = 0; x <= W; x += 6) ctx.lineTo(x, y0 - Math.abs(Math.sin(x / f + y0)) * 46);
+      ctx.lineTo(W, H);
+      ctx.fill();
+    }
+    hill(H * 0.68, 10, 'rgba(110,140,80,0.55)', 0.4);
+    hill(H * 0.78, 7, 'rgba(90,120,65,0.7)', 2.1);
 
     const mythics = bakeMythics();
     const animals = bakeAnimals();

@@ -1,7 +1,7 @@
 // 브라우저 검사: 실제 화면에서 주요 흐름을 눌러 본다 (Playwright, 저장소에서 python3 -m http.server 8123 실행 뒤)
 // 사용: node tools/check/e2e.cjs [주소=http://localhost:8123/]
 // 휴대폰 세로·컴퓨터 가로에서: 메뉴 → 플레이 → 튜토리얼 소환·합성 → 웨이브 → 일시정지·배속 → 강화 → 메뉴·이어하기,
-// 도감·업적·기록 옮기기 창, 영어 화면(한글이 남지 않는지, 글자가 버튼 밖으로 넘치지 않는지), 시험판(?proto=minhwa).
+// 도감·업적·기록 옮기기 창, 영어 화면(한글이 남지 않는지, 글자가 버튼 밖으로 넘치지 않는지), 맵 3개 시작.
 const { chromium } = require('playwright');
 
 const BASE = process.argv[2] || 'http://localhost:8123/';
@@ -117,19 +117,20 @@ async function flow(b, label, viewport, locale, url) {
     await e.close();
   }
 
-  // 시험판: 한지 테마가 켜지고, 세로 맵에서도 끌어 합성이 된다
-  const t = await flow(b, '시험판 휴대폰', { width: 390, height: 844 }, 'ko-KR', '?proto=minhwa');
-  check('시험판: 한지 테마 켜짐', await t.evaluate(() => document.body.classList.contains('theme-minhwa')));
-  await t.close();
-
-  // 시험판 메뉴: 시험 맵 3개가 잠금 없이 보이고, 눌러서 각각 시작된다
+  // 맵 3개(세로 민화 맵): 잠금을 풀어 두고 각각 시작·소환, 한지 테마가 켜진다
   const pm = await b.newPage({ viewport: { width: 390, height: 844 }, locale: 'ko-KR' });
-  await pm.addInitScript(() => localStorage.setItem('td-tutorial', 'done'));
-  for (const id of ['proto-rocky', 'proto-minhwa', 'proto-sea']) {
-    await pm.goto(BASE + '?proto=minhwa'); await pm.waitForTimeout(700);
-    await pm.click(`.map-card[data-map="${id}"]`); await pm.waitForTimeout(400);
+  // 앞 판이 이어하기로 남아 '새로 시작할까요?' 확인창이 뜨면 시작한다
+  pm.on('dialog', (d) => d.accept());
+  await pm.addInitScript(() => {
+    localStorage.setItem('td-tutorial', 'done');
+    localStorage.setItem('td-save-v1', JSON.stringify({ version: 1, unlocked: 3, records: {}, collection: {}, achievements: {}, totals: { kills: 0, golden: 0, mythicsUsed: [] } }));
+  });
+  for (const id of ['meadow', 'forest', 'canyon']) {
+    await pm.goto(BASE); await pm.waitForTimeout(700);
+    await pm.locator('.map-card').nth(['meadow', 'forest', 'canyon'].indexOf(id)).click(); await pm.waitForTimeout(400);
     await pm.click('#btn-summon'); await pm.waitForTimeout(200);
-    check(`시험판 메뉴: ${id} 시작·소환`, (await pm.isVisible('#screen-game')) && (await num(pm, '#stat-gold')) === 200);
+    const themed = await pm.evaluate(() => document.body.classList.contains('theme-minhwa'));
+    check(`맵 ${id}: 시작·소환·한지 테마`, (await pm.isVisible('#screen-game')) && (await num(pm, '#stat-gold')) === 200 && themed);
   }
   await pm.close();
 
