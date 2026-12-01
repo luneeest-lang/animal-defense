@@ -1,17 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PROTO_MAPS, MAPS } from '../js/data/maps.js';
+import { MAPS } from '../js/data/maps.js';
 import { canBuild, pathCells, cellKey } from '../js/core/path.js';
 import { createGame, emptyCells, summonTower, addTower } from '../js/core/game.js';
 
-const proto = PROTO_MAPS.minhwa;
+const proto = MAPS[1];
 const slotKeys = (map) => {
   const s = new Set();
   for (const b of map.blocks) for (let c = b.c0; c <= b.c1; c++) for (let r = b.r0; r <= b.r1; r++) s.add(cellKey(c, r));
   return s;
 };
 
-test('민화 시험 맵: 세로 7x10, 높은 단 3개, 단은 길과 겹치지 않는다', () => {
+test('중급 숲 맵: 세로 7x10, 높은 단 3개, 단은 길과 겹치지 않는다', () => {
   assert.equal(proto.cols, 7);
   assert.equal(proto.rows, 10);
   assert.equal(proto.blocks.length, 3);
@@ -48,12 +48,8 @@ test('소환은 늘 단 위에 놓인다', () => {
   }
 });
 
-test('예전 맵 3개는 시험 맵 규칙의 영향을 받지 않는다 (높은 단 없음)', () => {
-  for (const m of MAPS) assert.equal(m.blocks, undefined);
-});
-
-test('시험 맵 3개(초급 돌산·중급 숲·고급 바다): 단은 길과 겹치지 않고, 모든 단 칸에 놓을 수 있다', () => {
-  const list = Object.values(PROTO_MAPS);
+test('맵 3개(초급 돌산·중급 숲·고급 바다): 단은 길과 겹치지 않고, 모든 단 칸에 놓을 수 있다', () => {
+  const list = MAPS;
   assert.deepEqual(list.map((m) => m.place), ['돌산', '숲', '바다']);
   for (const m of list) {
     assert.equal(m.cols, 7);

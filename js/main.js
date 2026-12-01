@@ -1,4 +1,4 @@
-import { MAPS, PROTO_MAPS } from './data/maps.js';
+import { MAPS } from './data/maps.js';
 import {
   createGame, summonTower, canMerge, mergeTowers, snapMergeTarget, sellTower, callNextWave, step, upgradeAnimal, chooseCard,
 } from './core/game.js';
@@ -194,16 +194,12 @@ function afterAction(soundName) {
   autosave();
 }
 
-// 주소에 ?proto=minhwa가 있으면 PLAY 버튼이 민화 화풍 세로 시험판을 시작한다(지금 게임은 그대로)
-const PROTO = new URLSearchParams(window.location.search).get('proto') === 'minhwa';
-const isProto = (g) => g.map.id.startsWith('proto-');
 function showMenu(s, r) {
   hud.showMenu(s, r);
-  if (PROTO) hud.showProto(Object.values(PROTO_MAPS).map((m) => m.id), PROTO_MAPS.minhwa.id);
 }
 
 function autosave() {
-  if (!game || !isBetweenWaves(game) || isProto(game)) return;
+  if (!game || !isBetweenWaves(game)) return;
   if (game.waveNumber === 0 && game.towers.length === 0) return; // 아무것도 안 한 새 게임은 저장하지 않는다
   run = snapshotGame(game);
   writeRun(store, run);
@@ -276,11 +272,9 @@ attachInput(document.getElementById('board'), {
 });
 
 // endless: 무한 모드로 시작 (그 맵을 한 번 깨서 별이 있어야 한다)
-// 시험판 맵(?proto=minhwa)은 잠금 없이 바로 시작한다
 function startMap(id, endless = false) {
-  const proto = Object.values(PROTO_MAPS).find((m) => m.id === id);
-  const map = proto ?? MAPS.find((m) => m.id === id);
-  if (!map || (!proto && MAPS.indexOf(map) >= save.unlocked)) return;
+  const map = MAPS.find((m) => m.id === id);
+  if (!map || MAPS.indexOf(map) >= save.unlocked) return;
   if (endless && !save.records[id]?.stars) return;
   run = null;
   clearRun(store);
@@ -348,11 +342,6 @@ function finish() {
   sound.play(won ? 'win' : 'lose');
   // 패배한 웨이브는 막지 못한 것이므로 직전 웨이브까지만 기록한다
   const wave = won ? game.waveNumber : Math.max(0, game.waveNumber - 1);
-  // 시험판은 기록·도감 카드·업적에 넣지 않는다
-  if (isProto(game)) {
-    hud.showResult({ won, wave, lives: game.lives, starCount: won ? starsFor(game.lives) : 0, endless: null, stats: resultStats(game), rewards: null, achievements: [] });
-    return;
-  }
   const prevBest = save.records[mapId]?.endlessBest ?? 0;
   save = recordResult(save, mapId, { wave, lives: game.lives, won, endless: game.endless });
   // 보통 판 30웨이브를 깨면 도감 카드를 받는다 (core/dex.js)

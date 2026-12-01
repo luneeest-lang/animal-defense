@@ -10,7 +10,8 @@ import { cleanStats } from './stats.js';
 
 // 이어하기: 웨이브와 웨이브 사이의 상태만 저장한다(움직이는 몬스터는 저장하지 않는다).
 // 웨이브 도중에 나가면 그 웨이브가 시작되기 직전으로 돌아간다.
-export const RUN_VERSION = 1;
+// 2: 세로 민화 맵(7x10)으로 바뀌어 예전(16x10) 이어하기 저장은 자리가 맞지 않아 버린다
+export const RUN_VERSION = 2;
 
 export function isBetweenWaves(game) {
   return game.status === 'running' && game.enemies.length === 0 && game.spawnQueue.length === 0

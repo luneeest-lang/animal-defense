@@ -1,11 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MAPS } from '../js/data/maps.js';
+import { LEGACY_MAPS, LEGACY_MEADOW } from './fixtures.js';
+
 import { ENEMIES } from '../js/data/enemies.js';
 import { createGame, addTower, step, spawnEnemy } from '../js/core/game.js';
 import { damageEnemy } from '../js/core/enemies.js';
 
-const [easy, normal] = MAPS;
+// 좌표가 정해진 옛 가로 맵으로 보스 능력을 확인한다(tests/fixtures.js)
+const [easy, normal] = LEGACY_MAPS;
 // 보스를 길 위에 바로 놓는다 (웨이브 진행 없이)
 const withBoss = (map, type, dist = 3) => {
   const g = createGame(map);

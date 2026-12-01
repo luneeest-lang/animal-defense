@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MAPS } from '../js/data/maps.js';
+import { LEGACY_MEADOW } from './fixtures.js';
 import { pathLength, pathCells as pathCellsOf } from '../js/core/path.js';
 import { createEnemy } from '../js/core/enemies.js';
 import {
@@ -9,7 +10,8 @@ import {
   mapHpMult,
 } from '../js/core/game.js';
 
-const meadow = MAPS[0];
+// 배치·합성·전투 규칙은 좌표가 정해진 옛 가로 맵으로 확인한다(tests/fixtures.js)
+const meadow = LEGACY_MEADOW;
 const seq = (...values) => { let i = 0; return () => values[i++ % values.length]; };
 const oneSoldier = [{ number: 1, groups: [{ type: 'soldier', count: 1, interval: 1 }] }];
 const inject = (game, type, dist, hp) => {

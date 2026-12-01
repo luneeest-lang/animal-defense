@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MAPS } from '../js/data/maps.js';
+import { LEGACY_MAPS, LEGACY_MEADOW } from './fixtures.js';
 import { waypointPoints } from '../js/core/path.js';
 import { createEnemy } from '../js/core/enemies.js';
 import { TOWERS, MAX_LEVEL, towerStats, findTarget, fire } from '../js/core/towers.js';
 
-const points = waypointPoints(MAPS[0]);
+const points = waypointPoints(LEGACY_MEADOW);
 const tower = (type, col = 5, row = 3, level = 0) => ({ id: 1, type, col, row, level, cooldown: 0, invested: 50 });
 const enemyAt = (id, type, dist) => Object.assign(createEnemy(id, type, 1), { dist });
 

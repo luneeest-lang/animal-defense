@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MAPS } from '../js/data/maps.js';
+// 장식은 옛 가로 맵 테마(돌산·숲·바다 타일)용이라 옛 맵으로 확인한다
+import { LEGACY_MAPS as MAPS } from './fixtures.js';
 import { pathCells } from '../js/core/path.js';
 import { createGame, emptyCells } from '../js/core/game.js';
 import { decorFor, marginDecor } from '../js/ui/decor.js';

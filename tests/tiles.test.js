@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { MAPS } from '../js/data/maps.js';
 import { TILES } from '../js/data/tiles.js';
 
-test('맵은 초급(돌산), 중급(숲), 고급(바다) 순서이고 id는 그대로다', () => {
-  assert.deepEqual(MAPS.map((m) => m.theme), ['mountain', 'forest', 'sea']);
+test('맵은 초급(돌산), 중급(숲), 고급(바다) 순서이고 id는 그대로다 (세로 민화 맵, 단 모양은 바위·나무·뗏목)', () => {
+  assert.deepEqual(MAPS.map((m) => m.theme), ['minhwa', 'minhwa', 'minhwa']);
+  assert.deepEqual(MAPS.map((m) => m.look.kind), ['stone', 'wood', 'raft']);
   assert.deepEqual(MAPS.map((m) => m.name), ['초급', '중급', '고급']);
   assert.deepEqual(MAPS.map((m) => m.place), ['돌산', '숲', '바다']);
   assert.deepEqual(MAPS.map((m) => m.id), ['meadow', 'forest', 'canyon']);
@@ -48,6 +49,6 @@ test('바닥 타일은 빈틈 없이 칸을 덮는다', () => {
   }
 });
 
-test('몬스터 체력 배율: 초급 1, 중급 1, 고급 1.52 (중급은 길과 맵 모양으로 더 어렵다)', () => {
-  assert.deepEqual(MAPS.map((m) => m.hpMult), [1, 1, 1.52]);
+test('몬스터 체력 배율: 초급 1, 중급 1.2, 고급 2.3 (바다는 뗏목이 물길 두 줄 사이라 높다, tools/sim/balance.mjs)', () => {
+  assert.deepEqual(MAPS.map((m) => m.hpMult), [1, 1.2, 2.3]);
 });

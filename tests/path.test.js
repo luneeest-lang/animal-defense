@@ -5,13 +5,15 @@ import {
   waypointPoints, pathLength, positionAt, pathCells, canBuild, pointToCell,
 } from '../js/core/path.js';
 
-const meadow = MAPS[0];
+import { LEGACY_MEADOW } from './fixtures.js';
+// 길 계산은 좌표가 정해진 옛 가로 맵으로 확인한다
+const meadow = LEGACY_MEADOW;
 const key = (c, r) => `${c},${r}`;
 
 test('맵은 3개이고 id 순서가 정해져 있다', () => {
   assert.deepEqual(MAPS.map((m) => m.id), ['meadow', 'forest', 'canyon']);
   for (const m of MAPS) {
-    assert.equal(m.cols, 16);
+    assert.equal(m.cols, 7);
     assert.equal(m.rows, 10);
   }
 });

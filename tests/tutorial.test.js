@@ -53,11 +53,3 @@ test('합성 전에 웨이브를 먼저 불러도 게임은 멈추지 않는다'
   assert.equal(blocking(tut, g), false);
 });
 
-test('세로 시험판(proto-)에서도 처음이면 튜토리얼을 한다', async () => {
-  const { shouldStart } = await import('../js/ui/tutorial.js');
-  const fresh = { getItem: () => null };
-  const done = { getItem: () => 'done' };
-  assert.equal(shouldStart(fresh, 'proto-minhwa', false), true);
-  assert.equal(shouldStart(done, 'proto-minhwa', false), false);
-  assert.equal(shouldStart(fresh, 'forest', false), false);
-});
