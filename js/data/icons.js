@@ -1,10 +1,10 @@
-// 화면 아이콘 16x16 도트 그림(이모지 대신). '.'은 투명, 나머지 글자는 palette의 색이다. ui/icons.js가 굽는다.
+// 화면 아이콘 16x16 도트 그림(이모지 대신). 민화 색(먹 테두리·주홍·금박·쪽빛·송록)으로 칠했다(tools/art/ink_icons.mjs). '.'은 투명, 나머지 글자는 palette의 색이다. ui/icons.js가 굽는다.
 
 export const ICON_SIZE = 16;
 
 export const ICONS = {
   heart: {
-    palette: { K: '#3a0a10', R: '#ff4d5e', r: '#ff8f99', d: '#c0283a', W: '#ffffff' },
+    palette: { K: '#2a2420', R: '#d9574c', r: '#f0a08c', d: '#b8322a', W: '#fff4e0' },
     rows: [
       '................',
       '....KK....KK....',
@@ -25,7 +25,7 @@ export const ICONS = {
     ],
   },
   heartBroken: {
-    palette: { K: '#3a0a10', R: '#ff4d5e', r: '#ff8f99', d: '#c0283a' },
+    palette: { K: '#2a2420', R: '#d9574c', r: '#f0a08c', d: '#b8322a' },
     rows: [
       '................',
       '....KK....KK....',
@@ -46,7 +46,7 @@ export const ICONS = {
     ],
   },
   coin: {
-    palette: { K: '#5a3a00', Y: '#ffd23f', y: '#e0a31a', L: '#fff3a0', d: '#b87a0a' },
+    palette: { K: '#2a2420', Y: '#d9a627', y: '#b8860b', L: '#f0cf6a', d: '#7a4a2a' },
     rows: [
       '......KKKK......',
       '....KKLLLdKK....',
@@ -67,7 +67,7 @@ export const ICONS = {
     ],
   },
   flag: {
-    palette: { K: '#2a1408', B: '#a8703c', R: '#ff4d5e', r: '#ff8f99', d: '#c0283a' },
+    palette: { K: '#2a2420', B: '#7a4a2a', R: '#d9574c', r: '#f0a08c', d: '#b8322a' },
     rows: [
       '................',
       '...KK...........',
@@ -88,7 +88,7 @@ export const ICONS = {
     ],
   },
   infinity: {
-    palette: { K: '#1e0f40', V: '#a77bff', v: '#d4bfff', d: '#6d44d0' },
+    palette: { K: '#2a2420', V: '#5a8fbf', v: '#a8c8e0', d: '#5a8fbf' },
     rows: [
       '................',
       '................',
@@ -109,7 +109,7 @@ export const ICONS = {
     ],
   },
   sparkle: {
-    palette: { K: '#5a3a00', Y: '#ffd23f', W: '#fff6c0', L: '#fffbe0', d: '#e0a31a' },
+    palette: { K: '#2a2420', Y: '#d9a627', W: '#f0cf6a', L: '#fff4e0', d: '#b8860b' },
     rows: [
       '................',
       '................',
@@ -130,7 +130,7 @@ export const ICONS = {
     ],
   },
   book: {
-    palette: { K: '#2a1408', B: '#b0642c', b: '#7a3e14', W: '#fff4dc', l: '#c9b48a' },
+    palette: { K: '#2a2420', B: '#7a4a2a', b: '#7a4a2a', W: '#fff4e0', l: '#d9a627' },
     rows: [
       '................',
       '................',
@@ -151,7 +151,7 @@ export const ICONS = {
     ],
   },
   target: {
-    palette: { K: '#3a0a10', R: '#ff4d5e', W: '#ffffff' },
+    palette: { K: '#2a2420', R: '#d9574c', W: '#fff4e0' },
     rows: [
       '......KKKK......',
       '....KKRRRRKK....',
@@ -172,7 +172,7 @@ export const ICONS = {
     ],
   },
   globe: {
-    palette: { K: '#0c2440', B: '#4fb3ff', b: '#8ad0ff', d: '#2f86d0', G: '#5fbf4a' },
+    palette: { K: '#2a2420', B: '#5a8fbf', b: '#5a8fbf', d: '#2f5f8f', G: '#4f8a3e' },
     rows: [
       '......KKKK......',
       '....KKbbbdKK....',
@@ -193,7 +193,7 @@ export const ICONS = {
     ],
   },
   skip: {
-    palette: { K: '#1a1a1a', W: '#ffffff' },
+    palette: { K: '#2a2420', W: '#fff4e0' },
     rows: [
       '................',
       '................',
@@ -214,7 +214,7 @@ export const ICONS = {
     ],
   },
   dice: {
-    palette: { K: '#2a2a2a', W: '#ffffff', w: '#c8d0da', R: '#e0334a' },
+    palette: { K: '#2a2420', W: '#fff4e0', w: '#a8c8e0', R: '#d9574c' },
     rows: [
       '................',
       '...KKKKKKKKKK...',
@@ -235,7 +235,7 @@ export const ICONS = {
     ],
   },
   party: {
-    palette: { K: '#3a2a00', Y: '#ffd23f', R: '#ff4d5e', B: '#4fb3ff', G: '#5fbf4a' },
+    palette: { K: '#2a2420', Y: '#d9a627', R: '#d9574c', B: '#5a8fbf', G: '#4f8a3e' },
     rows: [
       '................',
       '.........KK.....',
@@ -256,7 +256,7 @@ export const ICONS = {
     ],
   },
   trophy: {
-    palette: { K: '#5a3a00', Y: '#ffd23f', L: '#fff3a0', d: '#e0a31a' },
+    palette: { K: '#2a2420', Y: '#d9a627', L: '#f0cf6a', d: '#b8860b' },
     rows: [
       '................',
       '...KKKKKKKKKK...',
@@ -277,7 +277,7 @@ export const ICONS = {
     ],
   },
   gift: {
-    palette: { K: '#3a0a10', R: '#ff4d5e', d: '#c0283a', Y: '#ffd23f' },
+    palette: { K: '#2a2420', R: '#d9574c', d: '#b8322a', Y: '#d9a627' },
     rows: [
       '.....K....K.....',
       '....KYK..KYK....',
@@ -298,7 +298,7 @@ export const ICONS = {
     ],
   },
   medal: {
-    palette: { K: '#2a1a00', B: '#4fb3ff', R: '#ff4d5e', Y: '#ffd23f', y: '#e0a31a', L: '#fff3a0' },
+    palette: { K: '#2a2420', B: '#5a8fbf', R: '#d9574c', Y: '#d9a627', y: '#b8860b', L: '#f0cf6a' },
     rows: [
       '...KKKK..KKKK...',
       '..KBBBBKKRRRRK..',
@@ -319,7 +319,7 @@ export const ICONS = {
     ],
   },
   music: {
-    palette: { K: '#1a1a1a', W: '#ffffff' },
+    palette: { K: '#2a2420', W: '#fff4e0' },
     rows: [
       '............KK..',
       '......KKKKKKWWK.',
@@ -340,7 +340,7 @@ export const ICONS = {
     ],
   },
   speaker: {
-    palette: { K: '#1a1a1a', W: '#ffffff' },
+    palette: { K: '#2a2420', W: '#fff4e0' },
     rows: [
       '................',
       '.......K........',
@@ -361,7 +361,7 @@ export const ICONS = {
     ],
   },
   mute: {
-    palette: { K: '#1a1a1a', W: '#ffffff', R: '#ff4d5e' },
+    palette: { K: '#2a2420', W: '#fff4e0', R: '#d9574c' },
     rows: [
       '................',
       '.......K........',
@@ -382,7 +382,7 @@ export const ICONS = {
     ],
   },
   pause: {
-    palette: { K: '#1a1a1a', W: '#ffffff' },
+    palette: { K: '#2a2420', W: '#fff4e0' },
     rows: [
       '................',
       '...KKKK..KKKK...',
@@ -403,7 +403,7 @@ export const ICONS = {
     ],
   },
   play: {
-    palette: { K: '#1a1a1a', W: '#ffffff' },
+    palette: { K: '#2a2420', W: '#fff4e0' },
     rows: [
       '................',
       '...KK...........',
@@ -424,7 +424,7 @@ export const ICONS = {
     ],
   },
   menu: {
-    palette: { K: '#1a1a1a', W: '#ffffff' },
+    palette: { K: '#2a2420', W: '#fff4e0' },
     rows: [
       '................',
       '................',
@@ -445,7 +445,7 @@ export const ICONS = {
     ],
   },
   star: {
-    palette: { K: '#5a3a00', Y: '#ffd23f', L: '#fff3a0', d: '#e0a31a' },
+    palette: { K: '#2a2420', Y: '#d9a627', L: '#f0cf6a', d: '#b8860b' },
     rows: [
       '................',
       '.......KK.......',
@@ -466,7 +466,7 @@ export const ICONS = {
     ],
   },
   starEmpty: {
-    palette: { K: '#202020', G: '#7d7d7d', g: '#3a3a3a' },
+    palette: { K: '#2a2420', G: '#7d7268', g: '#4d4339' },
     rows: [
       '................',
       '.......KK.......',
@@ -487,7 +487,7 @@ export const ICONS = {
     ],
   },
   swords: {
-    palette: { K: '#1a1a1a', S: '#dfe6ee', B: '#a8703c' },
+    palette: { K: '#2a2420', S: '#fff4e0', B: '#7a4a2a' },
     rows: [
       '................',
       '..KK........KK..',
@@ -508,7 +508,7 @@ export const ICONS = {
     ],
   },
   clock: {
-    palette: { K: '#1a1a1a', W: '#ffffff', R: '#ff4d5e' },
+    palette: { K: '#2a2420', W: '#fff4e0', R: '#d9574c' },
     rows: [
       '......KKKK......',
       '.....KRRRRK.....',
@@ -529,7 +529,7 @@ export const ICONS = {
     ],
   },
   lock: {
-    palette: { K: '#2a1a00', Y: '#ffd23f', S: '#b8c2cc', d: '#e0a31a' },
+    palette: { K: '#2a2420', Y: '#d9a627', S: '#b0a596', d: '#b8860b' },
     rows: [
       '................',
       '......KKKK......',
@@ -550,7 +550,7 @@ export const ICONS = {
     ],
   },
   bolt: {
-    palette: { K: '#5a3a00', Y: '#ffd23f', L: '#fff3a0' },
+    palette: { K: '#2a2420', Y: '#d9a627', L: '#f0cf6a' },
     rows: [
       '........KLK.....',
       '.......KLYK.....',
@@ -571,7 +571,7 @@ export const ICONS = {
     ],
   },
   scope: {
-    palette: { K: '#1a1a1a', B: '#4fb3ff', b: '#8ad0ff', d: '#2f86d0' },
+    palette: { K: '#2a2420', B: '#5a8fbf', b: '#5a8fbf', d: '#2f5f8f' },
     rows: [
       '..........KKbbbd',
       '.........KbbBBBd',
@@ -592,7 +592,7 @@ export const ICONS = {
     ],
   },
   bag: {
-    palette: { K: '#2a1408', B: '#c49058', b: '#7a5128', Y: '#ffd23f' },
+    palette: { K: '#2a2420', B: '#d9a627', b: '#7a4a2a', Y: '#d9a627' },
     rows: [
       '................',
       '....KKKKKKKK....',
@@ -613,7 +613,7 @@ export const ICONS = {
     ],
   },
   ice: {
-    palette: { K: '#0c2a40', C: '#9fdcff', c: '#5fb0e0', W: '#ffffff' },
+    palette: { K: '#2a2420', C: '#a8c8e0', c: '#5a8fbf', W: '#fff4e0' },
     rows: [
       '................',
       '................',
@@ -634,7 +634,7 @@ export const ICONS = {
     ],
   },
   crown: {
-    palette: { K: '#5a3a00', Y: '#ffd23f', L: '#fff3a0', d: '#e0a31a', R: '#ff4d5e' },
+    palette: { K: '#2a2420', Y: '#d9a627', L: '#f0cf6a', d: '#b8860b', R: '#d9574c' },
     rows: [
       '................',
       '................',
@@ -655,7 +655,7 @@ export const ICONS = {
     ],
   },
   check: {
-    palette: { K: '#0e2a10', G: '#5fdc5a' },
+    palette: { K: '#2a2420', G: '#7fb05e' },
     rows: [
       '................',
       '.............K..',
@@ -676,7 +676,7 @@ export const ICONS = {
     ],
   },
   cross: {
-    palette: { K: '#3a0a10', R: '#ff4d5e' },
+    palette: { K: '#2a2420', R: '#d9574c' },
     rows: [
       '................',
       '..KK........KK..',
@@ -697,7 +697,7 @@ export const ICONS = {
     ],
   },
   disk: {
-    palette: { K: '#0c1a30', B: '#4f7bd6', S: '#c8d0da', W: '#ffffff', l: '#9aa6b4' },
+    palette: { K: '#2a2420', B: '#5a8fbf', S: '#a8c8e0', W: '#fff4e0', l: '#b0a596' },
     rows: [
       '................',
       '..KKKKKKKKKKK...',

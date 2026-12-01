@@ -16,3 +16,5 @@ docs/art-bible.md 8절에 따라 새 그림마다 만든 방법을 남긴다.
 
 - 원본 미리보기는 Figma가 돌려준 256px 그림이다(고해상도 원본은 Figma 파일 "쪼꼬미 신수단 AI 밑그림 시험"에 있다).
 - 이전 그림(js/data/animals.js 등)은 손으로 그린 도트다.
+
+- 2026-12-01 화면 아이콘 34개(`js/data/icons.js`): 예전 손 도트 모양 그대로, 색만 `tools/art/ink_icons.mjs` 스크립트로 민화 팔레트로 바꿈. AI 사용 없음.
