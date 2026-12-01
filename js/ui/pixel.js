@@ -39,11 +39,16 @@ const isNative = (rows) => rows.length >= ART_SIZE;
 const finish = (rows, opts = {}) => (isNative(rows) ? { ...opts, scale: false, outline: false, shade: false } : opts);
 const bake = (palette, rows, opts) => bakeGrid(refine(palette, rows, finish(rows, opts)));
 
+// 게임 그림은 민화 화풍 그림(data/minhwaSprites.js, docs/art-bible.md)을 쓴다. 먹선 테두리를 이미 넣어
+// 그려서 밝은 테두리(rim)는 쓰지 않는다. 민화 그림이 없는 종류만 예전 도트(SPRITES 등)를 쓴다
+const pick = (minhwa, old) => ({ ...old, ...minhwa });
+
 // 적 스프라이트: { 이름: [프레임 캔버스...] }
 function bakeSpritesRaw() {
   const baked = {};
-  for (const [name, def] of Object.entries(SPRITES)) {
-    baked[name] = def.frames.map((rows) => bake(def.palette, rows, { rim: RIM_ENEMY }));
+  for (const [name, def] of Object.entries(pick(MINHWA_SPRITES.enemies, SPRITES))) {
+    const opts = MINHWA_SPRITES.enemies[name] ? {} : { rim: RIM_ENEMY };
+    baked[name] = def.frames.map((rows) => bake(def.palette, rows, opts));
   }
   return baked;
 }
@@ -51,7 +56,7 @@ function bakeSpritesRaw() {
 // 피격 번쩍임용 하얀 실루엣: { 이름: [프레임 캔버스...] }
 function bakeSilhouettesRaw() {
   const baked = {};
-  for (const [name, def] of Object.entries(SPRITES)) {
+  for (const [name, def] of Object.entries(pick(MINHWA_SPRITES.enemies, SPRITES))) {
     // 다듬은 그림과 같은 모양이 되도록, 다듬은 뒤 칠해진 곳을 모두 하얗게 한다
     baked[name] = def.frames.map((rows) => bakeGrid(refine(def.palette, rows, finish(rows)).map((row) => row.map((c) => (c ? '#ffffff' : null)))));
   }
@@ -74,15 +79,17 @@ function bakeTilesRaw() {
 // 동물 타워: { 이름: [레벨 0~3 캔버스] }
 function bakeAnimalsRaw() {
   const baked = {};
-  for (const [name, def] of Object.entries(ANIMAL_SPRITES)) {
-    baked[name] = def.levels.map((rows) => bake(def.palette, rows, { rim: RIM_ANIMAL }));
+  for (const [name, def] of Object.entries(pick(MINHWA_SPRITES.animals, ANIMAL_SPRITES))) {
+    const opts = MINHWA_SPRITES.animals[name] ? {} : { rim: RIM_ANIMAL };
+    baked[name] = def.levels.map((rows) => bake(def.palette, rows, opts));
   }
   return baked;
 }
 
 // 신화 동물: { id: 캔버스 }
 function bakeMythicsRaw() {
-  return Object.fromEntries(Object.entries(MYTHIC_SPRITES).map(([id, def]) => [id, bake(def.palette, def.rows, { rim: RIM_ANIMAL })]));
+  return Object.fromEntries(Object.entries(pick(MINHWA_SPRITES.mythics, MYTHIC_SPRITES))
+    .map(([id, def]) => [id, bake(def.palette, def.rows, MINHWA_SPRITES.mythics[id] ? {} : { rim: RIM_ANIMAL })]));
 }
 
 // 맵 장식: { 이름: 캔버스 }
@@ -108,15 +115,3 @@ export const bakeCastle = once(() => bakeGrid(refine(CASTLE.palette, CASTLE.rows
 export const bakeProjectiles = once(() => Object.fromEntries(Object.entries(PROJECTILES)
   .map(([id, d]) => [id, bakeGrid(refine(d.palette, d.rows, { scale: false, outline: false, shade: false }))])));
 
-// 민화 화풍 시험판 그림(data/minhwaSprites.js): 먹선 테두리를 이미 넣어 그려서 밝은 테두리(rim)는 쓰지 않는다.
-// { animals: {종류: [단계 캔버스]}, enemies: {종류: [프레임]}, silhouettes: {종류: [프레임]}, mythics: {종류: 캔버스} }
-export const bakeMinhwa = once(() => {
-  const white = (palette, rows) => bakeGrid(refine(palette, rows, finish(rows)).map((row) => row.map((c) => (c ? '#ffffff' : null))));
-  const map = (obj, fn) => Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, fn(v)]));
-  return {
-    animals: map(MINHWA_SPRITES.animals, (d) => d.levels.map((rows) => bake(d.palette, rows, {}))),
-    enemies: map(MINHWA_SPRITES.enemies, (d) => d.frames.map((rows) => bake(d.palette, rows, {}))),
-    silhouettes: map(MINHWA_SPRITES.enemies, (d) => d.frames.map((rows) => white(d.palette, rows))),
-    mythics: map(MINHWA_SPRITES.mythics, (d) => bake(d.palette, d.rows, {})),
-  };
-});

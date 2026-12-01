@@ -7,7 +7,7 @@ import { reliefCells } from './relief.js';
 import { ENEMY_LOOK } from '../data/sprites.js';
 import { ENEMIES } from '../data/enemies.js';
 import {
-  bakeSprites, bakeTiles, bakeAnimals, bakeSilhouettes, bakeMythics, bakeDecor, bakeProjectiles, bakeCastle, bakeMinhwa, ART_SIZE, ART_SCALE,
+  bakeSprites, bakeTiles, bakeAnimals, bakeSilhouettes, bakeMythics, bakeDecor, bakeProjectiles, bakeCastle, ART_SIZE, ART_SCALE,
 } from './pixel.js';
 import { decorFor, marginDecor } from './decor.js';
 import { MYTHICS, GRADE_COLORS, gradeOf } from '../data/mythics.js';
@@ -68,15 +68,14 @@ export function createRenderer(canvas) {
   const projectiles = bakeProjectiles();
   const castle = bakeCastle();
   const decor = bakeDecor();
-  // 민화 시험판 맵에서는 새로 그린 그림이 있으면 그것을 쓴다(없는 종류는 예전 그림)
-  const minhwa = bakeMinhwa();
-  let skin = null;
-  const towerScale = () => (skin ? MINHWA_TOWER_SCALE : TOWER_SCALE);
-  const enemyScale = () => (skin ? MINHWA_ENEMY_SCALE : ENEMY_SCALE);
-  const animalArt = (type, level) => skin?.animals[type]?.[level] ?? animals[type][level];
-  const mythicArt = (type) => skin?.mythics[type] ?? mythics[type];
-  const enemyArt = (sprite) => skin?.enemies[sprite] ?? sprites[sprite];
-  const silhouetteArt = (sprite) => skin?.silhouettes[sprite] ?? silhouettes[sprite];
+  // 민화 맵(세로, 칸이 크다)은 동물·몬스터를 조금 작게 그린다
+  let minhwaMap = false;
+  const towerScale = () => (minhwaMap ? MINHWA_TOWER_SCALE : TOWER_SCALE);
+  const enemyScale = () => (minhwaMap ? MINHWA_ENEMY_SCALE : ENEMY_SCALE);
+  const animalArt = (type, level) => animals[type][level];
+  const mythicArt = (type) => mythics[type];
+  const enemyArt = (sprite) => sprites[sprite];
+  const silhouetteArt = (sprite) => silhouettes[sprite];
   const decorCache = new Map(); // 맵 id → 장식 목록
   const towerFacing = new Map();
   // 타워 id → 마지막으로 쏜 시각 (공격 반동용, ui/motion.js)
@@ -1093,7 +1092,7 @@ export function createRenderer(canvas) {
   // 얼음빛 실루엣 (몬스터 그림 모양 그대로 하늘색으로 칠한 것). 처음 쓸 때 만들어 둔다
   const frostCache = new Map();
   function frostTint(sprite, frame) {
-    const key = `${skin ? 'm:' : ''}${sprite}:${frame}`;
+    const key = `${sprite}:${frame}`;
     if (!frostCache.has(key)) {
       const src = silhouetteArt(sprite)[frame];
       const c = document.createElement('canvas');
@@ -1390,7 +1389,7 @@ export function createRenderer(canvas) {
   function draw(game, view) {
     const { cols, rows } = game.map;
     if (cols !== dims.cols || rows !== dims.rows) resize(game.map);
-    skin = game.map.theme === 'minhwa' ? minhwa : null;
+    minhwaMap = game.map.theme === 'minhwa';
     const dpr = window.devicePixelRatio || 1;
     const cell = rotated ? board.height / cols : board.width / cols;
     boardH = rows * cell;
