@@ -29,3 +29,9 @@ test('세로 맵(7x10)은 돌리지 않는다: 휴대폰은 그대로 꽉 차게
   assert.ok(desk.height <= 640 && desk.width < desk.height, JSON.stringify(desk));
   assert.equal(Math.round((desk.width / desk.height) * 10), 7);
 });
+
+test('세로 맵은 큰 화면에서 높이를 꽉 채운다 (휴대폰용 폭 제한 560px에 걸리지 않는다)', () => {
+  const big = fitBoard(1700, 1000, 7, 10);
+  assert.equal(big.height, 1000);
+  assert.equal(big.width, 700);
+});

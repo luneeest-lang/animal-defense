@@ -7,7 +7,8 @@ const MAX_WIDTH = { landscape: 1100, portrait: 560 };
 export function fitBoard(availWidth, availHeight, cols = 16, rows = 10) {
   const portrait = availHeight > availWidth && cols > rows;
   const ratio = portrait ? rows / cols : cols / rows; // 가로 / 세로
-  const cap = portrait || rows > cols ? MAX_WIDTH.portrait : MAX_WIDTH.landscape;
+  // 세로 맵은 높이에 맞춰 커지게 폭 제한을 두지 않는다(돌린 가로 맵만 휴대폰 폭 제한)
+  const cap = portrait ? MAX_WIDTH.portrait : rows > cols ? Infinity : MAX_WIDTH.landscape;
   const width = Math.floor(Math.min(availWidth, availHeight * ratio, cap));
   return { width: Math.max(0, width), height: Math.max(0, Math.floor(width / ratio)), portrait };
 }
