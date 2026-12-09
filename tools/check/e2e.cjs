@@ -171,6 +171,16 @@ async function flow(b, label, viewport, locale, url) {
     const themed = await pm.evaluate(() => document.body.classList.contains('theme-minhwa'));
     check(`맵 ${id}: 시작·소환·한지 테마`, (await pm.isVisible('#screen-game')) && (await num(pm, '#stat-gold')) === 200 && themed);
   }
+  // 신화를 만들 수 있을 때(ready) 신화 버튼이 눈에 띄게 달라져야 한다(한지 화풍 규칙이 덮어써 사라졌던 문제, §70)
+  const readyLook = await pm.evaluate(() => {
+    const b = document.getElementById('btn-mythic');
+    const look = () => { const cs = getComputedStyle(b); return { bg: cs.backgroundImage + cs.backgroundColor, color: cs.color, anim: cs.animationName, shadow: cs.boxShadow }; };
+    b.classList.remove('ready'); const off = look();
+    b.classList.add('ready'); const on = look();
+    b.classList.remove('ready');
+    return { off, on };
+  });
+  check('신화 준비 표시: 한지 화풍에서도 바탕이 바뀌고 반짝인다', readyLook.on.bg !== readyLook.off.bg && readyLook.on.anim !== 'none');
   await pm.close();
 
   const fail = results.filter((r) => !r.ok).length;
