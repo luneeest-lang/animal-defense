@@ -65,3 +65,19 @@ for (const map of MAPS) {
     assert.deepEqual(trailShape(map.waypoints, CELL, 7), trailShape(map.waypoints, CELL, 7));
   });
 }
+
+for (const map of MAPS) {
+  test(`${map.id}: 굽이 안쪽 가장자리가 접히지 않는다(안쪽 둑이 네모나게 꺾이거나 되돌아가지 않음)`, () => {
+    const t = trailShape(map.waypoints, CELL, 7);
+    const S = t.samples;
+    for (const edge of [t.left, t.right]) {
+      for (let i = 1; i < S.length; i++) {
+        const cx = S[i].x - S[i - 1].x;
+        const cy = S[i].y - S[i - 1].y;
+        const ex = edge[i][0] - edge[i - 1][0];
+        const ey = edge[i][1] - edge[i - 1][1];
+        assert.ok(cx * ex + cy * ey > 0, `점 ${i}: 가장자리가 가운데 선과 반대로 감`);
+      }
+    }
+  });
+}
