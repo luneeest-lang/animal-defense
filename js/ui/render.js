@@ -16,7 +16,7 @@ import { PROJECTILES, PROJECTILE_SIZE } from '../data/projectiles.js';
 import { CASTLE_SIZE, CASTLE_GATE } from '../data/castle.js';
 import { createEffects } from './effects.js';
 import { towerName } from '../i18n.js';
-import { towerMotion } from './motion.js';
+import { towerMotion, walkMotion } from './motion.js';
 import { skyTint } from './atmosphere.js';
 import { fillRichText, iconCanvas } from './icons.js';
 import { drawMinhwaBoard, drawYokaiGate, drawInkHole, fillPaper } from './minhwaBoard.js';
@@ -80,6 +80,9 @@ export function createRenderer(canvas) {
   const towerFacing = new Map();
   // 타워 id → 마지막으로 쏜 시각 (공격 반동용, ui/motion.js)
   const towerShotAt = new Map();
+  // 타워 id → 바로 앞 두 발 사이 간격(ms). 빨리 쏘는 타워는 공격 동작을 줄인다(ui/motion.js)
+  const towerShotGap = new Map();
+  const shotOpts = (tower, mythic) => ({ gap: towerShotGap.get(tower.id) ?? Infinity, mythic });
   const facing = new WeakMap();
   // 세로 화면에서는 맵을 90도 돌려 그린다(길이 위에서 아래로). boardH는 돌리기 전 맵의 세로 길이(px)
   let rotated = false;
@@ -847,14 +850,15 @@ export function createRenderer(canvas) {
     rainbowRing(cx, feet, s, hue, pulse, Math.PI, Math.PI * 2);
     ctx.restore();
     ctx.imageSmoothingEnabled = false;
-    // 신화도 쏠 때 바라보는 쪽으로 툭 나간다 (둥실거림이 있어 숨쉬기는 없다)
+    // 신화는 쏠 때 블렌더 곡선대로 웅크렸다 뛰어올라 덮치고 착지한다 (둥실거림이 있어 숨쉬기는 없다). 발밑 기준
     const face = towerFacing.get(tower.id) === -1 ? -1 : 1;
-    const lunge = towerMotion(now, tower.id, towerShotAt.get(tower.id) ?? null, reduceMotion || stunned).dx;
+    const m = towerMotion(now, tower.id, towerShotAt.get(tower.id) ?? null, reduceMotion || stunned, shotOpts(tower, true));
     ctx.save();
-    ctx.translate(Math.round((cx + face * lunge * cell * 0.6) * dpr) / dpr, cy - s * 0.06 + bob);
-    if (face === -1) ctx.scale(-1, 1);
+    ctx.translate(Math.round((cx + face * m.dx * cell * 0.6) * dpr) / dpr, cy - s * 0.06 + bob + s / 2 - m.dy * s);
+    ctx.rotate((face * m.rot * Math.PI) / 180);
+    ctx.scale(face * m.sx, m.sy);
     if (stunned) ctx.globalAlpha *= 0.55;
-    ctx.drawImage(mythicArt(tower.type), -s / 2, -s / 2, s, s);
+    ctx.drawImage(mythicArt(tower.type), -s / 2, -s, s, s);
     ctx.restore();
     if (tower.type === 'phoenix') drawEmbers(tower, cx, cy, s, unit, now);
     ctx.save();
@@ -984,9 +988,10 @@ export function createRenderer(canvas) {
       ctx.imageSmoothingEnabled = false;
       // 숨쉬기와 공격 반동: 발밑을 기준으로 늘였다 줄이고, 쏠 때 바라보는 쪽으로 툭 나간다 (기절하면 멈춘다)
       const face = towerFacing.get(tower.id) === -1 ? -1 : 1;
-      const m = towerMotion(now, tower.id, towerShotAt.get(tower.id) ?? null, reduceMotion || stunned);
+      const m = towerMotion(now, tower.id, towerShotAt.get(tower.id) ?? null, reduceMotion || stunned, shotOpts(tower, false));
       ctx.save();
-      ctx.translate(Math.round((cx + face * m.dx * cell) * dpr) / dpr, cy + s / 2);
+      ctx.translate(Math.round((cx + face * m.dx * cell) * dpr) / dpr, cy + s / 2 - m.dy * s);
+      ctx.rotate((face * m.rot * Math.PI) / 180);
       ctx.scale(face * m.sx, m.sy);
       if (stunned) ctx.globalAlpha *= 0.55;
       ctx.drawImage(animalArt(tower.type, tower.level), -s / 2, -s, s, s);
@@ -1064,14 +1069,17 @@ export function createRenderer(canvas) {
       }
       ctx.globalAlpha = 1;
     }
-    const frameIndex = Math.floor(e.dist * 4) % 2;
+    // 요괴마다 걸음 박자를 조금씩 어긋나게(한꺼번에 뛰지 않게). 그림 두 장과 걷기 곡선이 같은 박자를 쓴다
+    const stride = e.dist + e.id * 0.13;
+    const frameIndex = Math.floor(stride * 4) % 2;
     const frame = enemyArt(look.sprite)[frameIndex];
-    // 슬라임은 몸이 눌리는 프레임이 있어서 위아래 통통거림은 다른 적에게만 준다
-    const bob = frameIndex === 1 && look.sprite !== 'splitter' ? unit : 0;
+    // 걸음마다 통통 뜨고 좌우로 기우뚱 (블렌더 곡선, ui/motion.js). 슬라임은 몸이 눌리는 프레임이 있어서 빼고
+    const walk = walkMotion(stride, reduceMotion || look.sprite === 'splitter');
     ctx.imageSmoothingEnabled = false;
     ctx.save();
-    ctx.translate(cx, cy - s * 0.12 - bob);
-    if (face < 0) ctx.scale(-1, 1);
+    ctx.translate(cx, cy - s * 0.12 - walk.dy * s);
+    ctx.rotate((face * walk.rot * Math.PI) / 180);
+    ctx.scale(face < 0 ? -walk.sx : walk.sx, walk.sy);
     ctx.drawImage(frame, -s / 2, -s / 2, s, s);
     // 펭귄에게 느려진 몬스터: 몸이 얼음빛으로 물든다
     if (e.slow) {
@@ -1180,6 +1188,8 @@ export function createRenderer(canvas) {
       if (ev.type === 'shot' || ev.type === 'mythicShot') {
         const side = screenSide(ev.to.x - ev.from.x, ev.to.y - ev.from.y);
         if (side) towerFacing.set(ev.towerId, side);
+        const prevShot = towerShotAt.get(ev.towerId);
+        towerShotGap.set(ev.towerId, prevShot === undefined ? Infinity : now - prevShot);
         towerShotAt.set(ev.towerId, now);
       }
     }

@@ -18,3 +18,4 @@ docs/art-bible.md 8절에 따라 새 그림마다 만든 방법을 남긴다.
 - 이전 그림(js/data/animals.js 등)은 손으로 그린 도트다.
 
 - 2026-12-01 화면 아이콘 34개(`js/data/icons.js`): 예전 손 도트 모양 그대로, 색만 `tools/art/ink_icons.mjs` 스크립트로 민화 팔레트로 바꿈. AI 사용 없음.
+- 2026-12-09 움직임 곡선(`js/data/motionCurves.js`): 블렌더 5.3.1(`bpy`)로 키프레임을 넣어 뽑은 숫자. 만드는 스크립트 `tools/art/blender/motion_curves.py`. AI 사용 없음. 그림은 바뀌지 않음.
