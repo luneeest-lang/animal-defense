@@ -150,16 +150,18 @@ export function chooseCard(game, cardId) {
 // 미션 보상의 무료 소환에도 쓴다
 export const placeFree = (game, rng) => placeRandom(game, rng);
 
-// type: 정해진 종류로 소환할 때(튜토리얼의 두 번째 소환). 없으면 무작위
+// 종류도 자리도 무작위(빈칸 전체). type: 정해진 종류로 소환할 때(튜토리얼의 두 번째 소환)는 합칠 짝 옆에 놓는다.
+// 평소에도 짝 옆에 모으면 세로 단에서 한 줄이 한 종류로 채워져 "1열은 다람쥐만 나온다"처럼 보였다(§69)
 function placeRandom(game, rng, type = null) {
+  const forced = type !== null && type !== undefined;
   type ??= pick(Object.keys(TOWERS), rng);
   const cells = emptyCells(game);
   if (cells.length === 0) return null;
-  const [col, row] = pick(nearMates(game, type, cells), rng);
+  const [col, row] = pick(forced ? nearMates(game, type, cells) : cells, rng);
   return addTower(game, type, col, row);
 }
 
-// 같은 종류의 아기 동물(합칠 짝)이 있으면 그 가장 가까운 빈칸들만 후보로 남긴다(§58). 짝이 없으면 모든 빈칸
+// 같은 종류의 아기 동물(합칠 짝)이 있으면 그 가장 가까운 빈칸들만 후보로 남긴다(§58, 지금은 튜토리얼만). 짝이 없으면 모든 빈칸
 function nearMates(game, type, cells) {
   const mates = game.towers.filter((t) => t.type === type && t.level === 0 && !t.mythic);
   if (mates.length === 0) return cells;

@@ -3,21 +3,38 @@ import assert from 'node:assert/strict';
 import { MAPS } from '../js/data/maps.js';
 import { createGame, addTower, summonTower, emptyCells } from '../js/core/game.js';
 
-// 같은 종류·같은 단계 동물이 있으면 그 옆 빈칸에 소환해 합치기 쉽게 한다
+// 소환 자리는 빈칸 전체에서 무작위(§69). 짝 옆에 모아 두면 세로 단에서 한 줄이 한 종류로 채워져
+// "1열은 다람쥐만 나온다"처럼 보였다. 튜토리얼 두 번째 소환(종류를 정한 소환)만 짝 옆에 놓는다
 const dist = (a, b) => Math.max(Math.abs(a.col - b.col), Math.abs(a.row - b.row));
 
-test('같은 아기 동물이 있으면 가장 가까운 빈칸에 소환된다', () => {
+test('같은 아기 동물이 있어도 소환 자리는 빈칸 전체에서 무작위로 고른다', () => {
   for (const map of MAPS) {
     const g = createGame(map);
     g.gold = 1e6;
     const cells = emptyCells(g);
-    const [c, r] = cells[Math.floor(cells.length / 2)];
-    const first = addTower(g, 'squirrel', c, r);
-    const near = Math.min(...emptyCells(g).map(([cc, rr]) => dist({ col: cc, row: rr }, first)));
-    const t = summonTower(g, () => 0); // 0이면 첫 종류(다람쥐)
+    addTower(g, 'squirrel', ...cells[0]);
+    const left = emptyCells(g);
+    const seq = [0, 0.999]; // 종류는 다람쥐, 자리는 마지막 빈칸
+    let k = 0;
+    const t = summonTower(g, () => seq[k++]);
     assert.equal(t.type, 'squirrel');
-    assert.equal(dist(t, first), near, map.id);
+    assert.deepEqual([t.col, t.row], left[left.length - 1], map.id);
   }
+});
+
+test('같은 종류를 여러 번 소환해도 한 단에 모이지 않고 여러 단에 흩어진다', () => {
+  const map = MAPS[2];
+  let s = 12345;
+  const rng = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const g = createGame(map);
+  g.gold = 1e9;
+  const blockOf = (t) => map.blocks.findIndex((b) => t.col >= b.c0 && t.col <= b.c1 && t.row >= b.r0 && t.row <= b.r1);
+  const blocks = new Set();
+  for (let i = 0; i < 12; i++) {
+    const t = summonTower(g, rng);
+    if (t.type === 'squirrel') blocks.add(blockOf(t));
+  }
+  assert.ok(blocks.size >= 2, `다람쥐가 ${blocks.size}개 단에만 있다`);
 });
 
 test('짝이 없으면(다른 종류이거나 단계가 다르면) 예전처럼 아무 빈칸에나 소환된다', () => {
