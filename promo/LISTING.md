@@ -9,8 +9,8 @@
 | `cover-landscape-1920x1080.png` | 가로 커버 (16:9) |
 | `cover-portrait-800x1200.png` | 세로 커버 (2:3) |
 | `cover-square-800x800.png` | 정사각 커버 (1:1) |
-| `preview-1920x1080.mp4` | 가로 미리보기 영상 18초, H.264, 약 6.3MB, 소리 없음 (민화 화풍, 모바일 UI, 새 맵) |
-| `preview-1080x1620.mp4` | 세로(2:3) 미리보기 영상 18초, H.264, 약 9.1MB, 소리 없음 (민화 화풍, 모바일 UI, 새 맵) |
+| `preview-1920x1080.mp4` | 가로 미리보기 영상 18초, H.264, 약 6.8MB, 소리 없음 (민화 화풍, 모바일 UI, 새 맵) |
+| `preview-1080x1620.mp4` | 세로(2:3) 미리보기 영상 18초, H.264, 약 9.8MB, 소리 없음 (민화 화풍, 모바일 UI, 새 맵) |
 | `tiny-mythic-squad-web.zip` | 게임 파일 (index.html, 앱 설정·아이콘, css, js / 62개, 약 300KB) |
 | `tiny-mythic-squad-single/index.html` | 게임 파일 하나짜리 (약 550KB). CrazyGames는 zip을 받지 않아서, 폴더를 끌어다 놓기 어려울 때(휴대폰) 이 파일 하나만 올리면 돼요 |
 
