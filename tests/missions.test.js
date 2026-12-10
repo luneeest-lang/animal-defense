@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { MAPS } from '../js/data/maps.js';
 import { ENEMIES } from '../js/data/enemies.js';
 import {
-  createGame, addTower, emptyCells, spawnEnemy, step, callNextWave, upgradeAnimal, mergeTowers, CONFIG,
+  createGame, addTower, emptyCells, spawnEnemy, step, callNextWave, upgradeAnimal, mergeTowers, chooseTrait, CONFIG,
 } from '../js/core/game.js';
 import {
   rollSchedule, MISSIONS, startMission, missionText, goldenReward, GOLDEN_LAST_WAVE, MISSION_LAST_WAVE,
@@ -148,6 +148,7 @@ test('건너뛰기·강화·각성 미션은 행동 횟수로 깬다', () => {
   const a = addTower(g, 'squirrel', ...cells[0], 2);
   const b = addTower(g, 'squirrel', ...cells[1], 2);
   mergeTowers(g, a.id, b.id, seq(0));
+  chooseTrait(g, 'a'); // 처음 각성하면 특성을 고를 때까지 멈춘다
   step(g, 0.01);
   assert.equal(g.mission, null);
   assert.ok(g.events.some((ev) => ev.type === 'missionDone' && ev.mission === 'awaken'));

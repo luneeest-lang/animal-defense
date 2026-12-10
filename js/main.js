@@ -1,7 +1,7 @@
 import { MAPS } from './data/maps.js';
 import { withLayout, pickLayout } from './core/layouts.js';
 import {
-  createGame, summonTower, canMerge, mergeTowers, snapMergeTarget, sellTower, callNextWave, step, upgradeAnimal, chooseCard,
+  createGame, summonTower, canMerge, mergeTowers, snapMergeTarget, sellTower, callNextWave, step, upgradeAnimal, chooseCard, chooseTrait,
 } from './core/game.js';
 import { craftMythic } from './core/mythics.js';
 import { snapshotGame, restoreGame, isBetweenWaves } from './core/snapshot.js';
@@ -155,6 +155,9 @@ const hud = createHud(document.getElementById('app'), {
   onPickCard: (id) => {
     // 카드 고르는 동안과 고를 때는 효과음을 내지 않는다 (저장만 한다)
     if (game && chooseCard(game, id)) afterAction(null);
+  },
+  onPickTrait: (key) => {
+    if (game && chooseTrait(game, key)) afterAction(null);
   },
   onOpenMythic: () => { if (game && game.status === 'running') { ui.mythicOpen = true; selectTower(null); } },
   onCloseMythic: () => { ui.mythicOpen = false; },
@@ -395,7 +398,7 @@ function frame(ts) {
     }
     if (!ui.paused && !ui.mythicOpen && !(tutorial && tutorialBlocks(tutorial, game)) && game.status === 'running') {
       // 결과 화면의 플레이 시간: 멈추거나 카드를 고르는 동안은 세지 않는 실제 시간
-      if (!game.cardChoices) game.stats.playTime += dt;
+      if (!game.cardChoices && !game.traitChoice) game.stats.playTime += dt;
       step(game, dt * ui.speed * GAME_SPEED);
     }
     if (game.events !== handledEvents) {
@@ -440,7 +443,7 @@ function frame(ts) {
     }
     hud.update(game, ui, ui.mythicOpen);
     // 사이트에 실제로 플레이 중인지 알린다 (멈춤·카드 고르기·신화 조합표·결과 화면은 플레이 아님)
-    trackPlay(game.status === 'running' && !ui.paused && !ui.mythicOpen && !game.cardChoices);
+    trackPlay(game.status === 'running' && !ui.paused && !ui.mythicOpen && !game.cardChoices && !game.traitChoice);
     drawTutorial();
     if (game.status !== 'running') ui.mythicOpen = false;
     if (game.status !== 'running' && !finished) finish();
@@ -451,6 +454,7 @@ function frame(ts) {
 window.addEventListener('keydown', (e) => {
   if (!game || e.repeat) return;
   if (game.cardChoices && ['1', '2', '3'].includes(e.key)) chooseCard(game, game.cardChoices[Number(e.key) - 1]);
+  else if (game.traitChoice && ['1', '2'].includes(e.key) && chooseTrait(game, e.key === '1' ? 'a' : 'b')) afterAction(null);
   else if (e.key === 's' || e.key === 'S') summon();
   else if (e.code === 'Space') { e.preventDefault(); togglePause(); }
   else if (e.key === 'Escape') { selectTower(null); ui.mythicOpen = false; }

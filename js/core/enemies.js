@@ -1,4 +1,5 @@
 import { ENEMIES } from '../data/enemies.js';
+import { TRAIT_POWER } from '../data/traits.js';
 
 // 모든 몬스터 체력 보정 (2026-10-26: 약 5% 상향)
 export const HP_BONUS = 1.05;
@@ -34,9 +35,12 @@ export function createEnemy(id, type, waveNumber, hpMult = 1) {
   };
 }
 
+// 먹잇감 표시(독수리 특성)가 남아 있으면 모든 피해를 더 받는다
+const markMult = (e) => (e.mark > 0 ? 1 + TRAIT_POWER.mark : 1);
+
 export function damageEnemy(e, amount, kind) {
   const mult = kind === 'direct' ? e.directMult ?? 1 : 1;
-  e.hp -= amount * mult * (e.armor ?? 1);
+  e.hp -= amount * mult * (e.armor ?? 1) * markMult(e);
 }
 
 export function applySlow(e, factor, duration) {
@@ -45,17 +49,23 @@ export function applySlow(e, factor, duration) {
 }
 
 // by: 독을 건 동물 종류 (결과 통계용)
-export function applyPoison(e, dps, duration, by) {
-  if (!e.poison || dps >= e.poison.dps) e.poison = { dps, left: duration, by };
+// maxStacks: 맹독(뱀 특성)이면 독이 그 횟수까지 겹친다(겹칠 때마다 독 피해가 한 번 몫씩 늘고 시간은 새로 센다)
+export function applyPoison(e, dps, duration, by, maxStacks = 1) {
+  if (maxStacks > 1 && e.poison) {
+    const unit = Math.max(dps, e.poison.unit ?? e.poison.dps);
+    const stacks = Math.min(maxStacks, (e.poison.stacks ?? 1) + 1);
+    e.poison = { dps: unit * stacks, unit, stacks, left: Math.max(duration, e.poison.left), by };
+  } else if (!e.poison || dps >= e.poison.dps) e.poison = { dps, left: duration, by };
   else e.poison.left = Math.max(e.poison.left, duration);
 }
 
 // speedFactor: 카드(서리 바람) 같은 전체 이동 속도 배율
 export function stepEnemy(e, dt, speedFactor = 1) {
   const speed = ENEMIES[e.type].speed * (e.speedMult ?? 1) * (e.abilitySpeed ?? 1) * speedFactor;
+  if (e.mark > 0) e.mark = Math.max(0, e.mark - dt);
   if (e.poison) {
     const t = Math.min(dt, e.poison.left);
-    e.hp -= e.poison.dps * t;
+    e.hp -= e.poison.dps * t * markMult(e);
     e.poison.left -= t;
     if (e.poison.left <= 0) e.poison = null;
   }

@@ -262,6 +262,34 @@ async function flow(b, label, viewport, locale, url) {
     return { off, on };
   });
   check('신화 준비 표시: 한지 화풍에서도 바탕이 바뀌고 반짝인다', readyLook.on.bg !== readyLook.off.bg && readyLook.on.anim !== 'none');
+  // 동물 특성 고르기(§76): 고르는 중인 판을 이어하면 창이 뜨고, 고르면 닫히며 강화 칸에 특성 딱지가 붙는다
+  for (const [loc, label] of [['ko-KR', '한국어'], ['en-US', '영어']]) {
+    const tp = await b.newPage({ viewport: { width: 390, height: 844 }, locale: loc });
+    const terr = [];
+    tp.on('pageerror', (e) => terr.push(e.message));
+    await tp.addInitScript(() => localStorage.setItem('td-tutorial', 'done'));
+    await tp.goto(BASE); await tp.waitForTimeout(500);
+    await tp.evaluate(async () => {
+      const { createGame, addTower } = await import('./js/core/game.js');
+      const { withLayout } = await import('./js/core/layouts.js');
+      const { MAPS } = await import('./js/data/maps.js');
+      const { snapshotGame } = await import('./js/core/snapshot.js');
+      const g = createGame(withLayout(MAPS[0], 0));
+      for (let row = 0; row < g.map.rows && !g.towers.length; row++) for (let col = 0; col < g.map.cols && !g.towers.length; col++) addTower(g, 'squirrel', col, row, 3);
+      g.traitChoice = 'squirrel';
+      localStorage.setItem('td-run-v1', JSON.stringify(snapshotGame(g)));
+    });
+    await tp.goto(BASE); await tp.waitForTimeout(700);
+    await tp.click('#btn-continue'); await tp.waitForTimeout(600);
+    const shown = await tp.isVisible('#trait-pick') && (await tp.locator('#trait-list .card').count()) === 2;
+    const lowT = await lowContrast(tp, '#trait-pick');
+    const han = loc === 'en-US' ? await hangulIn(tp) : [];
+    check(`특성 ${label}: 각성하면 고르기 창(2장)·글자가 읽힌다`, shown && lowT.length === 0 && han.length === 0, [...lowT, ...han].slice(0, 3).join(', '));
+    await tp.locator('#trait-list .card').first().click(); await tp.waitForTimeout(300);
+    const badge = await tp.isVisible('.upgrade-btn[data-type="squirrel"] .up-trait');
+    check(`특성 ${label}: 고르면 창이 닫히고 강화 칸에 딱지`, !(await tp.isVisible('#trait-pick')) && badge && terr.length === 0, terr.slice(0, 2).join(' / '));
+    await tp.close();
+  }
   await pm.close();
 
   const fail = results.filter((r) => !r.ok).length;

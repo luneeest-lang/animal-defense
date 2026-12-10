@@ -1,7 +1,7 @@
 // 균형 봇: 보통 사람처럼 노는 봇 한 판 (tools/sim/balance.mjs, tools/maps/pick.mjs가 같이 쓴다)
 import { MYTHICS } from '../../js/data/mythics.js';
 import {
-  createGame, summonTower, summonCost, emptyCells, canMerge, mergeTowers, upgradeCost, upgradeAnimal, chooseCard, step,
+  createGame, summonTower, summonCost, emptyCells, canMerge, mergeTowers, upgradeCost, upgradeAnimal, chooseCard, chooseTrait, step,
 } from '../../js/core/game.js';
 import { canCraft, craftMythic } from '../../js/core/mythics.js';
 
@@ -29,6 +29,7 @@ function mergeAll(g, rng) {
 
 function act(g, rng) {
   if (g.cardChoices) chooseCard(g, g.cardChoices[Math.floor(rng() * g.cardChoices.length)]);
+  while (g.traitChoice) chooseTrait(g, rng() < 0.5 ? 'a' : 'b');
   for (const id of Object.keys(MYTHICS)) if (canCraft(g, id)) craftMythic(g, id);
   mergeAll(g, rng);
   for (let guard = 0; guard < 20; guard++) {
@@ -56,7 +57,7 @@ export function play(map, seed) {
   let t = 0;
   while (g.status === 'running' && t < 60 * 60) {
     act(g, rng);
-    for (let i = 0; i < 10 && g.status === 'running' && !g.cardChoices; i++) { step(g, 0.05); t += 0.05; }
+    for (let i = 0; i < 10 && g.status === 'running' && !g.cardChoices && !g.traitChoice; i++) { step(g, 0.05); t += 0.05; }
   }
   return { won: g.status === 'won', wave: g.waveNumber, lives: g.lives, mythics: g.towers.filter((x) => x.mythic).length };
 }

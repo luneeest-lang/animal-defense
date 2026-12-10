@@ -7,6 +7,7 @@ import { ENEMIES } from './data/enemies.js';
 import { CARDS, CARD_POWER } from './data/cards.js';
 import { MAPS } from './data/maps.js';
 import { MISSIONS } from './core/missions.js';
+import { TRAITS } from './data/traits.js';
 
 export const LANG_KEY = 'td-lang';
 
@@ -151,6 +152,10 @@ export const KO = {
   'mythic.make': '만들기',
   'mythic.material': ({ stage, animal }) => `${stage} ${animal}`,
   'cards.title': '카드를 한 장 골라 주세요',
+  'trait.title': ({ name }) => `${name} 각성! 특성을 골라 주세요`,
+  'trait.sub': ({ name }) => `이번 판 모든 ${name}에게 붙어요`,
+  'info.trait': ({ name }) => `특성: ${name}`,
+  'hud.pickTrait': '특성을 골라 주세요',
   'mission.reward': ({ reward, left }) => `보상 ${reward} · 남은 웨이브 ${left}`,
   'mission.summons': ({ n }) => `무료 소환 ${n}`,
   'mission.upgrade': '강화 1단계',
@@ -336,6 +341,10 @@ export const EN = {
   'mythic.make': 'Make',
   'mythic.material': ({ stage, animal }) => `${stage} ${animal}`,
   'cards.title': 'Pick one card',
+  'trait.title': ({ name }) => `${name} awakened! Pick a trait`,
+  'trait.sub': ({ name }) => `Applies to every ${name} this run`,
+  'info.trait': ({ name }) => `Trait: ${name}`,
+  'hud.pickTrait': 'Pick a trait',
   'mission.reward': ({ reward, left }) => `Reward ${reward} · ${left} wave${left === 1 ? '' : 's'} left`,
   'mission.summons': ({ n }) => `${n} free summons`,
   'mission.upgrade': '+1 upgrade',
@@ -485,6 +494,10 @@ export function cardDesc(id) {
   const [kind, animal] = id.split(':');
   return kind === 'train' ? `${EN_TOWERS[animal]} damage +${pct(CARD_POWER.train)}%` : EN_CARDS[kind].desc();
 }
+
+// 동물 특성 이름과 설명 (type: 동물 id, key: 'a'·'b')
+export const traitName = (type, key) => (en() ? TRAITS[type][key].en[0] : TRAITS[type][key].name);
+export const traitDesc = (type, key) => (en() ? TRAITS[type][key].en[1] : TRAITS[type][key].desc);
 
 // 미션 목표와 진행 (예: '몬스터 34마리 처치 (0/34)')
 export function missionLabel(m) {

@@ -1,7 +1,8 @@
 import { waypointPoints, pathLength, positionAt, canBuild, pathCells } from './path.js';
 import { ENEMIES } from '../data/enemies.js';
-import { createEnemy, stepEnemy } from './enemies.js';
+import { createEnemy, stepEnemy, damageEnemy, applySlow, applyPoison, isBoss } from './enemies.js';
 import { TOWERS, MAX_LEVEL, towerStats, findTarget, fire } from './towers.js';
+import { TRAIT_POWER, isTraitKey } from '../data/traits.js';
 import { mythicStats, fireMythic, updateZones, cheonmaBuff } from './mythics.js';
 import { emptyStats, credit, creditKill } from './stats.js';
 import { dexDamage } from './dex.js';
@@ -54,6 +55,9 @@ export function createGame(map, waves = buildWaves(), { endless = false, dex = {
     rng: Math.random, // 카드 뽑기·행운의 소환에 쓰는 무작위 (테스트에서 바꿔 끼운다)
     cardChoices: null, // 웨이브를 끝내고 고를 카드 id 3개. 고르는 동안 게임이 멈춘다
     cardsTaken: [],
+    traits: {}, // 동물 종류별로 고른 특성 { squirrel: 'a' } (data/traits.js)
+    traitChoice: null, // 지금 특성을 고르는 동물 종류. 고르는 동안 게임이 멈춘다
+    traitQueue: [], // 잇달아 각성해 다음에 고를 동물 종류
     zones: [], // 불사조가 남긴 불길 { x, y, r, dps, left }
     // 판마다 무작위로 정하는 황금 몬스터·미션 웨이브 (core/missions.js). 테스트용 짧은 웨이브 목록에는 없다
     schedule: waves.length === WAVE_COUNT ? rollSchedule(Math.random, waves) : { golden: [], missions: [] },
@@ -124,6 +128,9 @@ export function effectiveStats(game, tower) {
   stats.cooldown /= mods.attackSpeed * cheonmaBuff(game, tower);
   stats.range += mods.range;
   stats.bossDamage = mods.bossDamage;
+  const trait = game.traits[tower.type];
+  if (tower.type === 'elephant' && trait === 'a') stats.splash *= 1 + TRAIT_POWER.quake;
+  if (tower.type === 'eagle' && trait === 'a') stats.bossMult *= 1 + TRAIT_POWER.kingHunt;
   return stats;
 }
 
@@ -209,6 +216,25 @@ export function snapMergeTarget(game, fromId, point, radius = SNAP_RADIUS) {
   return best;
 }
 
+// 그 종류가 처음 각성하면 특성을 묻는다. 이미 고르는 중이면 차례를 기다린다
+function askTrait(game, type) {
+  if (game.traits[type] || game.traitChoice === type || game.traitQueue.includes(type)) return;
+  if (game.traitChoice) game.traitQueue.push(type);
+  else game.traitChoice = type;
+}
+
+// 지금 묻는 동물 종류의 특성을 고른다 (key: 'a' 또는 'b')
+export function chooseTrait(game, key) {
+  const type = game.traitChoice;
+  if (!type || !isTraitKey(type, key)) return false;
+  game.traits[type] = key;
+  game.traitChoice = game.traitQueue.shift() ?? null;
+  return true;
+}
+
+// 카드나 특성을 고르는 동안은 게임이 멈춘다
+export const isPicking = (game) => !!(game.cardChoices || game.traitChoice);
+
 // from을 to 위에 합친다. to 자리에 5종 중 무작위 동물이 한 단계 성장해 나오고 from은 사라진다.
 export function mergeTowers(game, fromId, toId, rng = Math.random) {
   if (!canMerge(game, fromId, toId)) return false;
@@ -216,7 +242,10 @@ export function mergeTowers(game, fromId, toId, rng = Math.random) {
   const to = findTower(game, toId);
   to.type = pick(Object.keys(TOWERS), rng);
   to.level += 1;
-  if (to.level === MAX_LEVEL) game.counters.awakens += 1;
+  if (to.level === MAX_LEVEL) {
+    game.counters.awakens += 1;
+    askTrait(game, to.type);
+  }
   to.invested += from.invested;
   game.towers = game.towers.filter((t) => t !== from);
   return true;
@@ -350,7 +379,7 @@ function startWave(game) {
 }
 
 export function callNextWave(game) {
-  if (game.status !== 'running' || game.cardChoices || game.countdown === null || game.waveNumber >= game.waves.length) return 0;
+  if (game.status !== 'running' || isPicking(game) || game.countdown === null || game.waveNumber >= game.waves.length) return 0;
   const bonus = Math.ceil(game.countdown);
   game.counters.skips += 1;
   startWave(game);
@@ -378,7 +407,8 @@ function fireTowers(game, dt) {
       continue;
     }
     const hpBefore = new Map(targets.map((e) => [e, e.hp]));
-    const hit = fire(tower, target, reach, game.points, stats);
+    const hit = fire(tower, target, reach, game.points, stats, traitShot(game, tower));
+    applyTrait(game, tower, target, hit, reach, stats);
     // 맞은 적마다 실제로 들어간 피해량 (화면의 데미지 숫자용)
     for (const e of hit) {
       credit(game, e, tower.type, hpBefore.get(e));
@@ -397,6 +427,56 @@ function fireTowers(game, dt) {
   }
 }
 
+const near = (game, a, list, r) => {
+  const at = positionAt(game.points, a.dist);
+  return list.filter((e) => e !== a && e.hp > 0 && (positionAt(game.points, e.dist).x - at.x) ** 2 + (positionAt(game.points, e.dist).y - at.y) ** 2 <= r * r);
+};
+
+// fire()에 넘기는 이번 한 발의 특성 옵션: 급소(피해 배율), 맹독(독 겹침)
+function traitShot(game, tower) {
+  const trait = game.traits[tower.type];
+  const P = TRAIT_POWER;
+  if (tower.type === 'squirrel' && trait === 'b' && game.rng() < P.critChance) return { damageMult: 1 + P.crit };
+  if (tower.type === 'snake' && trait === 'a') return { poisonStacks: P.stacks };
+  return {};
+}
+
+// 맞힌 뒤에 붙는 특성 효과. hit에 더 맞은 몬스터를 넣는다(피해 숫자·통계용)
+function applyTrait(game, tower, target, hit, reach, stats) {
+  const trait = game.traits[tower.type];
+  if (!trait) return;
+  const P = TRAIT_POWER;
+  const key = `${tower.type}:${trait}`;
+  if (key === 'squirrel:a') {
+    const others = near(game, target, reach, P.spreadRadius)
+      .sort((a, b) => Math.abs(a.dist - target.dist) - Math.abs(b.dist - target.dist))
+      .slice(0, P.spreadCount);
+    for (const e of others) {
+      const bossBonus = isBoss(e.type) ? (stats.bossMult ?? 1) * (stats.bossDamage ?? 1) : 1;
+      damageEnemy(e, stats.damage * P.spread * bossBonus, 'direct');
+      hit.push(e);
+    }
+  } else if (key === 'elephant:b') {
+    for (const e of hit) if (!isBoss(e.type)) e.dist = Math.max(0, e.dist - P.push);
+  } else if (key === 'penguin:a') {
+    if (!isBoss(target.type) && game.rng() < P.freezeChance) target.stun = Math.max(target.stun ?? 0, P.freezeTime);
+  } else if (key === 'penguin:b') {
+    for (const e of near(game, target, reach, P.blizzard)) applySlow(e, stats.slowFactor, stats.slowDuration);
+  } else if (key === 'eagle:b') {
+    target.mark = P.markTime;
+  }
+}
+
+// 전염(뱀 특성): 독에 걸린 몬스터가 쓰러지면 주변 몬스터에게 같은 독이 옮는다
+function spreadPoison(game, dead) {
+  if (game.traits.snake !== 'b' || !dead.poison) return;
+  const { dps, left, by } = dead.poison;
+  for (const e of near(game, dead, game.enemies, TRAIT_POWER.contagion)) {
+    if (ENEMIES[e.type].air) continue;
+    applyPoison(e, dps, Math.max(left, 1), by);
+  }
+}
+
 function resolveEnemies(game) {
   const alive = [];
   const born = [];
@@ -407,6 +487,7 @@ function resolveEnemies(game) {
       game.gold += reward;
       game.counters.kills += 1;
       creditKill(game, e);
+      spreadPoison(game, e);
       if (def.golden) game.counters.golden += 1;
       game.events.push({ type: 'death', enemy: e.type, reward, ...positionAt(game.points, e.dist) });
       if (def.splitInto) {
@@ -515,10 +596,10 @@ function substep(game, dt) {
 }
 
 export function step(game, dt) {
-  if (game.status !== 'running' || game.cardChoices) return;
+  if (game.status !== 'running' || isPicking(game)) return;
   game.events = [];
   let left = dt;
-  while (left > 1e-9 && game.status === 'running' && !game.cardChoices) {
+  while (left > 1e-9 && game.status === 'running' && !isPicking(game)) {
     const h = Math.min(left, CONFIG.maxSubstep);
     substep(game, h);
     left -= h;

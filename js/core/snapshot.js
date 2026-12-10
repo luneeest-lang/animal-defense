@@ -7,6 +7,7 @@ import { WAVE_COUNT } from './waves.js';
 import { createGame, extendEndless, CONFIG } from './game.js';
 import { withLayout } from './layouts.js';
 import { MISSIONS } from './missions.js';
+import { isTraitKey } from '../data/traits.js';
 import { cleanStats } from './stats.js';
 
 // 이어하기: 웨이브와 웨이브 사이의 상태만 저장한다(움직이는 몬스터는 저장하지 않는다).
@@ -17,7 +18,7 @@ export const RUN_VERSION = 3;
 
 export function isBetweenWaves(game) {
   return game.status === 'running' && game.enemies.length === 0 && game.spawnQueue.length === 0
-    && (game.countdown !== null || !!game.cardChoices);
+    && (game.countdown !== null || !!game.cardChoices || !!game.traitChoice);
 }
 
 export function snapshotGame(game) {
@@ -36,6 +37,9 @@ export function snapshotGame(game) {
     mods: { ...game.mods, damage: { ...game.mods.damage } },
     cardsTaken: [...game.cardsTaken],
     cardChoices: game.cardChoices ? [...game.cardChoices] : null,
+    traits: { ...game.traits },
+    traitChoice: game.traitChoice,
+    traitQueue: [...game.traitQueue],
     schedule: { golden: [...game.schedule.golden], missions: [...game.schedule.missions] },
     mission: game.mission ? { ...game.mission, reward: { ...game.mission.reward } } : null,
     lastMission: game.lastMission,
@@ -99,7 +103,18 @@ export function restoreGame(snap, { dex = {} } = {}) {
   if (!Array.isArray(cardsTaken) || cardsTaken.some((id) => !CARDS[id])) return null;
   if (cardChoices !== null && (!Array.isArray(cardChoices) || cardChoices.length !== 3 || cardChoices.some((id) => !CARDS[id]))) return null;
 
+  // 특성 (예전 저장에는 없다)
+  const traits = snap.traits ?? {};
+  const traitChoice = snap.traitChoice ?? null;
+  const traitQueue = snap.traitQueue ?? [];
+  if (typeof traits !== 'object' || Object.entries(traits).some(([type, key]) => !isTraitKey(type, key))) return null;
+  if (traitChoice !== null && (!TOWERS[traitChoice] || traits[traitChoice])) return null;
+  if (!Array.isArray(traitQueue) || traitQueue.some((type) => !TOWERS[type] || traits[type])) return null;
+
   const game = createGame(map, undefined, { endless, dex });
+  game.traits = { ...traits };
+  game.traitChoice = traitChoice;
+  game.traitQueue = [...traitQueue];
   Object.assign(game, { gold, lives, waveNumber, clearedWave, summons });
   extendEndless(game);
   game.upgrades = { ...upgrades };

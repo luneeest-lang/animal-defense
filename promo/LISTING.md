@@ -33,7 +33,7 @@ Merge cute baby animals into Korean mythic beasts and stop the yokai, in a hand-
 
 Tiny Mythic Squad is a cozy-but-tactical merge tower defense painted like a Korean folk painting, with ink lines on warm hanji paper. Summon random baby animals, drag two of the same animal together to grow them, and fuse awakened animals into mythic beasts from Korean folklore: the ground-shaking Haetae, the lightning-fast Girin, the nine-tailed Gumiho, the sky horse Cheonma and the blazing Phoenix.
 
-Yokai from Korean folklore pour out of a spirit gate guarded by jangseung totems and wind toward an ink black hole. Place your animals on raised platforms and stop them across 30 waves on three maps (Rocky Hill, Forest, Sea): dokkaebi goblins, bat yokai that fly over your elephants and snakes, ginseng spirits that heal the horde, and six boss yokai such as the Grim Reaper, the iron-eating Bulgasari and the serpent Imugi. Pick a power-up card after each boss, and chase golden toads and surprise missions for extra rewards.
+Yokai from Korean folklore pour out of a spirit gate guarded by jangseung totems and wind toward an ink black hole. Place your animals on raised platforms and stop them across 30 waves on three maps (Rocky Hill, Forest, Sea): dokkaebi goblins, bat yokai that fly over your elephants and snakes, ginseng spirits that heal the horde, and six boss yokai such as the Grim Reaper, the iron-eating Bulgasari and the serpent Imugi. Pick a power-up card after each boss, choose a special trait the first time each animal awakens, and chase golden toads and surprise missions for extra rewards.
 
 Clear maps and complete achievements to earn collection cards that permanently power up your animals, then test your squad in Endless mode and beat your best wave. A short tutorial gets you started in under a minute.
 
@@ -42,7 +42,7 @@ Features:
 - 5 animals, 4 growth stages and 5 mythic beasts to fuse
 - 3 maps, 8 yokai and 6 boss yokai with unique abilities
 - Quick tutorial and new-monster tips
-- Power-up cards, golden monsters and in-run missions
+- Power-up cards, animal traits, golden monsters and in-run missions
 - Collection levels and 12 achievements that make your favorite animals stronger
 - Endless mode with a best-wave record for every map
 - Hand-painted Korean folk-art (minhwa) look with brush lettering
@@ -56,7 +56,7 @@ Features:
 - Tap an animal to see its stats or sell it.
 - Tap an animal's portrait in the side panel to upgrade that animal type.
 - Open **Mythic** to fuse the required animals into a mythic beast.
-- Keyboard: S = summon, Space = pause, M = mythic list, 1/2/3 = pick a card, Esc = close.
+- Keyboard: S = summon, Space = pause, M = mythic list, 1/2/3 = pick a card (1/2 = pick a trait), Esc = close.
 
 ## 장르·태그 (Category / Tags)
 
@@ -70,7 +70,7 @@ Features:
 3. **CrazyGames SDK (v3)**: 연결했어요 (`js/platform.js`). CrazyGames 주소에서 열렸을 때만 켜져요.
    - 데이터 모듈: 기록·도감·업적을 CrazyGames 계정에 저장해요. 처음 열 때 브라우저에 남은 기록을 옮겨 담아요.
    - 오디오 음소거: 사이트가 소리를 끄라고 하면 게임 소리를 꺼요.
-   - 게임 시작·멈춤 알림: 실제로 플레이하는 동안만 gameplayStart, 메뉴·일시정지·카드 고르기·결과에서는 gameplayStop.
+   - 게임 시작·멈춤 알림: 실제로 플레이하는 동안만 gameplayStart, 메뉴·일시정지·카드·특성 고르기·결과에서는 gameplayStop.
    - 광고는 아직 넣지 않았어요 (정식 공개 때 붙여요).
    - 시험: 아무 주소 뒤에 `?platform=crazygames`를 붙이면 CrazyGames처럼 SDK를 불러와요.
 4. **제출 양식 고를 것**: 엔진 HTML5, 저장은 "SDK 데이터 모듈", 모바일 지원 체크, SDK로 오디오 음소거 체크.

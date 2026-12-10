@@ -3,6 +3,7 @@ import { TOWERS } from '../data/towers.js';
 import { WAVE_COUNT } from '../core/waves.js';
 import { CONFIG, summonCost, emptyCells, upgradeCost, effectiveStats } from '../core/game.js';
 import { CARDS } from '../data/cards.js';
+import { TRAITS } from '../data/traits.js';
 import { ENEMIES } from '../data/enemies.js';
 import { bakeAnimals, bakeMythics, bakeSprites } from './pixel.js';
 import { ENEMY_LOOK } from '../data/sprites.js';
@@ -10,7 +11,7 @@ import { MYTHICS, gradeOf } from '../data/mythics.js';
 import { findMaterials, canCraft, RECIPE_LEVELS } from '../core/mythics.js';
 import {
   t, lang, towerName, enemyTip, mythicName, mythicDesc, unitName, enemyName, bossSkill, mapName, mapPlace, cardName, cardDesc,
-  stageName, gradeName, missionLabel,
+  stageName, gradeName, missionLabel, traitName, traitDesc,
 } from '../i18n.js';
 import { DEX_IDS, DEX_MAX, DEX_BONUS, dexProgress } from '../core/dex.js';
 import { setRich, iconize } from './icons.js';
@@ -33,7 +34,7 @@ export function createHud(root, handlers) {
     btnWave: $('btn-wave'), btnSpeed: $('btn-speed'), btnPause: $('btn-pause'), btnMenu: $('btn-menu'),
     pausePop: $('pause-pop'), btnResume: $('btn-resume'), btnClosePause: $('btn-close-pause'), btnRestart: $('btn-restart'),
     bossBanner: $('boss-banner'), panel: $('panel'),
-    cardPick: $('card-pick'), cardList: $('card-list'), mission: $('mission'),
+    cardPick: $('card-pick'), cardList: $('card-list'), traitPick: $('trait-pick'), traitHead: $('trait-head'), traitList: $('trait-list'), mission: $('mission'),
     mythicPick: $('mythic-pick'), mythicList: $('mythic-list'), btnCloseMythic: $('btn-close-mythic'),
     bossSub: root.querySelector('.boss-sub'), bossSkill: root.querySelector('.boss-skill'),
     info: $('tower-info'), infoTitle: $('ti-title'), infoStats: $('ti-stats'),
@@ -106,11 +107,11 @@ export function createHud(root, handlers) {
     b.dataset.type = id;
     b.title = t('hud.upgrade', { name: towerName(id) });
     // 그림 중심 카드(§60): 큰 동물 그림 위에 레벨 딱지, 아래(옆)에 비용. 이름은 넓은 화면에서만 작게
-    b.innerHTML = `<span class="up-art"><span class="icon" style="background-image:url(${icons[id][2].toDataURL()})"></span><span class="up-level"></span></span>`
+    b.innerHTML = `<span class="up-art"><span class="icon" style="background-image:url(${icons[id][2].toDataURL()})"></span><span class="up-level"></span><span class="up-trait" hidden></span></span>`
       + `<span class="up-text"><span class="up-name">${towerName(id)}</span><span class="up-cost"></span></span>`;
     b.addEventListener('click', () => handlers.onUpgradeAnimal(id));
     upgrades.appendChild(b);
-    upgradeButtons[id] = { button: b, level: b.querySelector('.up-level'), cost: b.querySelector('.up-cost') };
+    upgradeButtons[id] = { button: b, level: b.querySelector('.up-level'), cost: b.querySelector('.up-cost'), trait: b.querySelector('.up-trait'), shownTrait: '' };
   }
   const hint = document.createElement('p');
   hint.className = 'hint';
@@ -136,6 +137,36 @@ export function createHud(root, handlers) {
       b.innerHTML = `<span class="card-key">${i + 1}</span><span class="card-icon">${iconize(card.icon)}</span>`
         + `<span class="card-name">${cardName(id)}</span><span class="card-desc">${cardDesc(id)}</span>`;
       b.addEventListener('click', () => handlers.onPickCard(id));
+      return b;
+    }));
+  }
+
+  // 처음 각성한 동물의 특성 두 개. 같은 동물을 묻는 동안은 다시 만들지 않는다
+  let shownTraitPick = '';
+  function renderTraitPick(game) {
+    const type = game.traitChoice ?? '';
+    el.traitPick.hidden = !type;
+    if (type === shownTraitPick) return;
+    shownTraitPick = type;
+    if (!type) return;
+    const name = towerName(type);
+    el.traitHead.replaceChildren();
+    const art = dexArt(type, 56);
+    art.className = 'trait-art';
+    const h = document.createElement('h2');
+    setText(h, t('trait.title', { name }));
+    const sub = document.createElement('p');
+    sub.className = 'trait-sub';
+    setText(sub, t('trait.sub', { name }));
+    el.traitHead.append(art, h, sub);
+    el.traitList.replaceChildren(...['a', 'b'].map((key, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'card';
+      b.dataset.trait = key;
+      b.innerHTML = `<span class="card-key">${i + 1}</span><span class="card-icon">${iconize(TRAITS[type][key].icon)}</span>`
+        + `<span class="card-name">${traitName(type, key)}</span><span class="card-desc">${traitDesc(type, key)}</span>`;
+      b.addEventListener('click', () => handlers.onPickTrait(key));
       return b;
     }));
   }
@@ -307,7 +338,9 @@ export function createHud(root, handlers) {
     setText(el.infoTitle, tw.mythic
       ? t('info.mythic', { icon: MYTHICS[tw.type].icon, name: mythicName(tw.type) })
       : t('info.animal', { name: towerName(tw.type), stage: stageName(tw.level), grade: gradeName(gradeOf(tw)) }));
-    setText(el.infoStats, tw.mythic ? `${mythicDesc(tw.type)}. ${statsLine(game, tw)}` : statsLine(game, tw));
+    const trait = !tw.mythic && game.traits[tw.type];
+    const traitLine = trait ? ` · ${TRAITS[tw.type][trait].icon} ${t('info.trait', { name: traitName(tw.type, trait) })}` : '';
+    setText(el.infoStats, tw.mythic ? `${mythicDesc(tw.type)}. ${statsLine(game, tw)}` : statsLine(game, tw) + traitLine);
     setText(el.btnSell, t('info.sell', { gold: Math.floor(tw.invested * CONFIG.sellRate + 1e-9) }));
   }
 
@@ -594,7 +627,7 @@ export function createHud(root, handlers) {
       el.btnWave.disabled = !wb.enabled;
       el.btnWave.style.setProperty('--frac', wb.frac);
       const waveLabel = wb.enabled ? t('hud.skip', { left: wb.left })
-        : game.cardChoices ? t('hud.pickCard')
+        : game.cardChoices ? t('hud.pickCard') : game.traitChoice ? t('hud.pickTrait')
           : game.waveNumber >= game.waves.length ? t('hud.lastWave') : t('hud.waveRunning', { wave: game.waveNumber });
       el.btnWave.setAttribute('aria-label', waveLabel.replace(/[^\p{L}\p{N}\s+]/gu, '').trim());
       setText(waveIco, wb.enabled ? '⏭' : '⚔️');
@@ -604,10 +637,11 @@ export function createHud(root, handlers) {
       // 소리 스위치(일시정지 창): 켜짐·꺼짐
       paintSound(ui);
       setText(el.btnPause, '⏸');
-      el.pausePop.hidden = !ui.paused || !!game.cardChoices || !running;
+      el.pausePop.hidden = !ui.paused || !!game.cardChoices || !!game.traitChoice || !running;
       renderCards(game);
+      renderTraitPick(game);
       renderMission(game);
-      renderMythics(game, mythicOpen && !game.cardChoices);
+      renderMythics(game, mythicOpen && !game.cardChoices && !game.traitChoice);
       renderTaken(game);
       // 보스 경고는 남은 시간 동안 보이고, 끝나기 직전에 서서히 사라진다
       el.bossBanner.hidden = !(running && game.bossWarning > 0);
@@ -625,6 +659,13 @@ export function createHud(root, handlers) {
         const next = upgradeCost(game, id);
         setText(ui2.level, `Lv.${game.upgrades[id]}`);
         setText(ui2.cost, next === null ? 'MAX' : `🪙${next}`);
+        // 고른 특성은 그림 오른쪽 위 작은 딱지로
+        const tr = game.traits[id] ?? '';
+        if (tr !== ui2.shownTrait) {
+          ui2.shownTrait = tr;
+          ui2.trait.hidden = !tr;
+          if (tr) { setText(ui2.trait, TRAITS[id][tr].icon); ui2.trait.title = traitName(id, tr); }
+        }
         ui2.button.disabled = !running || next === null || next > game.gold;
         // 살 수 있는 강화는 금빛 테두리로 눈에 띄게
         ui2.button.classList.toggle('can-buy', !ui2.button.disabled);
