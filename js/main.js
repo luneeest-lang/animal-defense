@@ -175,6 +175,9 @@ const hud = createHud(document.getElementById('app'), {
   },
   onCloseInfo: () => selectTower(null),
   onRetry: () => startMap(mapId, !!game?.endless),
+  onRestart: () => {
+    askConfirm(t('pause.confirmRestart')).then((yes) => { if (yes && mapId) startMap(mapId, !!game?.endless); });
+  },
   onStartMap: (id) => {
     // 이어할 게임이 있으면 지워도 되는지 한 번 묻는다
     if (run) askConfirm(t('menu.confirmNew')).then((yes) => { if (yes) startMap(id); });

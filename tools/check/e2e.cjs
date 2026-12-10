@@ -23,7 +23,7 @@ const hangulIn = (p) => p.evaluate(() => {
   walk(document.body);
   return out.filter((t) => t && !t.includes('한국어'));
 });
-const overflow = (p) => p.evaluate(() => [...document.querySelectorAll('#infobar .btn, .stat, .upgrade-btn, .summon-btn, .mythic-btn, .continue-btn, .map-card, .dex-btn')]
+const overflow = (p) => p.evaluate(() => [...document.querySelectorAll('#infobar .btn, .round-btn, .wave-btn, .stat, .upgrade-btn, .summon-btn, .mythic-btn, .continue-btn, .map-card, .dex-btn')]
   .filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 1).map((e) => e.id || e.className));
 
 // 글자 대비: 보이는 글자마다 글자색과 가장 가까운 불투명 배경색의 대비(WCAG). 4.5 아래인 글자를 돌려준다
@@ -91,12 +91,13 @@ async function flow(b, label, viewport, locale, url) {
   check(`${label}: 합성 뒤 튜토리얼이 웨이브 단계로`, /웨이브|wave/i.test(tut), tut.slice(0, 20));
   await p.click('#btn-wave'); await p.waitForTimeout(1500);
   check(`${label}: 웨이브 1 시작`, (await num(p, '#stat-wave')) >= 1);
-  // 일시정지하면 버튼 그림이 바뀌고, 다시 누르면 돌아온다
-  const pauseBefore = await p.innerHTML('#btn-pause');
-  await p.click('#btn-pause'); await p.waitForTimeout(200);
-  const paused = await p.innerHTML('#btn-pause');
-  await p.click('#btn-pause'); await p.waitForTimeout(200);
-  check(`${label}: 일시정지·다시 시작`, paused !== pauseBefore && (await p.innerHTML('#btn-pause')) === pauseBefore);
+  // 일시정지하면 일시정지 창이 뜨고(글자 읽힘), 계속하기를 누르면 닫힌다(§71)
+  await p.click('#btn-pause'); await p.waitForTimeout(300);
+  const pausedOpen = await p.isVisible('#pause-pop');
+  const lowP = await lowContrast(p, '#pause-pop');
+  await p.click('#btn-resume'); await p.waitForTimeout(200);
+  check(`${label}: 일시정지 창 열고 계속하기`, pausedOpen && !(await p.isVisible('#pause-pop')));
+  check(`${label}: 일시정지 창 글자가 읽힌다`, lowP.length === 0, lowP.slice(0, 3).join(', '));
   await p.click('#btn-speed'); await p.waitForTimeout(100);
   check(`${label}: 배속 버튼`, /2/.test(await p.textContent('#btn-speed')));
   await p.waitForTimeout(6000);
@@ -117,10 +118,14 @@ async function flow(b, label, viewport, locale, url) {
   const b = await chromium.launch();
   const phone = await flow(b, '휴대폰', { width: 390, height: 844 }, 'ko-KR');
   // 메뉴로 나갔다가 창들 열고 닫기
-  await phone.click('#btn-menu').catch(() => {});
-  await phone.waitForTimeout(300);
-  const toMenu = await phone.$('#btn-to-menu, [data-action="menu"], #menu-home');
-  if (toMenu) await toMenu.click();
+  // 일시정지 → 다시 하기는 묻고, 아니오면 그대로. 로비로 나가면 이어하기가 남는다
+  await phone.click('#btn-pause'); await phone.waitForTimeout(250);
+  await phone.click('#btn-restart'); await phone.waitForTimeout(250);
+  const askRestart = await phone.isVisible('#confirm');
+  await phone.click('#confirm-cancel'); await phone.waitForTimeout(150);
+  check('휴대폰: 다시 하기는 확인 창으로 묻는다', askRestart && (await phone.isVisible('#pause-pop')));
+  await phone.click('#btn-menu'); await phone.waitForTimeout(500);
+  check('휴대폰: 일시정지 → 로비로 나가면 이어하기 버튼', (await phone.isVisible('#screen-menu')) && (await phone.isVisible('#btn-continue')));
   await phone.close();
 
   const desk = await flow(b, '컴퓨터', { width: 1280, height: 720 }, 'ko-KR');

@@ -17,6 +17,7 @@ import { setRich, iconize } from './icons.js';
 import { ACHIEVEMENTS, progressOf } from '../core/achievements.js';
 import { playTarget } from './menuPlay.js';
 import { createMenuHero } from './menuHero.js';
+import { waveButton } from './battleHud.js';
 
 const stars = (n) => '⭐'.repeat(n) + '☆'.repeat(3 - n);
 
@@ -28,7 +29,8 @@ export function createHud(root, handlers) {
     lives: $('stat-lives'), gold: $('stat-gold'), wave: $('stat-wave'),
     btnContinue: $('btn-continue'), btnPlay: $('btn-play'), btnSound: $('btn-sound'), btnMusic: $('btn-music'),
     btnWave: $('btn-wave'), btnSpeed: $('btn-speed'), btnPause: $('btn-pause'), btnMenu: $('btn-menu'),
-    pauseLabel: $('pause-label'), bossBanner: $('boss-banner'), panel: $('panel'),
+    pausePop: $('pause-pop'), btnResume: $('btn-resume'), btnClosePause: $('btn-close-pause'), btnRestart: $('btn-restart'),
+    bossBanner: $('boss-banner'), panel: $('panel'),
     cardPick: $('card-pick'), cardList: $('card-list'), mission: $('mission'),
     mythicPick: $('mythic-pick'), mythicList: $('mythic-list'), btnCloseMythic: $('btn-close-mythic'),
     bossSub: root.querySelector('.boss-sub'), bossSkill: root.querySelector('.boss-skill'),
@@ -54,8 +56,6 @@ export function createHud(root, handlers) {
   // 글자 바꾸기: 이모지는 도트 아이콘으로 바꿔 넣는다(ui/icons.js)
   const setText = setRich;
   // 처음부터 있는 이모지 버튼들도 도트 아이콘으로
-  setText(el.btnMusic, '🎵');
-  setText(el.btnMenu, '☰');
 
   // 패널: 소환 버튼과, 무엇이 나올 수 있는지 보여주는 동물 안내
   const summon = document.createElement('button');
@@ -72,9 +72,20 @@ export function createHud(root, handlers) {
   mythicBtn.className = 'mythic-btn';
   setText(mythicBtn, t('hud.mythic'));
   mythicBtn.addEventListener('click', () => handlers.onOpenMythic());
+  // 다음 웨이브: 둥근 버튼, 남은 시간만큼 금빛 고리가 줄어든다(§71). 기다리는 동안 누르면 바로 시작하고 남은 초만큼 골드
+  const waveBtn = document.createElement('button');
+  waveBtn.type = 'button';
+  waveBtn.id = 'btn-wave';
+  waveBtn.className = 'wave-btn';
+  waveBtn.innerHTML = '<span class="wave-in"><span class="wave-ico"></span><span class="wave-left"></span><span class="wave-bonus"></span></span>';
+  const waveIco = waveBtn.querySelector('.wave-ico');
+  const waveLeft = waveBtn.querySelector('.wave-left');
+  const waveBonus = waveBtn.querySelector('.wave-bonus');
+  el.btnWave = waveBtn;
+  // 아래 받침의 행동 줄: 신화(둥근) · 소환(큰) · 다음 웨이브(둥근)
   const leftCol = document.createElement('div');
-  leftCol.className = 'panel-left';
-  leftCol.append(summon, mythicBtn);
+  leftCol.className = 'panel-left dock-actions';
+  leftCol.append(mythicBtn, summon, waveBtn);
   const mythicIcons = bakeMythics();
   // 동물별 강화 버튼: 누르면 그 동물 전체가 강해진다
   const upgrades = document.createElement('div');
@@ -99,8 +110,9 @@ export function createHud(root, handlers) {
   }
   const hint = document.createElement('p');
   hint.className = 'hint';
-  const HINT = t('hud.hint');
-  setText(hint, HINT);
+  // 늘 떠 있던 안내 문구는 뺐다(튜토리얼이 알려 준다). 고른 카드가 있을 때만 이 자리에 보인다
+  const HINT = '';
+  hint.hidden = true;
   el.panel.append(leftCol, upgrades, hint);
   let shownChoices = '';
   let shownTaken = '';
@@ -132,6 +144,7 @@ export function createHud(root, handlers) {
     if (text === shownTaken) return;
     shownTaken = text;
     setText(hint, text ? t('hud.cardsTaken', { list: text }) : HINT);
+    hint.hidden = !text;
     hint.title = Object.keys(counts).map(cardName).join(', ');
   }
 
@@ -196,6 +209,10 @@ export function createHud(root, handlers) {
   el.btnSpeed.addEventListener('click', () => handlers.onSpeed());
   el.btnPause.addEventListener('click', () => handlers.onPause());
   el.btnMenu.addEventListener('click', () => handlers.onMenu());
+  el.btnResume.addEventListener('click', () => handlers.onPause());
+  el.btnClosePause.addEventListener('click', () => handlers.onPause());
+  el.btnRestart.addEventListener('click', () => handlers.onRestart());
+  el.pausePop.addEventListener('click', (e) => { if (e.target === el.pausePop) handlers.onPause(); });
   el.btnSell.addEventListener('click', () => handlers.onSell());
   el.btnCloseInfo.addEventListener('click', () => handlers.onCloseInfo());
   el.btnRetry.addEventListener('click', () => handlers.onRetry());
@@ -495,25 +512,24 @@ export function createHud(root, handlers) {
       // 좁은 휴대폰에서도 잘리지 않게 글자 대신 깃발 아이콘으로 줄인다 (읽는 사람에게는 aria-label로 '웨이브'를 알린다)
       setText(el.wave, game.endless ? `♾️ ${game.waveNumber}` : `🚩 ${game.waveNumber}/${WAVE_COUNT}`);
       const running = game.status === 'running';
-      if (game.countdown !== null && running && !game.cardChoices) {
-        const left = Math.ceil(game.countdown);
-        setText(el.btnWave, t('hud.skip', { left }));
-        el.btnWave.disabled = false;
-      } else {
-        const label = game.cardChoices ? t('hud.pickCard')
+      const wb = waveButton(game);
+      el.btnWave.disabled = !wb.enabled;
+      el.btnWave.style.setProperty('--frac', wb.frac);
+      const waveLabel = wb.enabled ? t('hud.skip', { left: wb.left })
+        : game.cardChoices ? t('hud.pickCard')
           : game.waveNumber >= game.waves.length ? t('hud.lastWave') : t('hud.waveRunning', { wave: game.waveNumber });
-        setText(el.btnWave, label);
-        el.btnWave.disabled = true;
-      }
+      el.btnWave.setAttribute('aria-label', waveLabel.replace(/[^\p{L}\p{N}\s+]/gu, '').trim());
+      setText(waveIco, wb.enabled ? '⏭' : '⚔️');
+      setText(waveLeft, wb.enabled ? t('hud.waveLeft', { left: wb.left }) : '');
+      setText(waveBonus, wb.enabled ? `+${wb.left}🪙` : '');
       setText(el.btnSpeed, `${ui.speed}x`);
-      // 꺼진 소리 버튼은 흐려지고 빨간 사선이 그어진다
-      setText(el.btnSound, ui.sfx ? '🔊' : '🔇');
-      el.btnSound.classList.toggle('off', !ui.sfx);
-      el.btnSound.title = t(ui.sfx ? 'hud.sfxOff' : 'hud.sfxOn');
-      el.btnMusic.classList.toggle('off', !ui.music);
-      el.btnMusic.title = t(ui.music ? 'hud.musicOff' : 'hud.musicOn');
-      setText(el.btnPause, ui.paused ? '▶' : '⏸');
-      el.pauseLabel.hidden = !ui.paused || !!game.cardChoices;
+      // 소리 스위치(일시정지 창): 켜짐·꺼짐
+      for (const [btn, on] of [[el.btnSound, ui.sfx], [el.btnMusic, ui.music]]) {
+        btn.classList.toggle('off', !on);
+        btn.setAttribute('aria-pressed', String(on));
+      }
+      setText(el.btnPause, '⏸');
+      el.pausePop.hidden = !ui.paused || !!game.cardChoices || !running;
       renderCards(game);
       renderMission(game);
       renderMythics(game, mythicOpen && !game.cardChoices);
