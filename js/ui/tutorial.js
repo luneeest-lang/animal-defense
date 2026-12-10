@@ -1,10 +1,10 @@
 // 첫 판 튜토리얼의 단계 진행 (그리기는 ui/tutorialView.js, 연결은 main.js)
-// summon(두 번 소환) → merge(끌어서 합성) → wave(웨이브 시작) → upgrade(강화 소개) → mythic(신화 소개) → done
+// summon(두 번 소환) → merge(끌어서 합성) → wave(웨이브 시작) → upgrade(강화 소개) → trait(특성 소개) → mythic(신화 소개) → done
 // summon·merge 동안은 게임 시간을 멈춰(카운트다운 포함) 서두르지 않게 한다.
 export const TUTORIAL_KEY = 'td-tutorial';
-const STEPS = ['summon', 'merge', 'wave', 'upgrade', 'mythic', 'done'];
+const STEPS = ['summon', 'merge', 'wave', 'upgrade', 'trait', 'mythic', 'done'];
 // 누르면 넘어가는 소개 단계
-const INFO = new Set(['upgrade', 'mythic']);
+const INFO = new Set(['upgrade', 'trait', 'mythic']);
 
 export const createTutorial = () => ({ step: 'summon', firstType: null });
 

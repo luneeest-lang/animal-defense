@@ -117,7 +117,7 @@ let tutorialHoldUntil = 0;
 function drawTutorial() {
   if (!tutorial || !game || performance.now() < tutorialHoldUntil) { tutorialView.show(null); return; }
   const rect = (sel) => document.querySelector(sel)?.getBoundingClientRect() ?? null;
-  const target = { summon: '#btn-summon', wave: '#btn-wave', upgrade: '.upgrades', mythic: '#btn-mythic' }[tutorial.step];
+  const target = { summon: '#btn-summon', wave: '#btn-wave', upgrade: '.upgrades', trait: '.upgrades', mythic: '#btn-mythic' }[tutorial.step];
   let drag = null;
   if (tutorial.step === 'merge') {
     const [a, b] = game.towers.filter((t) => game.towers.some((u) => u !== t && u.type === t.type && u.level === t.level));

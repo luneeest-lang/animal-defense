@@ -25,6 +25,8 @@ test('소환 두 번 → 합성 → 웨이브 시작 → 강화 소개 → 신�
   assert.equal(tut.step, 'upgrade');
   assert.equal(blocking(tut, g), false, '웨이브가 시작되면 게임은 흐른다');
   next(tut);
+  assert.equal(tut.step, 'trait', '강화 다음에 특성 소개');
+  next(tut);
   assert.equal(tut.step, 'mythic');
   next(tut);
   assert.equal(tut.step, 'done');

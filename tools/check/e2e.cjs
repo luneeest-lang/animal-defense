@@ -91,6 +91,10 @@ async function flow(b, label, viewport, locale, url) {
   check(`${label}: 합성 뒤 튜토리얼이 웨이브 단계로`, /웨이브|wave/i.test(tut), tut.slice(0, 20));
   await p.click('#btn-wave'); await p.waitForTimeout(1500);
   check(`${label}: 웨이브 1 시작`, (await num(p, '#stat-wave')) >= 1);
+  // 강화 소개 다음은 특성 소개(§77)
+  if (await p.isVisible('#btn-tut-next')) { await p.click('#btn-tut-next'); await p.waitForTimeout(200); }
+  const tutTrait = (await p.textContent('.tut-text').catch(() => '')) || '';
+  check(`${label}: 튜토리얼이 특성(각성 때 고르기)을 알려 준다`, /특성|trait/i.test(tutTrait), tutTrait.slice(0, 24));
   // 일시정지하면 일시정지 창이 뜨고(글자 읽힘), 계속하기를 누르면 닫힌다(§71)
   await p.click('#btn-pause'); await p.waitForTimeout(300);
   const pausedOpen = await p.isVisible('#pause-pop');
@@ -289,6 +293,14 @@ async function flow(b, label, viewport, locale, url) {
     const badge = await tp.isVisible('.upgrade-btn[data-type="squirrel"] .up-trait');
     check(`특성 ${label}: 고르면 창이 닫히고 강화 칸에 딱지`, !(await tp.isVisible('#trait-pick')) && badge && terr.length === 0, terr.slice(0, 2).join(' / '));
     await tp.close();
+  }
+  // 휴대폰을 가로로 돌리면 세로로 돌려 달라는 안내가 화면을 덮는다(§77). 세로에서는 보이지 않는다
+  for (const [vp, want, name] of [[{ width: 844, height: 390 }, true, '가로'], [{ width: 390, height: 844 }, false, '세로']]) {
+    const rp = await b.newPage({ viewport: vp, hasTouch: true, isMobile: true, locale: 'ko-KR' });
+    await rp.goto(BASE); await rp.waitForTimeout(500);
+    const shown = await rp.isVisible('#rotate');
+    check(`휴대폰 ${name}: 돌려 달라는 안내 ${want ? '보임' : '안 보임'}`, shown === want);
+    await rp.close();
   }
   await pm.close();
 
