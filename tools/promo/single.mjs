@@ -24,6 +24,8 @@ const swap = (from, to) => {
 // CrazyGames에 올리는 파일이라 어느 주소에서 열려도 CrazyGames SDK를 쓴다 (js/platform.js)
 swap('<html lang="ko">', '<html lang="ko" data-platform="crazygames">');
 swap('  <link rel="preload" href="css/fonts/nanum-brush-subset.woff2" as="font" type="font/woff2" crossorigin>\n', '');
+// 파일 하나로 올리는 곳에는 앱 설정·아이콘 파일이 없으므로 링크를 뺀다
+html = html.replace(/  <link rel="(manifest|icon|apple-touch-icon)" href="[^"]+">\n/g, '');
 swap('<link rel="stylesheet" href="css/style.css">', `<style>\n${css}\n</style>`);
 swap('<script type="module" src="js/main.js"></script>', `<script type="module">\n${js.replace(/<\/script/gi, '<\\/script')}</script>`);
 mkdirSync(dirname(out), { recursive: true });

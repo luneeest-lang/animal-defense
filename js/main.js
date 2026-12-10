@@ -22,6 +22,7 @@ import { createTutorialView } from './ui/tutorialView.js';
 import { mapToScreen } from './ui/input.js';
 import { newEnemies, loadSeen, saveSeen } from './ui/enemyIntro.js';
 import { initPlatform, sdkStore, createPlayTracker, watchMute } from './platform.js';
+import { createConfirm } from './ui/confirm.js';
 
 const MAX_FRAME_DT = 0.25;
 const SPEEDS = [1, 2];
@@ -79,7 +80,14 @@ let selectedTower = null;
 let drag = null;
 // mythicOpen: 신화 조합표가 열려 있는지 (열려 있는 동안 게임이 멈춘다)
 // music, sfx: 배경음·효과음을 켰는지 (따로 켜고 끈다)
+const $ = (id) => document.getElementById(id);
+const askConfirm = createConfirm({ root: $('confirm'), text: $('confirm-text'), ok: $('confirm-ok'), cancel: $('confirm-cancel') });
+
 const ui = { paused: false, speed: 1, mythicOpen: false, ...loadSoundSettings(store) };
+// 버튼을 누르면 짧게 떨린다(지원하는 휴대폰만, 효과음을 끄면 함께 꺼진다, §71)
+document.addEventListener('pointerdown', (e) => {
+  if (ui.sfx && e.target.closest?.('button:not(:disabled)')) navigator.vibrate?.(8);
+}, { passive: true });
 const sound = createSound();
 function applySound() {
   sound.setSettings({ ...ui, music: ui.music && !platformMuted, sfx: ui.sfx && !platformMuted });
@@ -169,12 +177,12 @@ const hud = createHud(document.getElementById('app'), {
   onRetry: () => startMap(mapId, !!game?.endless),
   onStartMap: (id) => {
     // 이어할 게임이 있으면 지워도 되는지 한 번 묻는다
-    if (run && !window.confirm(t('menu.confirmNew'))) return;
-    startMap(id);
+    if (run) askConfirm(t('menu.confirmNew')).then((yes) => { if (yes) startMap(id); });
+    else startMap(id);
   },
   onStartEndless: (id) => {
-    if (run && !window.confirm(t('menu.confirmNew'))) return;
-    startMap(id, true);
+    if (run) askConfirm(t('menu.confirmNew')).then((yes) => { if (yes) startMap(id, true); });
+    else startMap(id, true);
   },
   onContinue: continueRun,
   onSound: () => toggleSound('sfx'),

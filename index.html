@@ -2,10 +2,17 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>쪼꼬미 신수단 - 합쳐서 지키는 동물 디펜스</title>
   <meta name="description" content="쪼꼬미 신수단: 귀여운 아기 동물을 합쳐 해태·기린·구미호 같은 신수로 키워 블랙홀을 지키는 무료 브라우저 디펜스 게임">
   <!-- 붓글씨 글꼴을 미리 받아 둔다 (제목·첫 보스 경고 때 얇은 글꼴이 먼저 보이지 않게) -->
+  <meta name="theme-color" content="#efe3c8">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="preload" href="css/fonts/nanum-brush-subset.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -165,6 +172,16 @@
       </div>
       <nav id="panel" aria-label="동물 선택" data-i18n-label="hud.panel"></nav>
     </section>
+  </div>
+  <!-- 게임 안 확인 창(§71): 브라우저 확인창 대신 -->
+  <div id="confirm" class="pop-back" hidden role="dialog" aria-modal="true" aria-labelledby="confirm-text">
+    <div class="pop confirm-pop">
+      <p id="confirm-text"></p>
+      <div class="pop-buttons">
+        <button id="confirm-cancel" class="btn" type="button" data-i18n="common.no">아니오</button>
+        <button id="confirm-ok" class="btn primary" type="button" data-i18n="common.yes">네</button>
+      </div>
+    </div>
   </div>
   <script type="module" src="js/main.js"></script>
 </body>

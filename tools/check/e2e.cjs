@@ -158,19 +158,31 @@ async function flow(b, label, viewport, locale, url) {
 
   // 맵 3개(세로 민화 맵): 잠금을 풀어 두고 각각 시작·소환, 한지 테마가 켜진다
   const pm = await b.newPage({ viewport: { width: 390, height: 844 }, locale: 'ko-KR' });
-  // 앞 판이 이어하기로 남아 '새로 시작할까요?' 확인창이 뜨면 시작한다
-  pm.on('dialog', (d) => d.accept());
+  // 앞 판이 이어하기로 남으면 브라우저 확인창이 아니라 게임 안 확인 창이 뜬다(§71)
+  let nativeDialogs = 0;
+  pm.on('dialog', (d) => { nativeDialogs++; d.accept(); });
   await pm.addInitScript(() => {
     localStorage.setItem('td-tutorial', 'done');
     localStorage.setItem('td-save-v1', JSON.stringify({ version: 1, unlocked: 3, records: {}, collection: {}, achievements: {}, totals: { kills: 0, golden: 0, mythicsUsed: [] } }));
   });
   for (const id of ['meadow', 'forest', 'canyon']) {
     await pm.goto(BASE); await pm.waitForTimeout(700);
-    await pm.locator('.map-card').nth(['meadow', 'forest', 'canyon'].indexOf(id)).click(); await pm.waitForTimeout(400);
+    const card = pm.locator('.map-card').nth(['meadow', 'forest', 'canyon'].indexOf(id));
+    await card.click(); await pm.waitForTimeout(400);
+    if (id === 'forest') {
+      const asked = await pm.isVisible('#confirm');
+      const lowC = await lowContrast(pm, '#confirm');
+      await pm.click('#confirm-cancel'); await pm.waitForTimeout(200);
+      check('이어할 판이 있으면 게임 안 확인 창이 뜨고 글자가 읽힌다', asked && lowC.length === 0, lowC.slice(0, 3).join(', '));
+      check('확인 창에서 아니오 → 메뉴에 그대로', !(await pm.isVisible('#confirm')) && (await pm.isVisible('#screen-menu')) && !(await pm.isVisible('#screen-game')));
+      await card.click(); await pm.waitForTimeout(300);
+    }
+    if (await pm.isVisible('#confirm')) { await pm.click('#confirm-ok'); await pm.waitForTimeout(400); }
     await pm.click('#btn-summon'); await pm.waitForTimeout(200);
     const themed = await pm.evaluate(() => document.body.classList.contains('theme-minhwa'));
     check(`맵 ${id}: 시작·소환·한지 테마`, (await pm.isVisible('#screen-game')) && (await num(pm, '#stat-gold')) === 200 && themed);
   }
+  check('브라우저 확인창(confirm)이 한 번도 뜨지 않는다', nativeDialogs === 0, String(nativeDialogs));
   // 신화를 만들 수 있을 때(ready) 신화 버튼이 눈에 띄게 달라져야 한다(한지 화풍 규칙이 덮어써 사라졌던 문제, §70)
   const readyLook = await pm.evaluate(() => {
     const b = document.getElementById('btn-mythic');
