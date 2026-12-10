@@ -6,6 +6,7 @@
 // 목표(docs/art-bible.md 6절): 초급 약 100%, 중급 약 85%, 고급 약 50%. 봇이 바뀌면 기준값을 다시 잰다.
 import { MAPS } from '../../js/data/maps.js';
 import { play } from './bot.mjs';
+import { withLayout } from '../../js/core/layouts.js';
 
 const N = Number(process.argv[2] || 40);
 const ids = process.argv.slice(3);
@@ -13,9 +14,15 @@ const maps = ids.length ? MAPS.filter((m) => ids.includes(m.id)) : MAPS;
 // 실험용: HPM=2.0 이면 고른 맵의 몬스터 체력 배율을 바꿔 잰다(데이터 파일은 그대로)
 if (process.env.HPM) for (const m of maps) m.hpMult = Number(process.env.HPM);
 
-for (const map of maps) {
+// 길 모양마다 N/8판씩 (맵 전체 승률은 모든 길 모양을 고르게 섞은 값)
+for (const base of maps) {
+  const map = base;
   const res = [];
-  for (let i = 0; i < N; i++) res.push(play(map, 1000 + i * 31));
+  for (let i = 0; i < N; i++) {
+    const m = withLayout(base, i % base.layouts.length);
+    if (process.env.HPM) m.hpMult = Number(process.env.HPM);
+    res.push(play(m, 1000 + i * 31));
+  }
   const wins = res.filter((r) => r.won);
   const lost = res.filter((r) => !r.won).map((r) => r.wave);
   const avg = (a) => (a.length ? (a.reduce((s, x) => s + x, 0) / a.length).toFixed(1) : '-');
