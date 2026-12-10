@@ -1,0 +1,43 @@
+<!doctype html><meta charset="utf-8"><title>맵 시안</title>
+<style>body{margin:0;background:#1c1714;color:#efe3c8;font:700 15px system-ui;padding:16px}.row{display:flex;gap:18px}.col{display:flex;flex-direction:column;align-items:center;gap:6px}canvas{border-radius:14px;box-shadow:0 0 0 3px #000}</style>
+<div class="row" id="row"></div>
+<script type="module">
+import { MAPS } from '../../js/data/maps.js';
+import { MAPS2 } from './maps2.js';
+import { drawMinhwaBoard, drawYokaiGate, drawInkHole } from '../../js/ui/minhwaBoard.js';
+import { drawBoard2, unitBase } from './board2.js';
+import { bakeAnimals, bakeMythics } from '../../js/ui/pixel.js';
+const animals = bakeAnimals(), mythics = bakeMythics();
+const cell = 46;
+const PLACE0 = { meadow: [[1,0,'squirrel',1],[3,1,'eagle',2],[4,3,'haetae','m'],[2,4,'penguin',0],[5,6,'snake',3],[1,7,'elephant',1]],
+  forest: [[2,0,'eagle',1],[4,1,'gumiho','m'],[1,4,'snake',2],[3,5,'squirrel',3],[2,8,'penguin',0],[5,9,'elephant',1]],
+  canyon: [[0,1,'squirrel',1],[2,3,'phoenix','m'],[4,4,'eagle',2],[6,6,'penguin',3],[0,8,'snake',0],[6,2,'elephant',1]] };
+const GRADE = ['#efe3c8', '#7fb0c8', '#b39ad6', '#e0b24a'];
+for (const map of MAPS2) {
+  const old = MAPS.find((m) => m.id === map.id);
+  const cellsB = []; for (const b of map.blocks) for (let r = b.r0; r <= b.r1; r++) for (let c = b.c0; c <= b.c1; c++) cellsB.push([c, r]);
+  const PLACE = { [map.id]: PLACE0[map.id].map((p, i) => [...cellsB[Math.floor((i * 7 + 3) * cellsB.length / 43) % cellsB.length], p[2], p[3]]) };
+  const col = document.createElement('div'); col.className = 'col';
+  for (const kind of ['now', 'new']) {
+    const c = document.createElement('canvas'); c.width = map.cols * cell; c.height = map.rows * cell;
+    const mm = kind === 'now' ? old : map; const PL = kind === 'now' ? PLACE0 : PLACE;
+    const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+    if (kind === 'now') drawBoard2(x, old, cell); else drawBoard2(x, map, cell);
+    const [sc, sr] = mm.waypoints[0], [ec, er] = mm.waypoints.at(-1);
+    drawYokaiGate(x, { x: sc + 0.5, y: sr + 0.5 }, cell, 0, true);
+    drawInkHole(x, { x: ec + 0.5, y: er + 0.5 }, cell, 0, 0, true);
+    for (const [cc, rr, id, lv] of PL[map.id]) {
+      const cx = (cc + 0.5) * cell, cy = (rr + 0.5) * cell;
+      const myth = lv === 'm';
+      if (kind === 'new') unitBase(x, cx, cy + cell * 0.3, cell, myth ? '#e8546a' : GRADE[lv]);
+      const img = myth ? mythics[id] : animals[id][lv];
+      const s = cell * (myth ? 1.15 : 0.9);
+      x.drawImage(img, cx - s / 2, cy + cell * 0.32 - s, s, s);
+    }
+    const cap = document.createElement('div'); cap.textContent = `${map.place} · ${kind === 'now' ? '지금 길' : '새 길'}`;
+    col.append(cap, c);
+  }
+  document.getElementById('row').append(col);
+}
+document.body.dataset.ready = '1';
+</script>
