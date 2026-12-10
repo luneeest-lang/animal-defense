@@ -210,11 +210,77 @@ function drawPlatforms(x, map, cell, look) {
   }
 }
 
+// 맨 아랫줄의 길 아닌 빈 땅: 소환할 수 없는 가장자리라 장식(돌산 바위, 숲 소나무, 바다 갈대)을 둔다
+function drawEdgeProps(x, map, cell, look) {
+  const path = new Set();
+  map.waypoints.forEach(([c, r], i) => {
+    if (!i) return;
+    const [c0, r0] = map.waypoints[i - 1];
+    for (let a = Math.min(c0, c); a <= Math.max(c0, c); a++) for (let b = Math.min(r0, r); b <= Math.max(r0, r); b++) path.add(`${a},${b}`);
+  });
+  const r = map.rows - 1;
+  const rg = seeded(17 + map.cols * 3 + (map.layout ?? 0));
+  for (let c = 0; c < map.cols; c++) {
+    if (path.has(`${c},${r}`)) continue;
+    // 길 옆 칸은 길 쪽을 비워 몬스터를 가리지 않는다
+    const left = path.has(`${c - 1},${r}`);
+    const right = path.has(`${c + 1},${r}`);
+    const lo = left ? 0.45 : 0.15;
+    const hi = right ? 0.55 : 0.85;
+    const n = 1 + Math.floor(rg() * 2);
+    for (let k = 0; k < n; k++) {
+      const px = (c + lo + (hi - lo) * ((k + 0.3 + rg() * 0.4) / n)) * cell;
+      const py = (r + 0.45 + rg() * 0.3) * cell;
+      if (look.props === 'pine') pine(x, px, py, cell * (0.42 + rg() * 0.12));
+      else if (look.props === 'reed') reed(x, px, py, cell * (0.34 + rg() * 0.1));
+      else rock(x, px, py, cell * (0.13 + rg() * 0.06), rg);
+    }
+  }
+}
+
+function pine(x, px, py, s) {
+  x.fillStyle = 'rgba(42,36,32,0.25)';
+  x.beginPath(); x.ellipse(px, py + s * 0.45, s * 0.45, s * 0.14, 0, 0, Math.PI * 2); x.fill();
+  x.fillStyle = '#5a3a22';
+  x.fillRect(px - s * 0.06, py, s * 0.12, s * 0.45);
+  x.strokeStyle = INK;
+  x.lineWidth = Math.max(1, s * 0.05);
+  for (const [dy, ww, col] of [[0.05, 0.5, '#2f5a28'], [-0.25, 0.4, '#3f7a34'], [-0.5, 0.28, '#4f8a3e']]) {
+    x.fillStyle = col;
+    x.beginPath(); x.moveTo(px - s * ww, py + s * dy); x.lineTo(px + s * ww, py + s * dy); x.lineTo(px, py + s * (dy - 0.45)); x.closePath();
+    x.fill(); x.stroke();
+  }
+}
+
+function rock(x, px, py, s, rg) {
+  x.fillStyle = 'rgba(42,36,32,0.25)';
+  x.beginPath(); x.ellipse(px, py + s * 0.5, s, s * 0.3, 0, 0, Math.PI * 2); x.fill();
+  x.fillStyle = rg() < 0.5 ? '#9d968a' : '#b3ab9d';
+  x.beginPath(); x.ellipse(px, py, s, s * 0.7, 0, 0, Math.PI * 2); x.fill();
+  x.strokeStyle = INK;
+  x.lineWidth = Math.max(1, s * 0.12);
+  x.stroke();
+  x.fillStyle = 'rgba(255,255,255,0.35)';
+  x.beginPath(); x.ellipse(px - s * 0.3, py - s * 0.25, s * 0.35, s * 0.18, -0.4, 0, Math.PI * 2); x.fill();
+}
+
+function reed(x, px, py, s) {
+  x.strokeStyle = '#4f7a3e';
+  x.lineWidth = Math.max(1.5, s * 0.08);
+  x.lineCap = 'round';
+  for (const l of [-0.3, 0, 0.3]) {
+    x.beginPath(); x.moveTo(px, py + s * 0.4); x.quadraticCurveTo(px + l * s * 0.3, py, px + l * s, py - s * 0.6); x.stroke();
+  }
+  x.fillStyle = '#7a5530';
+  x.beginPath(); x.ellipse(px, py - s * 0.62, s * 0.06, s * 0.16, 0, 0, Math.PI * 2); x.fill();
+}
+
 function drawStatic(x, map, cell) {
   const look = { ...LOOK, ...map.look };
   drawGround(x, map, cell, look);
   drawLane(x, map, cell, look);
   drawPlatforms(x, map, cell, look);
+  drawEdgeProps(x, map, cell, look);
 }
 
 const cache = { key: '', canvas: null };

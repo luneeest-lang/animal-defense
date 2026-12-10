@@ -58,7 +58,7 @@ test('맵 3개(초급 돌산·중급 숲·고급 바다): 단은 길과 겹치�
     for (const k of slots) assert.ok(!path.has(k), `${m.id} 단 칸 ${k}가 길 위`);
     const g = createGame(m);
     assert.equal(emptyCells(g).length, slots.size, m.id);
-    assert.ok(slots.size >= 30, `${m.id} 자리 ${slots.size}`);
+    assert.ok(slots.size >= 25, `${m.id} 자리 ${slots.size}`);
     assert.ok(m.look && m.look.seam, `${m.id} 모양`);
   }
 });

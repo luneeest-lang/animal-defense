@@ -42,11 +42,12 @@ for (const m of MAPS) {
         }
       }
     });
-    test(`${name}: 길이 아닌 칸은 모두 발판이고 발판은 길과 겹치지 않는다`, () => {
+    test(`${name}: 맨 아랫줄을 뺀 길 아닌 칸은 모두 발판이고, 맨 아랫줄에는 소환할 수 없다(판 끝에 걸려 잘려 보임)`, () => {
       const path = pathCells(L);
       for (let c = 0; c < 7; c++) for (let r = 0; r < 10; r++) {
-        assert.equal(inBlock(L, c, r), !path.has(key(c, r)), `${c},${r}`);
-        assert.equal(canBuild(L, c, r, new Set()), !path.has(key(c, r)));
+        const slot = r < 9 && !path.has(key(c, r));
+        assert.equal(inBlock(L, c, r), slot, `${c},${r}`);
+        assert.equal(canBuild(L, c, r, new Set()), slot, `${c},${r}`);
       }
     });
     test(`${name}: 몬스터 체력 배율이 있다`, () => {

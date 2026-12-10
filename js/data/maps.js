@@ -4,7 +4,7 @@
 // bossAbilities: 보스 고유 능력을 쓰는지
 // layouts: 길 모양들 {waypoints, hpMult}. 맨 위 waypoints·blocks·hpMult는 0번 모양(메뉴 그림, 기본값)
 // blocks: 높은 단 {c0~c1 칸, r0~r1 줄}. 단 위 칸에만 동물을 놓는다(core/path.js canBuild)
-// look: 맵 그림(ui/minhwaBoard.js). ground 땅(물) 두 색, lane 길 자국, water 물길인지, top 발판 체크 두 색, side 발판 옆면, seam 재질 결(stone·earth·plank)
+// look: 맵 그림(ui/minhwaBoard.js). ground 땅(물) 두 색, lane 길 자국, water 물길인지, top 발판 체크 두 색, side 발판 옆면, seam 재질 결(stone·earth·plank), props 맨 아랫줄 빈 땅 장식(rock·pine·reed)
 import { fillBlocks } from '../core/path.js';
 
 export const MAPS = [
@@ -29,7 +29,7 @@ export const MAPS = [
       { waypoints: [[4, 0], [1, 0], [1, 2], [5, 2], [5, 4], [0, 4], [0, 6], [5, 6], [5, 9], [1, 9]], hpMult: 1 },
       { waypoints: [[3, 0], [5, 0], [5, 3], [1, 3], [1, 5], [6, 5], [6, 9], [3, 9], [3, 7], [0, 7], [0, 9]], hpMult: 1 },
     ],
-    look: { ground: ['#d8bf92', '#cdb284'], lane: 'rgba(150,110,60,0.24)', top: ['#ece4d2', '#ddd3bd'], side: '#8a8276', seam: 'stone' },
+    look: { ground: ['#d8bf92', '#cdb284'], lane: 'rgba(150,110,60,0.24)', top: ['#ece4d2', '#ddd3bd'], side: '#8a8276', seam: 'stone', props: 'rock' },
   },
   {
     id: 'forest',
@@ -51,7 +51,7 @@ export const MAPS = [
       { waypoints: [[1, 0], [5, 0], [5, 3], [2, 3], [2, 7], [4, 7], [4, 5], [6, 5], [6, 8]], hpMult: 1.35 },
       { waypoints: [[1, 0], [4, 0], [4, 4], [1, 4], [1, 9], [3, 9], [3, 6], [6, 6], [6, 9]], hpMult: 1.6 },
     ],
-    look: { ground: ['#c9b07c', '#bda36f'], lane: 'rgba(110,80,40,0.26)', top: ['#a9c977', '#98ba66'], side: '#6b4a2e', seam: 'earth' },
+    look: { ground: ['#c9b07c', '#bda36f'], lane: 'rgba(110,80,40,0.26)', top: ['#a9c977', '#98ba66'], side: '#6b4a2e', seam: 'earth', props: 'pine' },
   },
   // 고급 바다: 물길. 먹구멍(소용돌이)이 판 안쪽에 있기도 하다
   {
@@ -74,7 +74,7 @@ export const MAPS = [
       { waypoints: [[5, 0], [1, 0], [1, 4], [4, 4], [4, 6], [2, 6], [2, 8], [6, 8], [6, 6]], hpMult: 2 },
       { waypoints: [[1, 0], [1, 2], [4, 2], [4, 7], [1, 7], [1, 9], [6, 9], [6, 6]], hpMult: 1.8 },
     ],
-    look: { ground: ['#86b6cf', '#79a9c3'], lane: 'rgba(255,255,255,0.2)', water: true, top: ['#deb27a', '#cf9f66'], side: '#7a5530', seam: 'plank' },
+    look: { ground: ['#86b6cf', '#79a9c3'], lane: 'rgba(255,255,255,0.2)', water: true, top: ['#deb27a', '#cf9f66'], side: '#7a5530', seam: 'plank', props: 'reed' },
   },
 ];
 

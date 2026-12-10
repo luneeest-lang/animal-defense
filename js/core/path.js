@@ -63,11 +63,12 @@ export function pointToCell(px, py, width, height, cols, rows) {
   return { col: Math.floor((px / width) * cols), row: Math.floor((py / height) * rows) };
 }
 
-// 길이 아닌 칸을 가로로 긴 직사각형 발판들로 나눈다
+// 길이 아닌 칸을 가로로 긴 직사각형 발판들로 나눈다. 맨 아랫줄은 빼고 빈 땅으로 둔다
+// (아랫줄에 선 동물은 발판 앞면·받침이 판 끝에 걸려 잘려 보였다, §75)
 export function fillBlocks(map) {
   const path = pathCells(map);
   const free = new Set();
-  for (let c = 0; c < map.cols; c++) for (let r = 0; r < map.rows; r++) if (!path.has(`${c},${r}`)) free.add(`${c},${r}`);
+  for (let c = 0; c < map.cols; c++) for (let r = 0; r < map.rows - 1; r++) if (!path.has(`${c},${r}`)) free.add(`${c},${r}`);
   const blocks = [];
   for (let r = 0; r < map.rows; r++) for (let c = 0; c < map.cols; c++) {
     if (!free.has(`${c},${r}`)) continue;
@@ -75,7 +76,7 @@ export function fillBlocks(map) {
     while (free.has(`${c1 + 1},${r}`)) c1++;
     const rowFree = (rr) => { for (let k = c; k <= c1; k++) if (!free.has(`${k},${rr}`)) return false; return true; };
     let r1 = r;
-    while (r1 + 1 < map.rows && rowFree(r1 + 1)) r1++;
+    while (r1 + 1 < map.rows - 1 && rowFree(r1 + 1)) r1++;
     for (let k = c; k <= c1; k++) for (let rr = r; rr <= r1; rr++) free.delete(`${k},${rr}`);
     blocks.push({ c0: c, c1, r0: r, r1 });
   }

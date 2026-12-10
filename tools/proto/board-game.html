@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><title>게임 맵 확인</title>
+<style>body{margin:0;background:#1c1714;padding:10px}.g{display:grid;grid-template-columns:repeat(8,auto);gap:8px}canvas{border-radius:8px}</style>
+<div class="g" id="g"></div>
+<script type="module">
+// 실제 게임 그리기(drawMinhwaBoard)로 모든 길 모양을 한 장에 그린다
+import { MAPS } from '../../js/data/maps.js';
+import { withLayout } from '../../js/core/layouts.js';
+import { drawMinhwaBoard, drawYokaiGate, drawInkHole } from '../../js/ui/minhwaBoard.js';
+const cell = 24;
+for (const m of MAPS) for (let i = 0; i < m.layouts.length; i++) {
+  const map = withLayout(m, i);
+  const c = document.createElement('canvas'); c.width = 7 * cell * 2; c.height = 10 * cell * 2; c.style.width = 7 * cell + 'px';
+  const x = c.getContext('2d'); x.scale(2, 2);
+  drawMinhwaBoard(x, map, cell, 2);
+  const [sc, sr] = map.waypoints[0], [ec, er] = map.waypoints.at(-1);
+  drawYokaiGate(x, { x: sc + 0.5, y: sr + 0.5 }, cell, 0, true);
+  drawInkHole(x, { x: ec + 0.5, y: er + 0.5 }, cell, 0, 0, true);
+  document.getElementById('g').append(c);
+}
+document.body.dataset.ready = '1';
+</script>
