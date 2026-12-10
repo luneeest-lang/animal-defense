@@ -844,4 +844,26 @@ export const ICONS = {
       '...........KK...',
     ],
   },
+  // 엽전 (상점 재화, data/shop.js)
+  yeopjeon: {
+    palette: { K: '#2a2420', Y: '#d9a627', L: '#f0cf6a', d: '#a8751a', h: '#efe3c8' },
+    rows: [
+      '.....KKKKKK.....',
+      '...KKYYYYYYKK...',
+      '..KYLLYYYYYYdK..',
+      '.KYLYYYYYYYYYdK.',
+      '.KLYYKKKKKKYYdK.',
+      'KYLYYKhhhhKYYYdK',
+      'KYYYYKhhhhKYYYdK',
+      'KYYYYKhhhhKYYYdK',
+      'KYYYYKhhhhKYYYdK',
+      'KYYYYKKKKKKYYYdK',
+      '.KYYYYYYYYYYYdK.',
+      '.KYYYYYYYYYYYdK.',
+      '..KdYYYYYYYYdK..',
+      '...KKddddddKK...',
+      '.....KKKKKK.....',
+      '................',
+    ],
+  },
 };

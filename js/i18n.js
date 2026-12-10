@@ -8,6 +8,7 @@ import { CARDS, CARD_POWER } from './data/cards.js';
 import { MAPS } from './data/maps.js';
 import { MISSIONS } from './core/missions.js';
 import { TRAITS } from './data/traits.js';
+import { SHOP } from './data/shop.js';
 
 export const LANG_KEY = 'td-lang';
 
@@ -74,6 +75,30 @@ export const KO = {
   'tut.wave': '준비 끝! 웨이브 버튼을 눌러 몬스터를 불러요. 빨리 시작하면 골드를 더 받아요.',
   'tut.upgrade': '골드로 동물 종류마다 강화할 수 있어요. 강화하면 그 동물이 모두 강해져요.',
   'rotate.text': '휴대폰을 세로로 돌려 주세요',
+  'tab.shop': '상점',
+  'lobby.coins': '엽전',
+  'shop.title': '🔘 상점',
+  'shop.tab.cards': '도감 카드',
+  'shop.tab.boosts': '판 도움',
+  'shop.tab.discs': '꾸미기',
+  'shop.help.cards': '원하는 동물·신화의 도감 카드를 한 장씩 사요. 도감 레벨이 오르면 그 동물이 영구히 강해져요.',
+  'shop.help.boosts': '다음 판을 시작할 때 한 번 쓰여요. 한 번에 하나만 사 둘 수 있어요.',
+  'shop.help.discs': '동물 발밑 받침 원판의 무늬를 바꿔요. 힘은 그대로예요.',
+  'shop.card': ({ name }) => `${name} 카드`,
+  'shop.cardDesc': '도감 +1장',
+  'shop.using': '쓰는 중',
+  'shop.use': '쓰기',
+  'shop.ready': '다음 판에 써요',
+  'shop.waiting': '사 둔 도움이 있어요',
+  'shop.bought': ({ name }) => `샀어요: ${name}`,
+  'shop.notEnough': '엽전이 모자라요',
+  'coins.title': '🔘 받은 엽전',
+  'coins.wave': ({ wave }) => `도달한 웨이브 ${wave}`,
+  'coins.win': '승리 보너스',
+  'coins.stars': ({ stars }) => `새로 얻은 별 ${stars}개`,
+  'coins.daily': '오늘 첫 승리 ×2',
+  'coins.ach': ({ count }) => `업적 ${count}개`,
+  'coins.total': '합계',
   'tut.trait': '⭐ 같은 종류 동물이 처음 각성(4단계)하면 특성 두 개 중 하나를 골라요. 고른 특성은 강화 칸에 딱지로 보여요.',
   'tut.mythic': '✨ 정해진 동물을 모으면 신화 동물을 만들 수 있어요. 신화 버튼에서 조합을 확인해 보세요. 행운을 빌어요!',
   'tut.skip': '건너뛰기',
@@ -265,6 +290,30 @@ export const EN = {
   'tut.wave': "All set! Tap the wave button to bring in the monsters. Starting early gives extra gold.",
   'tut.upgrade': 'Spend gold to upgrade each kind of animal. Upgrades make every animal of that kind stronger.',
   'rotate.text': 'Please turn your phone upright',
+  'tab.shop': 'Shop',
+  'lobby.coins': 'Coins',
+  'shop.title': '🔘 Shop',
+  'shop.tab.cards': 'Cards',
+  'shop.tab.boosts': 'Boosts',
+  'shop.tab.discs': 'Decor',
+  'shop.help.cards': 'Buy a collection card for any animal or mythic. Higher dex levels make that animal permanently stronger.',
+  'shop.help.boosts': 'Used once when your next run starts. You can hold one at a time.',
+  'shop.help.discs': 'Change the pattern on the base under your animals. Looks only.',
+  'shop.card': ({ name }) => `${name} Card`,
+  'shop.cardDesc': '+1 dex card',
+  'shop.using': 'In use',
+  'shop.use': 'Use',
+  'shop.ready': 'Ready for next run',
+  'shop.waiting': 'Boost already held',
+  'shop.bought': ({ name }) => `Bought: ${name}`,
+  'shop.notEnough': 'Not enough coins',
+  'coins.title': '🔘 Coins earned',
+  'coins.wave': ({ wave }) => `Reached wave ${wave}`,
+  'coins.win': 'Victory bonus',
+  'coins.stars': ({ stars }) => `New stars: ${stars}`,
+  'coins.daily': "Today's first win x2",
+  'coins.ach': ({ count }) => `Achievements: ${count}`,
+  'coins.total': 'Total',
   'tut.trait': '⭐ The first time an animal of a kind awakens (stage 4), pick one of two traits for that kind. Your pick shows as a badge on its upgrade card.',
   'tut.mythic': '✨ Gather the right animals to create a mythic beast. Check the recipes with the Mythic button. Good luck!',
   'tut.skip': 'Skip',
@@ -502,6 +551,11 @@ export function cardDesc(id) {
 // 동물 특성 이름과 설명 (type: 동물 id, key: 'a'·'b')
 export const traitName = (type, key) => (en() ? TRAITS[type][key].en[0] : TRAITS[type][key].name);
 export const traitDesc = (type, key) => (en() ? TRAITS[type][key].en[1] : TRAITS[type][key].desc);
+
+// 상점 판 도움·원판 무늬 이름 (data/shop.js)
+export const boostName = (id) => (en() ? SHOP.boosts[id].en[0] : SHOP.boosts[id].name);
+export const boostDesc = (id) => (en() ? SHOP.boosts[id].en[1] : SHOP.boosts[id].desc);
+export const discName = (id) => (en() ? SHOP.discs[id].en : SHOP.discs[id].name);
 
 // 미션 목표와 진행 (예: '몬스터 34마리 처치 (0/34)')
 export function missionLabel(m) {

@@ -20,6 +20,7 @@ import { towerMotion, walkMotion } from './motion.js';
 import { skyTint } from './atmosphere.js';
 import { fillRichText, iconCanvas } from './icons.js';
 import { drawMinhwaBoard, drawYokaiGate, drawInkHole, fillPaper } from './minhwaBoard.js';
+import { drawDiscPattern, DISC_TINT } from './discs.js';
 
 const HIT_FLASH_MS = 90;
 const WATER_FRAME_MS = 700;
@@ -56,6 +57,7 @@ export function createRenderer(canvas) {
   let width = 0;
   let height = 0;
   let lastEvents = null;
+  let discStyle = 'hanji'; // 받침 원판 무늬 (상점 꾸미기)
   const effects = createEffects();
   const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   let shakeX = 0;
@@ -826,11 +828,15 @@ export function createRenderer(canvas) {
     ctx.beginPath();
     ctx.ellipse(cx, feetY + s * 0.03, s * 0.4, s * 0.15, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = grade < 1 ? '#f3ead6' : GRADE_COLORS[grade];
+    ctx.fillStyle = grade < 1 ? DISC_TINT[discStyle] ?? DISC_TINT.hanji : GRADE_COLORS[grade];
     ctx.beginPath();
     ctx.ellipse(cx, feetY, s * 0.38, s * 0.13, 0, 0, Math.PI * 2);
     ctx.fill();
+    // 상점에서 고른 무늬 (일반 동물·신화 모두)
+    drawDiscPattern(ctx, discStyle, cx, feetY, s * 0.38, s * 0.13);
     ctx.strokeStyle = '#2a2420';
+    ctx.beginPath();
+    ctx.ellipse(cx, feetY, s * 0.38, s * 0.13, 0, 0, Math.PI * 2);
     ctx.lineWidth = Math.max(1.5, s * 0.035);
     ctx.stroke();
     ctx.fillStyle = 'rgba(255,255,255,0.35)';
@@ -1471,5 +1477,6 @@ export function createRenderer(canvas) {
   resize();
   // 캔버스 안에서 실제 맵이 차지하는 자리(CSS 픽셀). 터치 좌표를 맵 칸으로 바꿀 때 쓴다
   const boardRect = () => ({ ...board });
-  return { draw, resize, celebrate, boardRect };
+  const setDisc = (id) => { discStyle = id; };
+  return { draw, resize, celebrate, boardRect, setDisc };
 }

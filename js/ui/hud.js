@@ -4,6 +4,8 @@ import { WAVE_COUNT } from '../core/waves.js';
 import { CONFIG, summonCost, emptyCells, upgradeCost, effectiveStats } from '../core/game.js';
 import { CARDS } from '../data/cards.js';
 import { TRAITS } from '../data/traits.js';
+import { SHOP } from '../data/shop.js';
+import { drawDiscPattern, DISC_TINT } from './discs.js';
 import { ENEMIES } from '../data/enemies.js';
 import { bakeAnimals, bakeMythics, bakeSprites } from './pixel.js';
 import { ENEMY_LOOK } from '../data/sprites.js';
@@ -11,7 +13,7 @@ import { MYTHICS, gradeOf } from '../data/mythics.js';
 import { findMaterials, canCraft, RECIPE_LEVELS } from '../core/mythics.js';
 import {
   t, lang, towerName, enemyTip, mythicName, mythicDesc, unitName, enemyName, bossSkill, mapName, mapPlace, cardName, cardDesc,
-  stageName, gradeName, missionLabel, traitName, traitDesc,
+  stageName, gradeName, missionLabel, traitName, traitDesc, boostName, boostDesc, discName,
 } from '../i18n.js';
 import { DEX_IDS, DEX_MAX, DEX_BONUS, dexProgress } from '../core/dex.js';
 import { setRich, iconize } from './icons.js';
@@ -42,7 +44,9 @@ export function createHud(root, handlers) {
     result: $('result'), resultTitle: $('result-title'), resultStars: $('result-stars'),
     resultDetail: $('result-detail'), resultStats: $('result-stats'), resultRewards: $('result-rewards'), resultAch: $('result-ach'),
     btnAch: $('btn-ach'), ach: $('ach'), achList: $('ach-list'), btnCloseAch: $('btn-close-ach'),
-    badgeDex: $('badge-dex'), badgeStars: $('badge-stars'), dots: $('map-dots'), achDot: root.querySelector('#btn-ach .new-dot'),
+    badgeDex: $('badge-dex'), badgeStars: $('badge-stars'), badgeCoins: $('badge-coins'),
+    shop: $('shop'), btnShop: $('btn-shop'), btnCloseShop: $('btn-close-shop'), shopCoins: $('shop-coins'), shopTabs: $('shop-tabs'),
+    shopHelp: $('shop-help'), shopList: $('shop-list'), shopMsg: $('shop-msg'), resultCoins: $('result-coins'), dots: $('map-dots'), achDot: root.querySelector('#btn-ach .new-dot'),
     settings: $('settings'), btnSettings: $('btn-settings'), btnCloseSettings: $('btn-close-settings'), setMusic: $('set-music'), setSound: $('set-sound'),
     btnDex: $('btn-dex'), dex: $('dex'), dexList: $('dex-list'), btnCloseDex: $('btn-close-dex'), btnRetry: $('btn-retry'), btnResultMenu: $('btn-result-menu'),
   };
@@ -406,6 +410,114 @@ export function createHud(root, handlers) {
   el.ach.addEventListener('click', (e) => { if (e.target === el.ach) el.ach.hidden = true; });
 
   // 결과 화면의 업적 달성: 이름과 받은 카드
+  // 상점 창(§78): 탭마다 물건 칸. 누르면 handlers.onShop(종류, id)로 사거나(무늬는 고르기) 한다
+  let shopSave = null;
+  let shopTab = 'cards';
+  const coinText = (n) => `🔘 ${n}`;
+  function discArt(id) {
+    const c = document.createElement('canvas');
+    c.width = 112; c.height = 72;
+    const x = c.getContext('2d');
+    const [cx, cy, rx, ry] = [56, 40, 48, 20];
+    x.fillStyle = 'rgba(42,36,32,0.3)';
+    x.beginPath(); x.ellipse(cx, cy + 4, rx + 2, ry + 3, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = DISC_TINT[id] ?? DISC_TINT.hanji;
+    x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); x.fill();
+    drawDiscPattern(x, id, cx, cy, rx, ry);
+    x.strokeStyle = '#2a2420'; x.lineWidth = 4;
+    x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); x.stroke();
+    c.className = 'shop-art disc-art';
+    return c;
+  }
+  function shopItem({ art, name, desc, price, kind, id, state = null }) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'shop-item';
+    b.dataset.kind = kind;
+    b.dataset.id = id;
+    const coins = shopSave.shop.coins;
+    const tag = document.createElement('span');
+    tag.className = 'price';
+    if (state) {
+      b.classList.add(state.cls);
+      setText(tag, state.text);
+    } else {
+      setText(tag, coinText(price));
+      if (price > coins) b.classList.add('poor');
+    }
+    const n = document.createElement('b');
+    setText(n, name);
+    const d = document.createElement('small');
+    setText(d, desc);
+    b.append(art, n, d, tag);
+    b.addEventListener('click', () => handlers.onShop?.(kind, id));
+    return b;
+  }
+  function renderShop() {
+    if (!shopSave) return;
+    const s = shopSave.shop;
+    setText(el.shopCoins, coinText(s.coins));
+    for (const tab of el.shopTabs.children) {
+      const on = tab.dataset.tab === shopTab;
+      tab.classList.toggle('on', on);
+      tab.setAttribute('aria-selected', String(on));
+    }
+    setText(el.shopHelp, t(`shop.help.${shopTab}`));
+    let items = [];
+    if (shopTab === 'cards') {
+      items = DEX_IDS.map((id) => shopItem({
+        art: Object.assign(dexArt(id, 48), { className: 'shop-art' }), name: t('shop.card', { name: nameOf(id) }), desc: t('shop.cardDesc'),
+        price: MYTHICS[id] ? SHOP.cardPrice.mythic : SHOP.cardPrice.animal, kind: 'card', id,
+      }));
+    } else if (shopTab === 'boosts') {
+      items = Object.entries(SHOP.boosts).map(([id, b]) => {
+        const art = document.createElement('span');
+        art.className = 'shop-art shop-ico';
+        setText(art, b.icon);
+        const state = s.boost === id ? { cls: 'owned', text: t('shop.ready') } : s.boost ? { cls: 'blocked', text: coinText(b.price) } : null;
+        return shopItem({ art, name: boostName(id), desc: boostDesc(id), price: b.price, kind: 'boost', id, state });
+      });
+    } else {
+      items = Object.entries(SHOP.discs).map(([id, d]) => {
+        const owned = s.discs.includes(id);
+        const state = s.disc === id ? { cls: 'using', text: t('shop.using') } : owned ? { cls: 'owned', text: t('shop.use') } : null;
+        return shopItem({ art: discArt(id), name: discName(id), desc: '', price: d.price, kind: 'disc', id, state });
+      });
+    }
+    el.shopList.replaceChildren(...items);
+  }
+  el.btnShop.addEventListener('click', () => { setText(el.shopMsg, ''); renderShop(); el.shop.hidden = false; });
+  el.btnCloseShop.addEventListener('click', () => { el.shop.hidden = true; });
+  el.shop.addEventListener('click', (e) => { if (e.target === el.shop) el.shop.hidden = true; });
+  for (const tab of el.shopTabs.children) {
+    tab.addEventListener('click', () => { shopTab = tab.dataset.tab; setText(el.shopMsg, ''); renderShop(); });
+  }
+
+  // 결과 창: 이번 판에 받은 엽전 (줄마다 이유와 엽전)
+  function renderCoins(coins) {
+    el.resultCoins.replaceChildren();
+    el.resultCoins.hidden = !coins || !coins.total;
+    if (el.resultCoins.hidden) return;
+    const title = document.createElement('div');
+    title.className = 'rs-title';
+    setText(title, t('coins.title'));
+    const rows = document.createElement('div');
+    rows.className = 'coin-rows';
+    const row = (label, amount, cls = '') => {
+      const r = document.createElement('div');
+      r.className = `coin-row ${cls}`;
+      const a = document.createElement('span');
+      setText(a, label);
+      const b = document.createElement('b');
+      setText(b, amount);
+      r.append(a, b);
+      return r;
+    };
+    for (const l of coins.lines) rows.append(row(t(`coins.${l.key}`, l), `+${l.amount}`));
+    rows.append(row(t('coins.total'), `🔘 +${coins.total}`, 'tot'));
+    el.resultCoins.append(title, rows);
+  }
+
   function renderAchResult(list) {
     el.resultAch.replaceChildren();
     el.resultAch.hidden = !list?.length;
@@ -509,6 +621,11 @@ export function createHud(root, handlers) {
       el.badgeDex.setAttribute('aria-label', `${t('lobby.dex')} ${badges.dexLevel}/${badges.dexMax}`);
       setText(el.badgeStars, `⭐ ${badges.stars}/${badges.starsMax}`);
       el.badgeStars.title = t('lobby.stars');
+      shopSave = save;
+      setText(el.badgeCoins, coinText(save.shop.coins));
+      el.badgeCoins.title = t('lobby.coins');
+      el.badgeCoins.setAttribute('aria-label', `${t('lobby.coins')} ${save.shop.coins}`);
+      el.shop.hidden = true;
       el.achDot.hidden = !hasNewAch(save, achSeen);
       if (ui) paintSound(ui);
       el.ach.hidden = true;
@@ -595,7 +712,17 @@ export function createHud(root, handlers) {
     // endless: 무한 모드 결과 { best: 최고 기록, newBest: 이번에 기록을 넘었는지 }
     // stats: core/stats.js의 resultStats (처치·놓침·시간 요약과 동물별 피해량 순위)
     // rewards: 보통 판을 깼을 때 받은 카드 { cards: { id: 장수 }, levelUps: [{ id, from, to }] }
-    showResult({ won, wave, lives, starCount, endless = null, stats = null, rewards = null, achievements = null }) {
+    // 상점에서 사고 난 뒤: 엽전 배지와 상점 창을 다시 그린다. msg: 아래 안내 글
+    refreshShop(save, msg = '') {
+      shopSave = save;
+      setText(el.badgeCoins, coinText(save.shop.coins));
+      el.badgeCoins.setAttribute('aria-label', `${t('lobby.coins')} ${save.shop.coins}`);
+      dexCollection = save.collection ?? {};
+      renderShop();
+      setText(el.shopMsg, msg);
+    },
+    showResult({ won, wave, lives, starCount, endless = null, stats = null, rewards = null, achievements = null, coins = null }) {
+      renderCoins(coins);
       renderStats(stats);
       renderAchResult(achievements);
       renderRewards(rewards);

@@ -138,7 +138,9 @@ async function flow(b, label, viewport, locale, url) {
   // 메뉴 창들
   const m = await b.newPage({ viewport: { width: 390, height: 844 }, locale: 'ko-KR' });
   await m.goto(BASE); await m.waitForTimeout(800);
-  for (const [btn, sheet, close, name] of [['#btn-dex', '#dex', '#btn-close-dex', '도감'], ['#btn-ach', '#ach', '#btn-close-ach', '업적'], ['#btn-transfer', '#transfer', '#btn-close-transfer', '기록 옮기기']]) {
+  for (const [btn, sheet, close, name] of [['#btn-dex', '#dex', '#btn-close-dex', '도감'], ['#btn-ach', '#ach', '#btn-close-ach', '업적'], ['#btn-transfer', '#transfer', '#btn-close-transfer', '기록 옮기기(설정 안)'], ['#btn-shop', '#shop', '#btn-close-shop', '상점']]) {
+    // 기록 옮기기는 설정 창 안에 있다(§78)
+    if (btn === '#btn-transfer') { await m.click('#btn-settings'); await m.waitForTimeout(200); }
     await m.click(btn); await m.waitForTimeout(200);
     const open = await m.isVisible(sheet);
     const low = await lowContrast(m, sheet);
@@ -301,6 +303,36 @@ async function flow(b, label, viewport, locale, url) {
     const shown = await rp.isVisible('#rotate');
     check(`휴대폰 ${name}: 돌려 달라는 안내 ${want ? '보임' : '안 보임'}`, shown === want);
     await rp.close();
+  }
+  // 상점(§78): 엽전으로 사면 줄고, 탭마다 글자가 읽히며, 영어 화면에 한글이 없다. 판 도움은 다음 판 시작에 쓰인다
+  for (const [loc, label] of [['ko-KR', '한국어'], ['en-US', '영어']]) {
+    const sp = await b.newPage({ viewport: { width: 360, height: 740 }, locale: loc });
+    const serr = [];
+    sp.on('pageerror', (e) => serr.push(e.message));
+    await sp.addInitScript(() => {
+      localStorage.setItem('td-tutorial', 'done');
+      if (!localStorage.getItem('td-save-v1')) localStorage.setItem('td-save-v1', JSON.stringify({ version: 1, unlocked: 1, records: {}, collection: {}, achievements: {}, totals: { kills: 0, golden: 0, mythicsUsed: [] }, shop: { coins: 500 } }));
+    });
+    await sp.goto(BASE); await sp.waitForTimeout(600);
+    await sp.click('#btn-shop'); await sp.waitForTimeout(250);
+    const bad = [];
+    for (const tab of ['cards', 'boosts', 'discs']) {
+      await sp.click(`.shop-tab[data-tab="${tab}"]`); await sp.waitForTimeout(120);
+      bad.push(...(await lowContrast(sp, '#shop')), ...(loc === 'en-US' ? await hangulIn(sp) : []));
+      bad.push(...(await sp.evaluate(() => [...document.querySelectorAll('#shop .shop-item')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.dataset.id))));
+    }
+    check(`상점 ${label}: 세 탭 글자가 읽히고 넘치지 않는다`, bad.length === 0, bad.slice(0, 3).join(', '));
+    await sp.click('.shop-tab[data-tab="cards"]'); await sp.click('.shop-item[data-id="eagle"]'); await sp.waitForTimeout(120);
+    await sp.click('.shop-tab[data-tab="boosts"]'); await sp.click('.shop-item[data-id="gold"]'); await sp.waitForTimeout(120);
+    const coins = await num(sp, '#shop-coins');
+    check(`상점 ${label}: 카드(60)·판 도움(40)을 사면 엽전이 준다`, coins === 400, String(coins));
+    await sp.click('#btn-close-shop'); await sp.waitForTimeout(150);
+    check(`상점 ${label}: 로비 엽전 배지도 바뀐다`, (await num(sp, '#badge-coins')) === 400);
+    await sp.click('#btn-play'); await sp.waitForTimeout(500);
+    if (await sp.isVisible('#confirm')) { await sp.click('#confirm-ok'); await sp.waitForTimeout(400); }
+    const gold = await num(sp, '#stat-gold');
+    check(`상점 ${label}: 두둑한 주머니로 다음 판 시작 골드 +50 (250→300)`, gold === 300 && serr.length === 0, `${gold} ${serr.slice(0, 1)}`);
+    await sp.close();
   }
   await pm.close();
 

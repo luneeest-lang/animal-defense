@@ -15,7 +15,7 @@ import { createSound, loadSoundSettings, saveSoundSettings } from './ui/sound.js
 import { createRenderer } from './ui/render.js';
 import { attachInput } from './ui/input.js';
 import { createHud } from './ui/hud.js';
-import { LANG_KEY, pickLang, setLang, lang, t, applyStatic } from './i18n.js';
+import { LANG_KEY, pickLang, setLang, lang, t, applyStatic, unitName, boostName, discName } from './i18n.js';
 import { setRich } from './ui/icons.js';
 import { exportCode, importCode, mergeSaves } from './savecode.js';
 import { createTutorial, advance as advanceTutorial, next as nextTutorial, blocking as tutorialBlocks, shouldStart as tutorialStarts, TUTORIAL_KEY } from './ui/tutorial.js';
@@ -25,6 +25,7 @@ import { newEnemies, loadSeen, saveSeen } from './ui/enemyIntro.js';
 import { initPlatform, sdkStore, createPlayTracker, watchMute } from './platform.js';
 import { createConfirm } from './ui/confirm.js';
 import { ACH_SEEN_KEY } from './ui/lobby.js';
+import { runCoins, addCoins, buyCard, buyBoost, buyDisc, selectDisc, takeBoost, applyBoost } from './core/shop.js';
 
 const MAX_FRAME_DT = 0.25;
 const SPEEDS = [1, 2];
@@ -158,6 +159,25 @@ const hud = createHud(document.getElementById('app'), {
   },
   onPickTrait: (key) => {
     if (game && chooseTrait(game, key)) afterAction(null);
+  },
+  // 상점: kind는 card·boost·disc. 무늬는 가진 것이면 고르기
+  onShop: (kind, id) => {
+    const s = save.shop;
+    let next = null;
+    let name = '';
+    if (kind === 'card') { next = buyCard(save, id); name = t('shop.card', { name: unitName(id) }); }
+    else if (kind === 'boost') {
+      if (s.boost) { hud.refreshShop(save, t(s.boost === id ? 'shop.ready' : 'shop.waiting')); return; }
+      next = buyBoost(save, id); name = boostName(id);
+    } else if (kind === 'disc') {
+      if (s.discs.includes(id)) { next = selectDisc(save, id); name = ''; }
+      else { next = buyDisc(save, id); name = discName(id); }
+    }
+    if (!next) { hud.refreshShop(save, t('shop.notEnough')); return; }
+    save = next;
+    hud.showSaveWarning(!writeSave(store, save));
+    if (name) sound.play('upgrade');
+    hud.refreshShop(save, name ? t('shop.bought', { name }) : '');
   },
   onOpenMythic: () => { if (game && game.status === 'running') { ui.mythicOpen = true; selectTower(null); } },
   onCloseMythic: () => { ui.mythicOpen = false; },
@@ -301,7 +321,15 @@ function startMap(id, endless = false) {
   clearRun(store);
   // 길 모양은 판마다 무작위 (바로 전 판과 같은 모양은 피한다)
   lastLayout[id] = pickLayout(map, Math.random, lastLayout[id]);
-  enterGame(createGame(withLayout(map, lastLayout[id]), undefined, { endless, dex: dexLevels(save.collection) }));
+  const g = createGame(withLayout(map, lastLayout[id]), undefined, { endless, dex: dexLevels(save.collection) });
+  // 상점에서 사 둔 판 도움은 새 판을 시작할 때 한 번 쓰인다
+  const took = takeBoost(save);
+  if (took.boost) {
+    applyBoost(g, took.boost);
+    save = took.save;
+    hud.showSaveWarning(!writeSave(store, save));
+  }
+  enterGame(g);
   tutorial = tutorialStarts(store, id, endless) ? createTutorial() : null;
 }
 
@@ -326,6 +354,7 @@ function enterGame(g) {
   hud.hideEnemyIntro();
   mapId = g.map.id;
   game = g;
+  renderer.setDisc(save.shop.disc);
   lastBossWarning = 0;
   handledEvents = g.events;
   finished = false;
@@ -366,6 +395,7 @@ function finish() {
   // 패배한 웨이브는 막지 못한 것이므로 직전 웨이브까지만 기록한다
   const wave = won ? game.waveNumber : Math.max(0, game.waveNumber - 1);
   const prevBest = save.records[mapId]?.endlessBest ?? 0;
+  const prevStars = save.records[mapId]?.stars ?? 0;
   save = recordResult(save, mapId, { wave, lives: game.lives, won, endless: game.endless });
   // 보통 판 30웨이브를 깨면 도감 카드를 받는다 (core/dex.js)
   let rewards = null;
@@ -378,6 +408,14 @@ function finish() {
   // 업적: 이번 판까지의 기록으로 새로 이룬 업적을 확인하고 도감 카드를 준다 (core/achievements.js)
   const ach = evaluateAchievements(save, { game, won, wave, endless: game.endless });
   save = ach.save;
+  // 엽전 (§78): 웨이브·승리·새 별·그날 첫 승리·업적
+  const today = new Date().toLocaleDateString('sv-SE');
+  const winNormal = won && !game.endless;
+  const coins = runCoins({
+    mapIndex: mapIndexOf(mapId), wave, won, endless: game.endless, newStars: Math.max(0, (save.records[mapId]?.stars ?? 0) - prevStars),
+    firstWinToday: save.shop.winDay !== today, achievements: ach.unlocked.length,
+  });
+  save = addCoins(save, coins.total, winNormal ? today : save.shop.winDay);
   hud.showSaveWarning(!writeSave(store, save));
   hud.showResult({
     won, wave, lives: game.lives, starCount: won ? starsFor(game.lives) : 0,
@@ -385,6 +423,7 @@ function finish() {
     stats: resultStats(game),
     rewards,
     achievements: ach.unlocked,
+    coins,
   });
 }
 
@@ -502,6 +541,7 @@ showMenu(save, menuRunInfo());
   const box = $('transfer');
   const say = (key) => { $('transfer-msg').textContent = key ? t(key) : ''; };
   $('btn-transfer').addEventListener('click', () => {
+    $('settings').hidden = true;
     $('transfer-out').value = exportCode(save);
     $('transfer-in').value = '';
     say(null);

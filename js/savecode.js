@@ -1,6 +1,7 @@
 // 기록 옮기기: 폰과 컴퓨터처럼 다른 기기(브라우저)의 기록을 저장 코드로 옮겨 합친다. 서버 없이 쓴다.
 // 코드 = 'TMS1.' + 기록(JSON)을 base64url로 바꾼 글자. 이어하던 판(td-run)은 담지 않는다.
 import { loadSave, defaultSave } from './storage.js';
+import { cleanShop } from './core/shop.js';
 
 export const CODE_PREFIX = 'TMS1.';
 
@@ -24,7 +25,7 @@ const check = (s) => {
 
 export function exportCode(save) {
   const body = toB64(JSON.stringify({
-    unlocked: save.unlocked, records: save.records, collection: save.collection ?? {}, achievements: save.achievements ?? {}, totals: save.totals,
+    unlocked: save.unlocked, records: save.records, collection: save.collection ?? {}, achievements: save.achievements ?? {}, totals: save.totals, shop: save.shop,
   }));
   return `${CODE_PREFIX}${body}.${check(body)}`;
 }
@@ -39,7 +40,7 @@ export function importCode(code) {
     const data = JSON.parse(fromB64(body));
     if (!data || typeof data !== 'object' || typeof data.unlocked !== 'number') return null;
     const raw = JSON.stringify({
-      version: 1, unlocked: data.unlocked, records: data.records, collection: data.collection, achievements: data.achievements, totals: data.totals,
+      version: 1, unlocked: data.unlocked, records: data.records, collection: data.collection, achievements: data.achievements, totals: data.totals, shop: data.shop,
     });
     return loadSave({ getItem: () => raw });
   } catch {
@@ -69,5 +70,12 @@ export function mergeSaves(a, b) {
     golden: max(a.totals?.golden, b.totals?.golden),
     mythicsUsed: [...new Set([...(a.totals?.mythicsUsed ?? []), ...(b.totals?.mythicsUsed ?? [])])],
   };
+  // 엽전은 더 많은 쪽(더하면 두 번 불러올 때 늘어난다), 무늬는 합집합, 쓰는 무늬·사 둔 도움은 지금 기기(a) 것
+  const sa = cleanShop(a.shop);
+  const sb = cleanShop(b.shop);
+  out.shop = cleanShop({
+    coins: max(sa.coins, sb.coins), discs: [...sa.discs, ...sb.discs], disc: sa.disc, boost: sa.boost,
+    winDay: [sa.winDay, sb.winDay].filter(Boolean).sort().pop() ?? null,
+  });
   return out;
 }

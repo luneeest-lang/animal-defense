@@ -25,6 +25,7 @@
       <div class="lobby-top">
         <span id="badge-dex" class="stat badge"></span>
         <span id="badge-stars" class="stat badge"></span>
+        <span id="badge-coins" class="stat badge coins"></span>
       </div>
       <div class="lobby-hero">
         <!-- 첫 화면 그림: 신수 다섯과 아기 동물 (ui/menuHero.js) -->
@@ -44,7 +45,7 @@
         <button id="btn-dex" class="tab-btn" type="button"><span class="tab-ico">📖</span><span class="tab-name" data-i18n="tab.dex">도감</span></button>
         <button id="btn-ach" class="tab-btn" type="button"><span class="tab-ico">🏆</span><span class="tab-name" data-i18n="tab.ach">업적</span><span class="new-dot" hidden></span></button>
         <button id="tab-battle" class="tab-btn on" type="button" aria-current="page"><span class="tab-ico">⚔️</span><span class="tab-name" data-i18n="tab.battle">전투</span></button>
-        <button id="btn-transfer" class="tab-btn" type="button"><span class="tab-ico">💾</span><span class="tab-name" data-i18n="tab.transfer">기록</span></button>
+        <button id="btn-shop" class="tab-btn" type="button"><span class="tab-ico">🔘</span><span class="tab-name" data-i18n="tab.shop">상점</span></button>
         <button id="btn-settings" class="tab-btn" type="button"><span class="tab-ico">☰</span><span class="tab-name" data-i18n="tab.settings">설정</span></button>
       </nav>
       <div class="ad-slot" aria-hidden="true"></div>
@@ -57,6 +58,25 @@
             <button id="set-sound" class="toggle" type="button" aria-pressed="true"><span data-i18n="pause.sfx">🔊 효과음</span><span class="sw"></span></button>
           </div>
           <button id="btn-lang" class="btn paper big-btn" type="button" data-i18n="menu.lang">🌐 English</button>
+          <button id="btn-transfer" class="btn paper big-btn" type="button" data-i18n="transfer.title">💾 기록 옮기기</button>
+        </div>
+      </div>
+      <!-- 상점(§78): 엽전으로 도감 카드·판 도움·받침 원판 무늬를 산다 -->
+      <div id="shop" class="sheet" hidden>
+        <div class="sheet-inner">
+          <div class="dex-head">
+            <h2 data-i18n="shop.title">상점</h2>
+            <span id="shop-coins" class="stat badge coins"></span>
+            <button id="btn-close-shop" class="btn" type="button" aria-label="닫기" data-i18n-label="common.close">✕</button>
+          </div>
+          <div id="shop-tabs" class="shop-tabs" role="tablist">
+            <button type="button" class="shop-tab on" data-tab="cards" data-i18n="shop.tab.cards">도감 카드</button>
+            <button type="button" class="shop-tab" data-tab="boosts" data-i18n="shop.tab.boosts">판 도움</button>
+            <button type="button" class="shop-tab" data-tab="discs" data-i18n="shop.tab.discs">꾸미기</button>
+          </div>
+          <p id="shop-help" class="dex-help"></p>
+          <div id="shop-list" class="shop-grid"></div>
+          <p id="shop-msg" class="transfer-msg" aria-live="polite"></p>
         </div>
       </div>
       <div id="transfer" class="sheet" hidden>
@@ -168,6 +188,7 @@
             <div id="result-stars"></div>
             <p id="result-detail"></p>
             <div class="result-scroll">
+              <div id="result-coins" hidden></div>
               <div id="result-ach" hidden></div>
               <div id="result-rewards" hidden></div>
               <div id="result-stats"></div>

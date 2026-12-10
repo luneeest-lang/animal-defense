@@ -1,13 +1,14 @@
 import { MAPS } from './data/maps.js';
 import { WAVE_COUNT } from './core/waves.js';
 import { DEX_IDS } from './core/dex.js';
+import { defaultShop, cleanShop } from './core/shop.js';
 
 export const SAVE_KEY = 'td-save-v1';
 // 진행 중인 한 판(이어하기). 내용 검사는 core/snapshot.js의 restoreGame이 한다
 export const RUN_KEY = 'td-run-v1';
 
 export function defaultSave() {
-  return { version: 1, unlocked: 1, records: {}, collection: {}, achievements: {}, totals: { kills: 0, golden: 0, mythicsUsed: [] } };
+  return { version: 1, unlocked: 1, records: {}, collection: {}, achievements: {}, totals: { kills: 0, golden: 0, mythicsUsed: [] }, shop: defaultShop() };
 }
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
@@ -65,6 +66,7 @@ export function loadSave(store) {
       collection: cleanCollection(data.collection),
       achievements: cleanAchievements(data.achievements),
       totals: cleanTotals(data.totals),
+      shop: cleanShop(data.shop),
     };
   } catch {
     return defaultSave();
