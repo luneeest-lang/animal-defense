@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8"><title>길 후보</title>
+<style>body{margin:0;background:#1c1714;color:#efe3c8;font:800 20px system-ui;padding:14px}.grid{display:grid;grid-template-columns:repeat(6,auto);gap:14px 12px;justify-content:start}.col{display:flex;flex-direction:column;align-items:center;gap:4px}canvas{border-radius:10px;box-shadow:0 0 0 3px #000}h2{margin:0 0 10px;font-size:22px}</style>
+<h2 id="t"></h2><div class="grid" id="g"></div>
+<script type="module">
+import { MAPS } from '../../js/data/maps.js';
+import { drawYokaiGate, drawInkHole } from '../../js/ui/minhwaBoard.js';
+import { drawBoard2 } from './board2.js';
+import { CANDS } from './cands.js';
+const id = new URLSearchParams(location.search).get('map') ?? 'meadow';
+const base = MAPS.find((m) => m.id === id);
+document.getElementById('t').textContent = `${base.name} ${base.place} — 길 후보 12개`;
+const cell = 30;
+CANDS[id].forEach((cd, i) => {
+  const map = { ...base, waypoints: cd.waypoints, blocks: cd.blocks };
+  const c = document.createElement('canvas'); c.width = 7 * cell; c.height = 10 * cell;
+  const x = c.getContext('2d');
+  drawBoard2(x, map, cell);
+  const [sc, sr] = map.waypoints[0], [ec, er] = map.waypoints.at(-1);
+  drawYokaiGate(x, { x: sc + 0.5, y: sr + 0.5 }, cell, 0, true);
+  drawInkHole(x, { x: ec + 0.5, y: er + 0.5 }, cell, 0, 0, true);
+  const col = document.createElement('div'); col.className = 'col';
+  const cap = document.createElement('div'); cap.textContent = String.fromCharCode(65 + i);
+  col.append(cap, c); document.getElementById('g').append(col);
+});
+document.body.dataset.ready = '1';
+</script>
