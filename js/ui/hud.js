@@ -18,6 +18,8 @@ import { ACHIEVEMENTS, progressOf } from '../core/achievements.js';
 import { playTarget } from './menuPlay.js';
 import { createMenuHero } from './menuHero.js';
 import { waveButton } from './battleHud.js';
+import { lobbyBadges, hasNewAch, achDoneCount, focusTarget } from './lobby.js';
+import { drawMinhwaBoard } from './minhwaBoard.js';
 
 const stars = (n) => '⭐'.repeat(n) + '☆'.repeat(3 - n);
 
@@ -39,6 +41,8 @@ export function createHud(root, handlers) {
     result: $('result'), resultTitle: $('result-title'), resultStars: $('result-stars'),
     resultDetail: $('result-detail'), resultStats: $('result-stats'), resultRewards: $('result-rewards'), resultAch: $('result-ach'),
     btnAch: $('btn-ach'), ach: $('ach'), achList: $('ach-list'), btnCloseAch: $('btn-close-ach'),
+    badgeDex: $('badge-dex'), badgeStars: $('badge-stars'), dots: $('map-dots'), achDot: root.querySelector('#btn-ach .new-dot'),
+    settings: $('settings'), btnSettings: $('btn-settings'), btnCloseSettings: $('btn-close-settings'), setMusic: $('set-music'), setSound: $('set-sound'),
     btnDex: $('btn-dex'), dex: $('dex'), dexList: $('dex-list'), btnCloseDex: $('btn-close-dex'), btnRetry: $('btn-retry'), btnResultMenu: $('btn-result-menu'),
   };
   let shownTower = null;
@@ -209,6 +213,63 @@ export function createHud(root, handlers) {
   el.btnSpeed.addEventListener('click', () => handlers.onSpeed());
   el.btnPause.addEventListener('click', () => handlers.onPause());
   el.btnMenu.addEventListener('click', () => handlers.onMenu());
+  // 탭 막대 그림: 이모지를 도트 아이콘으로
+  for (const node of root.querySelectorAll('.tab-ico')) setText(node, node.textContent.trim());
+  el.btnSettings.addEventListener('click', () => { el.settings.hidden = false; });
+  el.btnCloseSettings.addEventListener('click', () => { el.settings.hidden = true; });
+  el.settings.addEventListener('click', (e) => { if (e.target === el.settings) el.settings.hidden = true; });
+  el.setMusic.addEventListener('click', () => handlers.onMusic());
+  el.setSound.addEventListener('click', () => handlers.onSound());
+  // 소리 스위치(일시정지 창·설정 창): 켜짐·꺼짐
+  function paintSound(ui) {
+    for (const [btn, on] of [[el.btnSound, ui.sfx], [el.btnMusic, ui.music], [el.setSound, ui.sfx], [el.setMusic, ui.music]]) {
+      btn.classList.toggle('off', !on);
+      btn.setAttribute('aria-pressed', String(on));
+    }
+  }
+  // 맵 카드 그림: 그 맵의 한지 판을 작게 (한 번 그리면 다시 쓴다)
+  const thumbs = {};
+  function mapThumb(map) {
+    if (!thumbs[map.id]) {
+      const cell = 24;
+      const c = document.createElement('canvas');
+      c.width = map.cols * cell; c.height = map.rows * cell;
+      try { drawMinhwaBoard(c.getContext('2d'), map, cell, 1); } catch { /* 그림이 없어도 카드는 보인다 */ }
+      thumbs[map.id] = c.toDataURL();
+    }
+    return thumbs[map.id];
+  }
+  let lobbySave = null;
+  // 넘긴 카드가 가운데 오면 점과 플레이 버튼 글자를 바꾼다
+  function focusMap(id, scroll = false) {
+    const cards = [...el.maps.querySelectorAll('.map-slide')];
+    cards.forEach((c, i) => {
+      const on = c.dataset.map === id;
+      c.classList.toggle('focus', on);
+      el.dots.children[i]?.classList.toggle('on', on);
+      if (on && scroll) c.scrollIntoView?.({ block: 'nearest', inline: 'center', behavior: 'instant' });
+    });
+    const target = focusTarget(lobbySave, id);
+    el.btnPlay.disabled = !target;
+    el.btnPlay.dataset.map = target ?? '';
+    el.btnPlay.innerHTML = iconize(target
+      ? `<span class="c-title">${t('menu.play')}</span><span class="c-sub">${mapName(id)} · ${mapPlace(id)}</span>`
+      : `<span class="c-title">🔒</span><span class="c-sub">${t('menu.lockedShort')}</span>`);
+  }
+  let scrollTimer = 0;
+  el.maps.addEventListener('scroll', () => {
+    clearTimeout(scrollTimer);
+    scrollTimer = setTimeout(() => {
+      const mid = el.maps.getBoundingClientRect().left + el.maps.clientWidth / 2;
+      let best = null; let bestD = Infinity;
+      for (const c of el.maps.querySelectorAll('.map-slide')) {
+        const r = c.getBoundingClientRect();
+        const d = Math.abs(r.left + r.width / 2 - mid);
+        if (d < bestD) { bestD = d; best = c; }
+      }
+      if (best) focusMap(best.dataset.map);
+    }, 80);
+  }, { passive: true });
   el.btnResume.addEventListener('click', () => handlers.onPause());
   el.btnClosePause.addEventListener('click', () => handlers.onPause());
   el.btnRestart.addEventListener('click', () => handlers.onRestart());
@@ -303,7 +364,11 @@ export function createHud(root, handlers) {
       return row;
     }));
   }
-  el.btnAch.addEventListener('click', () => { renderAch(); el.ach.hidden = false; });
+  el.btnAch.addEventListener('click', () => {
+    renderAch(); el.ach.hidden = false;
+    el.achDot.hidden = true;
+    handlers.onAchSeen?.(achDoneCount(achSave));
+  });
   el.btnCloseAch.addEventListener('click', () => { el.ach.hidden = true; });
   el.ach.addEventListener('click', (e) => { if (e.target === el.ach) el.ach.hidden = true; });
 
@@ -400,54 +465,67 @@ export function createHud(root, handlers) {
 
   return {
     // run: 이어할 게임 { name, place, wave } (없으면 null)
-    showMenu(save, run = null) {
+    // achSeen: 업적 창을 마지막으로 열었을 때 이룬 업적 수(빨간 점)
+    showMenu(save, run = null, { achSeen = Infinity, ui = null } = {}) {
       dexCollection = save.collection ?? {};
-      const total = DEX_IDS.reduce((s, id) => s + dexProgress(id, dexCollection[id] ?? 0).level, 0);
       achSave = save;
-      const achDone = ACHIEVEMENTS.filter((a) => save.achievements?.[a.id]).length;
-      el.btnAch.innerHTML = iconize(`<span>${t('ach.button')}</span><small>${t('ach.count', { have: achDone, total: ACHIEVEMENTS.length })}</small>`);
+      lobbySave = save;
+      const badges = lobbyBadges(save);
+      setText(el.badgeDex, `📖 ${badges.dexLevel}`);
+      el.badgeDex.title = t('lobby.dex');
+      el.badgeDex.setAttribute('aria-label', `${t('lobby.dex')} ${badges.dexLevel}/${badges.dexMax}`);
+      setText(el.badgeStars, `⭐ ${badges.stars}/${badges.starsMax}`);
+      el.badgeStars.title = t('lobby.stars');
+      el.achDot.hidden = !hasNewAch(save, achSeen);
+      if (ui) paintSound(ui);
       el.ach.hidden = true;
-      el.btnDex.innerHTML = iconize(`<span>${t('dex.button')}</span><small>${t('dex.total', { total, max: DEX_IDS.length * DEX_MAX })}</small>`);
       el.dex.hidden = true;
+      el.settings.hidden = true;
       el.game.hidden = true;
       el.result.hidden = true;
       el.menu.hidden = false;
       el.btnContinue.hidden = !run;
-      // 이어할 게임이 없으면 큰 PLAY 버튼이 아직 못 깬 맵을 바로 시작한다
       el.btnPlay.hidden = !!run;
-      const target = playTarget(save);
-      el.btnPlay.dataset.map = target;
-      el.btnPlay.innerHTML = iconize(`<span class="c-title">${t('menu.play')}</span><span class="c-sub">${t('menu.playSub', { name: mapName(target), place: mapPlace(target) })}</span>`);
       hero.start();
       if (run) {
         const vars = { name: mapName(run.mapId), place: mapPlace(run.mapId), wave: run.wave, max: WAVE_COUNT };
         el.btnContinue.innerHTML = iconize(`<span class="c-title">${t('menu.continue')}</span><span class="c-sub">${t(run.endless ? 'menu.runEndless' : 'menu.runNormal', vars)}</span>`);
       }
+      // 맵 카드: 옆으로 넘긴다. 카드를 누르면 그 맵 시작, 깬 맵은 무한 모드 버튼
       el.maps.replaceChildren(...MAPS.map((map, i) => {
         const locked = i >= save.unlocked;
         const rec = save.records[map.id];
+        const slide = document.createElement('div');
+        slide.className = `map-slide${locked ? ' locked' : ''}`;
+        slide.dataset.map = map.id;
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'map-card';
         b.disabled = locked;
-        b.innerHTML = iconize(`<span><div class="name">${locked ? '🔒 ' : ''}${mapName(map.id)} · ${mapPlace(map.id)}</div>`
-          + `<div class="sub">${locked ? t('menu.locked') : rec ? t('menu.best', { wave: rec.bestWave, max: WAVE_COUNT }) : t('menu.new')}</div></span>`
-          + `<span class="stars">${locked ? '' : stars(rec ? rec.stars : 0)}</span>`);
+        b.innerHTML = iconize(`<span class="thumb" style="background-image:url(${mapThumb(map)})">${locked ? '<span class="lock">🔒</span>' : ''}</span>`
+          + `<span class="card-row"><span class="name">${mapName(map.id)} · ${mapPlace(map.id)}</span><span class="stars">${locked ? '' : stars(rec ? rec.stars : 0)}</span></span>`
+          + `<span class="sub">${locked ? t('menu.lockedShort') : rec ? t('menu.best', { wave: rec.bestWave, max: WAVE_COUNT }) : t('menu.new')}</span>`);
         b.addEventListener('click', () => handlers.onStartMap(map.id));
-        // 무한 모드: 그 맵을 30웨이브까지 한 번 깨면(별이 있으면) 카드 옆에 버튼이 생긴다
-        if (locked || !rec || !rec.stars) return b;
-        const row = document.createElement('div');
-        row.className = 'map-row';
-        const e = document.createElement('button');
-        e.type = 'button';
-        e.className = 'endless-btn';
-        e.dataset.map = map.id;
-        e.innerHTML = iconize(`<span class="e-title">${t('menu.endless')}</span><span class="e-sub">${rec.endlessBest ? t('menu.endlessBest', { best: rec.endlessBest }) : t('menu.endlessNew')}</span>`);
-        e.addEventListener('click', () => handlers.onStartEndless(map.id));
-        row.append(b, e);
-        return row;
+        slide.append(b);
+        // 무한 모드: 그 맵을 30웨이브까지 한 번 깨면(별이 있으면) 카드 위에 버튼이 생긴다
+        if (!locked && rec?.stars) {
+          const e = document.createElement('button');
+          e.type = 'button';
+          e.className = 'endless-btn';
+          e.dataset.map = map.id;
+          e.innerHTML = iconize(`<span class="e-title">${t('menu.endless')}</span><span class="e-sub">${rec.endlessBest ? t('menu.endlessBest', { best: rec.endlessBest }) : t('menu.endlessNew')}</span>`);
+          e.addEventListener('click', () => handlers.onStartEndless(map.id));
+          slide.append(e);
+        }
+        return slide;
       }));
+      el.dots.replaceChildren(...MAPS.map(() => document.createElement('i')));
+      // 처음에는 이어할 판의 맵, 없으면 아직 못 깬 첫 맵을 가운데에
+      const first = run?.mapId ?? playTarget(save);
+      focusMap(first);
+      requestAnimationFrame(() => focusMap(first, true));
     },
+    showSound(ui) { paintSound(ui); },
     showGame() {
       hero.stop();
       el.menu.hidden = true;
@@ -524,10 +602,7 @@ export function createHud(root, handlers) {
       setText(waveBonus, wb.enabled ? `+${wb.left}🪙` : '');
       setText(el.btnSpeed, `${ui.speed}x`);
       // 소리 스위치(일시정지 창): 켜짐·꺼짐
-      for (const [btn, on] of [[el.btnSound, ui.sfx], [el.btnMusic, ui.music]]) {
-        btn.classList.toggle('off', !on);
-        btn.setAttribute('aria-pressed', String(on));
-      }
+      paintSound(ui);
       setText(el.btnPause, '⏸');
       el.pausePop.hidden = !ui.paused || !!game.cardChoices || !running;
       renderCards(game);

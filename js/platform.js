@@ -5,7 +5,7 @@
 // 그 밖의 곳(지금 사이트 등)에서는 아무것도 바꾸지 않고 브라우저 저장소를 쓴다.
 export const SDK_URL = 'https://sdk.crazygames.com/crazygames-sdk-v3.js';
 // SDK 저장소로 옮겨 담을 게임 기록 키 (storage.js, i18n.js, ui/sound.js, ui/tutorial.js, ui/enemyIntro.js)
-export const GAME_KEYS = ['td-save-v1', 'td-run-v1', 'td-lang', 'td-sound-v2', 'td-tutorial', 'td-seen-enemies'];
+export const GAME_KEYS = ['td-save-v1', 'td-run-v1', 'td-lang', 'td-sound-v2', 'td-tutorial', 'td-seen-enemies', 'td-ach-seen'];
 const INIT_TIMEOUT_MS = 3000;
 
 // CrazyGames용 파일(tools/promo/single.mjs가 <html data-platform="crazygames">를 붙인다)이거나,

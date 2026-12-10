@@ -19,27 +19,44 @@
 <body>
   <div id="app">
     <section id="screen-menu" class="screen">
-      <!-- 첫 화면 그림: 신수 다섯과 아기 동물 (ui/menuHero.js) -->
-      <canvas id="menu-hero" width="520" height="230" aria-hidden="true"></canvas>
-      <h1 class="logo" data-i18n="menu.title">쪼꼬미 신수단</h1>
-      <p class="subtitle" data-i18n="menu.subtitle">합쳐서 지키는 동물 디펜스</p>
-      <p class="lead" data-i18n="menu.lead">아기 동물을 합쳐 신수로 키우고, 블랙홀로 가는 몬스터를 막아 보세요.</p>
-      <!-- 큰 버튼 하나로 바로 시작: 이어할 게임이 있으면 이어하기, 없으면 PLAY (ui/menuPlay.js가 맵을 고른다) -->
-      <button id="btn-play" class="continue-btn play-btn" type="button"></button>
-      <button id="btn-continue" class="continue-btn play-btn" type="button" hidden></button>
-      <div class="menu-row">
-        <button id="btn-dex" class="dex-btn" type="button"></button>
-        <button id="btn-ach" class="dex-btn ach-btn" type="button"></button>
+      <!-- 로비(§71): 스크롤 없는 한 화면. 위 배지 → 그림·제목 → 맵 카드 넘기기 → 큰 플레이 → 아래 탭 막대 -->
+      <div class="lobby-top">
+        <span id="badge-dex" class="stat badge"></span>
+        <span id="badge-stars" class="stat badge"></span>
       </div>
-      <h2 class="maps-title" data-i18n="menu.maps">맵 고르기</h2>
-      <div id="map-list"></div>
-      <p class="hint" data-i18n="menu.hint">가로 화면에서 하면 더 편해요.</p>
-      <div class="menu-small">
-        <button id="btn-lang" class="lang-btn" type="button" data-i18n="menu.lang">🌐 English</button>
-        <button id="btn-transfer" class="lang-btn" type="button" data-i18n="transfer.button">💾 기록 옮기기</button>
+      <div class="lobby-hero">
+        <!-- 첫 화면 그림: 신수 다섯과 아기 동물 (ui/menuHero.js) -->
+        <canvas id="menu-hero" width="520" height="230" aria-hidden="true"></canvas>
+        <h1 class="logo" data-i18n="menu.title">쪼꼬미 신수단</h1>
+        <p class="subtitle" data-i18n="menu.subtitle">합쳐서 지키는 동물 디펜스</p>
       </div>
-      <p id="save-warning" class="warn" hidden data-i18n="menu.saveWarning">이 브라우저에서는 기록을 저장할 수 없어요. 게임은 그대로 할 수 있어요.</p>
+      <div class="lobby-main">
+        <div id="map-list" class="carousel" aria-label="맵 고르기" data-i18n-label="menu.maps"></div>
+        <div id="map-dots" class="dots" aria-hidden="true"></div>
+        <!-- 큰 버튼: 이어할 게임이 있으면 이어하기, 없으면 넘겨 본 맵(처음에는 ui/menuPlay.js가 고른 맵)을 시작 -->
+        <button id="btn-play" class="continue-btn play-btn" type="button"></button>
+        <button id="btn-continue" class="continue-btn play-btn" type="button" hidden></button>
+        <p id="save-warning" class="warn" hidden data-i18n="menu.saveWarning">이 브라우저에서는 기록을 저장할 수 없어요. 게임은 그대로 할 수 있어요.</p>
+      </div>
+      <nav id="tabs" aria-label="메뉴" data-i18n-label="menu.tabs">
+        <button id="btn-dex" class="tab-btn" type="button"><span class="tab-ico">📖</span><span class="tab-name" data-i18n="tab.dex">도감</span></button>
+        <button id="btn-ach" class="tab-btn" type="button"><span class="tab-ico">🏆</span><span class="tab-name" data-i18n="tab.ach">업적</span><span class="new-dot" hidden></span></button>
+        <button id="tab-battle" class="tab-btn on" type="button" aria-current="page"><span class="tab-ico">⚔️</span><span class="tab-name" data-i18n="tab.battle">전투</span></button>
+        <button id="btn-transfer" class="tab-btn" type="button"><span class="tab-ico">💾</span><span class="tab-name" data-i18n="tab.transfer">기록</span></button>
+        <button id="btn-settings" class="tab-btn" type="button"><span class="tab-ico">☰</span><span class="tab-name" data-i18n="tab.settings">설정</span></button>
+      </nav>
       <div class="ad-slot" aria-hidden="true"></div>
+      <div id="settings" class="pop-back" hidden role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <div class="pop pause-pop">
+          <h2 id="settings-title" class="ribbon" data-i18n="settings.title">설정</h2>
+          <button id="btn-close-settings" class="pop-x" type="button" aria-label="닫기" data-i18n-label="common.close">✕</button>
+          <div class="toggles">
+            <button id="set-music" class="toggle" type="button" aria-pressed="true"><span data-i18n="pause.music">🎵 배경음</span><span class="sw"></span></button>
+            <button id="set-sound" class="toggle" type="button" aria-pressed="true"><span data-i18n="pause.sfx">🔊 효과음</span><span class="sw"></span></button>
+          </div>
+          <button id="btn-lang" class="btn paper big-btn" type="button" data-i18n="menu.lang">🌐 English</button>
+        </div>
+      </div>
       <div id="transfer" class="sheet" hidden>
         <div class="sheet-inner">
           <div class="dex-head">

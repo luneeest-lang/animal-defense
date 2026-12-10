@@ -983,3 +983,104 @@ html, body { background: #efe3c8; }
   #panel .dock-actions .summon-btn { padding: 0 8px; gap: 4px; }
   #panel .dock-actions .summon-btn .label { font-size: 1.45rem; }
 }
+
+/* ── 모바일 게임 UI 3단계: 로비 (§71) ── */
+/* 스크롤 없는 한 화면: 위 배지 · 그림과 제목 · 맵 카드 넘기기 · 큰 플레이 · 탭 막대 */
+#screen-menu {
+  position: relative; display: flex; flex-direction: column; max-width: 560px; height: 100vh; height: 100dvh;
+  margin: 0 auto; padding: max(10px, env(safe-area-inset-top)) 0 0; overflow: hidden; text-align: center;
+}
+#screen-menu[hidden] { display: none; }
+.lobby-top { display: flex; gap: 22px; align-items: center; padding: 4px 16px 6px 26px; flex: none; }
+.lobby-hero { position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 14px; }
+#menu-hero { flex: 1 1 auto; min-height: 60px; width: auto; max-width: 100%; height: auto; max-height: 230px; object-fit: contain; border-radius: 18px; }
+#screen-menu h1.logo { margin: 4px 0 0; flex: none; font-size: clamp(2.6rem, 12vw, 3.6rem); text-shadow: 3px 3px 0 #fff4e0, -2px -2px 0 #fff4e0, 2px -2px 0 #fff4e0, -2px 2px 0 #fff4e0, 4px 5px 0 rgba(184, 50, 42, 0.3); }
+#screen-menu .subtitle { margin: 0 0 6px; flex: none; }
+.lobby-main { flex: none; display: flex; flex-direction: column; align-items: stretch; padding: 0 0 12px; }
+
+/* 맵 카드 넘기기: 가운데 카드가 크게, 옆 카드는 살짝 보인다 */
+.carousel {
+  display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+  padding: 6px calc(50% - 115px) 10px; overscroll-behavior-x: contain;
+}
+.carousel::-webkit-scrollbar { display: none; }
+#map-list { display: flex; }
+.map-slide { position: relative; flex: 0 0 230px; scroll-snap-align: center; transition: transform 0.2s, opacity 0.2s; transform: scale(0.9); opacity: 0.65; }
+.map-slide.focus { transform: none; opacity: 1; }
+#screen-menu .map-slide .map-card, #map-list .map-card {
+  display: flex; flex-direction: column; align-items: stretch; gap: 2px; width: 100%; padding: 6px 6px 10px; text-align: left;
+  border-radius: 18px; background: var(--paper); color: var(--ink);
+}
+.map-card .thumb {
+  position: relative; display: block; height: clamp(70px, 13dvh, 108px); border-radius: 12px; box-shadow: 0 0 0 2px var(--ink);
+  background-size: cover; background-position: center 35%; image-rendering: auto;
+}
+.map-card .thumb .lock { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 12px; background: rgba(42, 36, 32, 0.55); }
+.map-card .thumb .lock .px-icon { width: 40px; height: 40px; }
+.map-card .card-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 4px 6px 0; }
+#map-list .map-card .name { font-size: 1.05rem; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.map-card .sub { padding: 0 6px; font-size: 0.8rem; font-weight: 700; color: #5c5045; opacity: 1; }
+#screen-menu .map-card:disabled { opacity: 1; }
+#screen-menu .map-card:disabled .card-row, #screen-menu .map-card:disabled .sub { color: #5c5045; }
+/* 무한 모드: 카드 오른쪽 위에 먹 딱지 */
+#screen-menu .map-slide .endless-btn {
+  position: absolute; top: -2px; right: -6px; flex-direction: row; gap: 4px; padding: 4px 9px; border-radius: 12px;
+  background: var(--ink); color: var(--gold); font-size: 0.8rem;
+}
+#screen-menu .map-slide .endless-btn .e-title { font-size: 0.82rem; }
+#screen-menu .map-slide .endless-btn .e-sub { font-size: 0.7rem; color: #efe3c8; }
+.dots { display: flex; justify-content: center; gap: 7px; height: 9px; margin: 0 0 12px; }
+.dots i { width: 9px; height: 9px; border-radius: 5px; background: #c9b48a; transition: width 0.2s; }
+.dots i.on { width: 24px; background: var(--seal); }
+/* 큰 플레이 버튼 */
+#screen-menu .play-btn { width: auto; margin: 0 34px; min-height: 78px; padding: 6px 16px 8px; border-radius: 24px;
+  background: linear-gradient(#d0473e, var(--seal));
+  box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.3), inset 0 -5px 0 var(--seal-dark), 0 0 0 3px var(--ink), 0 7px 0 3px var(--ink); }
+#screen-menu .play-btn .c-title { font-size: 2.5rem; line-height: 1; }
+#screen-menu .play-btn .c-sub { font-size: 0.85rem; font-weight: 800; opacity: 0.92; }
+#screen-menu .play-btn:active:not(:disabled) { transform: translateY(5px); box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.2), 0 0 0 3px var(--ink), 0 2px 0 3px var(--ink); }
+#screen-menu .play-btn:disabled { background: #8f6a62; }
+#save-warning { margin: 8px 16px 0; }
+
+/* 아래 탭 막대: 먹색, 가운데 전투 탭이 솟아 있다 */
+#tabs {
+  flex: none; position: relative; display: grid; grid-template-columns: repeat(5, 1fr); align-items: start;
+  padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); background: var(--ink); border-top: 3px solid #000;
+}
+.tab-btn {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 2px 0; border: 0;
+  background: none; color: #cbbd9f; font-size: 0.75rem; font-weight: 800; cursor: pointer; touch-action: manipulation;
+}
+.tab-btn .px-icon { width: 32px; height: 32px; }
+.tab-btn .tab-ico { display: grid; place-items: center; width: 40px; height: 36px; }
+.tab-btn:active .tab-ico { transform: translateY(2px); }
+.tab-btn.on { margin-top: -26px; color: #fff4e0; }
+.tab-btn.on .tab-ico { width: 62px; height: 62px; border-radius: 50%; background: var(--seal); box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--hanji); }
+.tab-btn.on .px-icon { width: 34px; height: 34px; }
+.tab-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.new-dot { position: absolute; top: 0; left: 50%; margin-left: 10px; width: 12px; height: 12px; border-radius: 50%; background: #e0242b; box-shadow: 0 0 0 2px var(--ink); }
+.ad-slot { display: none; }
+#settings .btn.big-btn { margin-bottom: 0; }
+
+/* 낮은 화면(작은 휴대폰): 그림을 줄인다 */
+@media (max-height: 700px) {
+  #screen-menu h1.logo { font-size: 2.4rem; }
+  #screen-menu .subtitle { display: none; }
+  #screen-menu .play-btn { min-height: 66px; }
+  #screen-menu .play-btn .c-title { font-size: 2.1rem; }
+}
+/* 가로 화면: 왼쪽 그림·제목, 오른쪽 카드·플레이, 아래 탭 */
+@media (orientation: landscape) and (max-height: 560px) {
+  #screen-menu { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+  .lobby-top { grid-column: 1 / 3; }
+  .lobby-hero { grid-column: 1; grid-row: 2; justify-content: center; min-height: 0; overflow: hidden; padding-bottom: 6px; }
+  #menu-hero { flex: 0 1 auto; height: calc(100% - 64px); max-height: none; }
+  #screen-menu h1.logo { font-size: 2.3rem; }
+  .lobby-main { grid-column: 2; grid-row: 2; justify-content: center; padding-bottom: 6px; }
+  #tabs { grid-column: 1 / 3; grid-row: 3; padding-top: 4px; }
+  .tab-btn .tab-ico { height: 28px; } .tab-btn .px-icon { width: 26px; height: 26px; }
+  .tab-btn.on { margin-top: -18px; } .tab-btn.on .tab-ico { width: 50px; height: 50px; }
+  #screen-menu .play-btn { min-height: 60px; } #screen-menu .play-btn .c-title { font-size: 1.9rem; }
+  .map-card .thumb { height: 64px; }
+  .dots { margin-bottom: 8px; }
+}

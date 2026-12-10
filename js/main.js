@@ -23,6 +23,7 @@ import { mapToScreen } from './ui/input.js';
 import { newEnemies, loadSeen, saveSeen } from './ui/enemyIntro.js';
 import { initPlatform, sdkStore, createPlayTracker, watchMute } from './platform.js';
 import { createConfirm } from './ui/confirm.js';
+import { ACH_SEEN_KEY } from './ui/lobby.js';
 
 const MAX_FRAME_DT = 0.25;
 const SPEEDS = [1, 2];
@@ -188,6 +189,7 @@ const hud = createHud(document.getElementById('app'), {
     else startMap(id, true);
   },
   onContinue: continueRun,
+  onAchSeen: (n) => { try { store.setItem(ACH_SEEN_KEY, String(n)); } catch { /* 저장이 안 되면 다음에 다시 점이 뜬다 */ } },
   onSound: () => toggleSound('sfx'),
   onMusic: () => toggleSound('music'),
 });
@@ -196,6 +198,7 @@ function toggleSound(key) {
   ui[key] = !ui[key];
   applySound();
   saveSoundSettings(store, ui);
+  hud.showSound(ui);
   sound.unlock();
 }
 
@@ -206,7 +209,9 @@ function afterAction(soundName) {
 }
 
 function showMenu(s, r) {
-  hud.showMenu(s, r);
+  let achSeen = 0;
+  try { achSeen = Number(store.getItem(ACH_SEEN_KEY) ?? 0); } catch { /* 저장이 안 되면 0 */ }
+  hud.showMenu(s, r, { achSeen, ui });
 }
 
 function autosave() {

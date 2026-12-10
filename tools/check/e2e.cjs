@@ -142,6 +142,31 @@ async function flow(b, label, viewport, locale, url) {
     await m.click(close); await m.waitForTimeout(150);
     check(`메뉴: ${name} 창 열고 닫기`, open && !(await m.isVisible(sheet)));
   }
+  // 로비(§71): 스크롤 없이 한 화면, 설정 창, 업적 빨간 점, 맵 카드를 넘기면 플레이 버튼이 그 맵을 가리킨다
+  const noScroll = await m.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth + 1);
+  check('로비: 휴대폰에서 스크롤 없이 한 화면', noScroll);
+  await m.click('#btn-settings'); await m.waitForTimeout(250);
+  const lowS = await lowContrast(m, '#settings');
+  check('로비: 설정 창(언어·소리) 열림, 글자가 읽힌다', (await m.isVisible('#btn-lang')) && (await m.isVisible('#set-music')) && lowS.length === 0, lowS.slice(0, 3).join(', '));
+  await m.click('#set-music'); await m.waitForTimeout(100);
+  const musicOff = await m.evaluate(() => document.getElementById('set-music').classList.contains('off'));
+  await m.click('#set-music'); await m.waitForTimeout(100);
+  await m.click('#btn-close-settings'); await m.waitForTimeout(150);
+  check('로비: 설정 창 배경음 스위치·닫기', musicOff && !(await m.isVisible('#settings')));
+  await m.evaluate(() => {
+    localStorage.setItem('td-save-v1', JSON.stringify({ version: 1, unlocked: 2, records: { meadow: { bestWave: 30, stars: 3 } }, collection: {}, achievements: { firstClear: true }, totals: { kills: 0, golden: 0, mythicsUsed: [] } }));
+    localStorage.removeItem('td-ach-seen');
+  });
+  await m.reload(); await m.waitForTimeout(800);
+  const dotBefore = await m.isVisible('#btn-ach .new-dot');
+  await m.click('#btn-ach'); await m.waitForTimeout(150); await m.click('#btn-close-ach'); await m.waitForTimeout(100);
+  await m.reload(); await m.waitForTimeout(800);
+  check('로비: 새 업적 빨간 점, 업적 창을 보면 사라진다', dotBefore && !(await m.isVisible('#btn-ach .new-dot')));
+  const playBefore = await m.textContent('#btn-play');
+  await m.evaluate(() => document.querySelector('.map-slide[data-map="meadow"]').scrollIntoView({ inline: 'center', behavior: 'instant' }));
+  await m.waitForTimeout(400);
+  const playAfter = await m.textContent('#btn-play');
+  check('로비: 맵 카드를 넘기면 플레이 버튼이 그 맵으로', playBefore !== playAfter && /돌산/.test(playAfter), `${playBefore} → ${playAfter}`);
   await m.close();
 
   // 영어 화면: 한글이 남지 않는지, 글자가 넘치지 않는지 (휴대폰 세로·가로)
