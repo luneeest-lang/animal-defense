@@ -20,7 +20,8 @@ export const LOOKS = {
   ], props: 'reed' },
 };
 
-export function drawBoard2(x, map, cell) {
+export function drawBoard2(ctx, map, cell) {
+  let x = ctx;
   const L = LOOKS[map.id] ?? LOOKS.meadow;
   const W = map.cols * cell, H = map.rows * cell;
   const r = seeded(9);
@@ -45,46 +46,65 @@ export function drawBoard2(x, map, cell) {
   t.left.forEach(([px, py], i) => (i ? x.lineTo(px, py) : x.moveTo(px, py)));
   for (let i = t.right.length - 1; i >= 0; i--) x.lineTo(t.right[i][0], t.right[i][1]);
   x.closePath(); x.fill();
-  // 3. 단: 땅에 드리운 그림자 → 옆면(두께) → 체크 윗면 → 먹 테두리 → 윗면 위쪽 빛
-  const side = cell * 0.3, rad = cell * 0.16, pad = cell * 0.04;
-  (map.blocks ?? []).forEach((b, bi) => {
-    const Z = L.zones[bi % L.zones.length];
-    const x0 = b.c0 * cell + pad, y0 = b.r0 * cell + pad;
-    const w = (b.c1 - b.c0 + 1) * cell - pad * 2, h = (b.r1 - b.r0 + 1) * cell - pad * 2 - side;
-    x.fillStyle = 'rgba(42,36,32,0.28)';
-    x.beginPath(); x.roundRect(x0 + cell * 0.05, y0 + cell * 0.1, w, h + side, rad); x.fill();
-    x.fillStyle = Z.side;
-    x.beginPath(); x.roundRect(x0, y0 + side * 0.5, w, h + side * 0.5, rad); x.fill();
-    x.strokeStyle = INK; x.lineWidth = Math.max(2, cell * 0.045); x.stroke();
-    // 옆면 무늬
-    x.save(); x.beginPath(); x.roundRect(x0, y0 + side * 0.5, w, h + side * 0.5, rad); x.clip();
+  // 3. 단: 붙어 있는 칸은 한 덩어리로. 칸마다 이웃을 보고 바깥쪽에만 모서리·옆면·테두리를 그린다
+  const Z = L.zones[0];
+  const S = new Set();
+  for (const b of map.blocks ?? []) for (let c = b.c0; c <= b.c1; c++) for (let rr = b.r0; rr <= b.r1; rr++) S.add(c + ',' + rr);
+  const has = (c, rr) => S.has(c + ',' + rr);
+  const cells = [...S].map((k) => k.split(',').map(Number));
+  const side = cell * 0.3, rad = cell * 0.2, lw = Math.max(2, cell * 0.05);
+  // 칸 모양: 이웃이 없는 쪽만 둥글게. withSide=false면 윗면만(아래가 비면 옆면 높이만큼 짧다)
+  const shape = (c, rr, withSide, grow = 0) => {
+    const U = has(c, rr - 1), D = has(c, rr + 1), Lf = has(c - 1, rr), R = has(c + 1, rr);
+    const x0 = c * cell - grow, x1 = (c + 1) * cell + grow;
+    const y0 = rr * cell - grow, y1 = (rr + 1) * cell + grow - (D || withSide ? 0 : side);
+    const k = (a, b2) => (a || b2 ? 0 : rad + grow);
+    x.roundRect(x0, y0, x1 - x0, y1 - y0, [k(U, Lf), k(U, R), k(D, R), k(D, Lf)]);
+  };
+  // 겹쳐 칠해도 진해지지 않게 따로 그려 한 번에 얹는다
+  const layer = (alpha, dx, dy, fn) => {
+    const o = document.createElement('canvas'); o.width = W; o.height = H; const ox = o.getContext('2d');
+    const keep = x; fn(ox); x = keep; // fn이 ox에 그림
+    x.save(); x.globalAlpha = alpha; x.drawImage(o, dx, dy); x.restore();
+  };
+  const fillAll = (ctx, color, withSide, grow) => { ctx.fillStyle = color; for (const [c, rr] of cells) { const k = x; x = ctx; ctx.beginPath(); shape(c, rr, withSide, grow); ctx.fill(); x = k; } };
+  layer(0.28, cell * 0.06, cell * 0.12, (o) => fillAll(o, INK, true, 0));   // 그림자
+  fillAll(x, INK, true, lw * 0.6);                                          // 바깥 먹 테두리
+  fillAll(x, Z.side, true, 0);                                              // 옆면 색
+  // 옆면 무늬: 아래가 빈 칸의 옆면 띠에만
+  for (const [c, rr] of cells) {
+    if (has(c, rr + 1)) continue;
+    const fy = (rr + 1) * cell - side, x0 = c * cell;
+    x.save(); x.beginPath(); shape(c, rr, true); x.clip();
     x.strokeStyle = 'rgba(30,20,12,0.35)'; x.lineWidth = Math.max(1, cell * 0.02);
-    const fy = y0 + h, fh = side;
     if (Z.seam === 'brick' || Z.seam === 'stone') {
-      for (let k = 0, n = 0; k < w; k += cell * (Z.seam === 'brick' ? 0.22 : 0.36), n++) { x.beginPath(); x.moveTo(x0 + k, fy + (n % 2 ? fh * 0.5 : 0)); x.lineTo(x0 + k, fy + (n % 2 ? fh : fh * 0.5)); x.stroke(); }
-      x.beginPath(); x.moveTo(x0, fy + fh * 0.5); x.lineTo(x0 + w, fy + fh * 0.5); x.stroke();
+      const step = cell * (Z.seam === 'brick' ? 0.22 : 0.36);
+      for (let k = 0, n = c; k < cell; k += step, n++) { x.beginPath(); x.moveTo(x0 + k, fy + (n % 2 ? side * 0.5 : 0)); x.lineTo(x0 + k, fy + (n % 2 ? side : side * 0.5)); x.stroke(); }
+      x.beginPath(); x.moveTo(x0, fy + side * 0.5); x.lineTo(x0 + cell, fy + side * 0.5); x.stroke();
     } else if (Z.seam === 'plank') {
-      for (let k = cell * 0.25; k < w; k += cell * 0.5) { x.fillStyle = 'rgba(30,20,12,0.45)'; x.fillRect(x0 + k, fy, cell * 0.06, fh); }
+      x.fillStyle = 'rgba(30,20,12,0.45)'; x.fillRect(x0 + cell * 0.5, fy, cell * 0.06, side);
     } else {
-      for (let i = 0; i < w / (cell * 0.15); i++) { x.fillStyle = 'rgba(30,20,12,0.25)'; x.beginPath(); x.arc(x0 + r() * w, fy + fh * (0.3 + r() * 0.6), cell * 0.025, 0, Math.PI * 2); x.fill(); }
+      const rg = seeded(c * 31 + rr * 17 + 1);
+      for (let i = 0; i < 6; i++) { x.fillStyle = 'rgba(30,20,12,0.25)'; x.beginPath(); x.arc(x0 + rg() * cell, fy + side * (0.3 + rg() * 0.6), cell * 0.025, 0, Math.PI * 2); x.fill(); }
     }
     x.restore();
-    // 윗면: 칸마다 두 톤 체크
-    x.save(); x.beginPath(); x.roundRect(x0, y0, w, h, rad); x.clip();
-    for (let c = b.c0; c <= b.c1; c++) for (let rr = b.r0; rr <= b.r1; rr++) {
-      x.fillStyle = Z.top[(c + rr) % 2];
-      x.fillRect(c * cell, rr * cell, cell, cell);
-      if (Z.seam === 'plank') { x.strokeStyle = 'rgba(90,60,30,0.3)'; x.lineWidth = 1; for (const f of [0.33, 0.66]) { x.beginPath(); x.moveTo(c * cell, (rr + f) * cell); x.lineTo((c + 1) * cell, (rr + f) * cell); x.stroke(); } }
-      if (Z.seam === 'earth') { const rg = seeded(c * 13 + rr * 7); x.strokeStyle = 'rgba(60,100,40,0.35)'; x.lineWidth = Math.max(1, cell * 0.025); for (let k = 0; k < 3; k++) { const gx = (c + 0.15 + rg() * 0.7) * cell, gy = (rr + 0.2 + rg() * 0.6) * cell; x.beginPath(); x.moveTo(gx, gy); x.lineTo(gx - cell * 0.04, gy - cell * 0.08); x.moveTo(gx, gy); x.lineTo(gx + cell * 0.04, gy - cell * 0.08); x.stroke(); } }
-    }
-    // 위쪽 빛, 아래쪽 그늘
-    const g = x.createLinearGradient(0, y0, 0, y0 + h);
-    g.addColorStop(0, 'rgba(255,250,235,0.35)'); g.addColorStop(0.12, 'rgba(255,250,235,0)'); g.addColorStop(0.9, 'rgba(42,36,32,0)'); g.addColorStop(1, 'rgba(42,36,32,0.12)');
-    x.fillStyle = g; x.fillRect(x0, y0, w, h);
+  }
+  // 윗면: 칸마다 두 톤 체크 + 결
+  for (const [c, rr] of cells) {
+    x.save(); x.beginPath(); shape(c, rr, false); x.clip();
+    x.fillStyle = Z.top[(c + rr) % 2]; x.fillRect(c * cell, rr * cell, cell, cell);
+    if (Z.seam === 'plank') { x.strokeStyle = 'rgba(90,60,30,0.3)'; x.lineWidth = 1; for (const f of [0.33, 0.66]) { x.beginPath(); x.moveTo(c * cell, (rr + f) * cell); x.lineTo((c + 1) * cell, (rr + f) * cell); x.stroke(); } }
+    if (Z.seam === 'earth') { const rg = seeded(c * 13 + rr * 7); x.strokeStyle = 'rgba(60,100,40,0.35)'; x.lineWidth = Math.max(1, cell * 0.025); for (let k = 0; k < 3; k++) { const gx = (c + 0.15 + rg() * 0.7) * cell, gy = (rr + 0.2 + rg() * 0.6) * cell; x.beginPath(); x.moveTo(gx, gy); x.lineTo(gx - cell * 0.04, gy - cell * 0.08); x.moveTo(gx, gy); x.lineTo(gx + cell * 0.04, gy - cell * 0.08); x.stroke(); } }
+    // 위가 빈 칸: 위쪽 가장자리 빛
+    if (!has(c, rr - 1)) { const g = x.createLinearGradient(0, rr * cell, 0, rr * cell + cell * 0.25); g.addColorStop(0, 'rgba(255,250,235,0.45)'); g.addColorStop(1, 'rgba(255,250,235,0)'); x.fillStyle = g; x.fillRect(c * cell, rr * cell, cell, cell * 0.25); }
     x.restore();
-    x.strokeStyle = INK; x.lineWidth = Math.max(2, cell * 0.045);
-    x.beginPath(); x.roundRect(x0, y0, w, h, rad); x.stroke();
-  });
+    // 윗면과 옆면 사이 먹선
+    if (!has(c, rr + 1)) {
+      const y = (rr + 1) * cell - side, Lf = has(c - 1, rr) && !has(c - 1, rr + 1), R = has(c + 1, rr) && !has(c + 1, rr + 1);
+      x.strokeStyle = INK; x.lineWidth = lw * 0.7; x.beginPath();
+      x.moveTo(c * cell + (Lf || has(c - 1, rr) ? 0 : rad * 0.3), y); x.lineTo((c + 1) * cell - (R || has(c + 1, rr) ? 0 : rad * 0.3), y); x.stroke();
+    }
+  }
   // 4. 가장자리 꾸밈: 굽이 바깥 모서리와 판 가장자리
   const deco = seeded(21);
   const spots = [];
