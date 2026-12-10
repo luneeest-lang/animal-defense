@@ -819,13 +819,35 @@ export function createRenderer(canvas) {
     ctx.restore();
   }
 
+  // 민화 맵 받침 원판(§74): 발밑에 등급 색 원판. 일반은 한지색, 희귀 파랑, 전설 보라, 신화 분홍
+  function drawBaseDisc(grade, cx, feetY, s) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(42,36,32,0.3)';
+    ctx.beginPath();
+    ctx.ellipse(cx, feetY + s * 0.03, s * 0.4, s * 0.15, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = grade < 1 ? '#f3ead6' : GRADE_COLORS[grade];
+    ctx.beginPath();
+    ctx.ellipse(cx, feetY, s * 0.38, s * 0.13, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#2a2420';
+    ctx.lineWidth = Math.max(1.5, s * 0.035);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.beginPath();
+    ctx.ellipse(cx, feetY - s * 0.03, s * 0.25, s * 0.05, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
   // 신화 동물: 더 큰 20x20 그림, 돌아가는 무지개 오라와 반짝이, 위아래로 살짝 떠 있다
   function drawMythic(tower, cx, cy, cell, dpr, now, theme, stunned) {
     const unit = artUnit(1.15 * towerScale() * cell, (MYTHIC_SIZE * ART_SCALE), dpr);
     const s = unit * MYTHIC_SIZE * ART_SCALE;
     const bob = Math.round(Math.sin(now / 400 + tower.id) * s * 0.03 * dpr) / dpr;
     const feet = cy + s * 0.4;
-    if (theme !== 'sea') dropShadow(cx, feet, s * 0.38, s * 0.11, 0.35);
+    if (theme === 'minhwa') drawBaseDisc(3, cx, feet - s * 0.02, s * 0.95);
+    else if (theme !== 'sea') dropShadow(cx, feet, s * 0.38, s * 0.11, 0.35);
     const pulse = 0.5 + 0.5 * Math.sin(now / 320 + tower.id);
     const hue = now / 6;
     ctx.save();
@@ -982,8 +1004,11 @@ export function createRenderer(canvas) {
         return;
       }
       const awakened = tower.level >= AURA_LEVEL;
-      if (theme !== 'sea') dropShadow(cx, cy + s * 0.38, s * 0.36, s * 0.11, 0.32);
-      drawGradeRing(gradeOf(tower), cx, cy + s * 0.38, s);
+      if (theme === 'minhwa') drawBaseDisc(gradeOf(tower), cx, cy + s * 0.38, s);
+      else {
+        if (theme !== 'sea') dropShadow(cx, cy + s * 0.38, s * 0.36, s * 0.11, 0.32);
+        drawGradeRing(gradeOf(tower), cx, cy + s * 0.38, s);
+      }
       if (awakened) drawAuraGlow(tower, cx, cy, s, now);
       ctx.imageSmoothingEnabled = false;
       // 숨쉬기와 공격 반동: 발밑을 기준으로 늘였다 줄이고, 쏠 때 바라보는 쪽으로 툭 나간다 (기절하면 멈춘다)

@@ -5,13 +5,15 @@ import { TOWERS, MAX_LEVEL } from './towers.js';
 import { canBuild } from './path.js';
 import { WAVE_COUNT } from './waves.js';
 import { createGame, extendEndless, CONFIG } from './game.js';
+import { withLayout } from './layouts.js';
 import { MISSIONS } from './missions.js';
 import { cleanStats } from './stats.js';
 
 // 이어하기: 웨이브와 웨이브 사이의 상태만 저장한다(움직이는 몬스터는 저장하지 않는다).
 // 웨이브 도중에 나가면 그 웨이브가 시작되기 직전으로 돌아간다.
 // 2: 세로 민화 맵(7x10)으로 바뀌어 예전(16x10) 이어하기 저장은 자리가 맞지 않아 버린다
-export const RUN_VERSION = 2;
+// 3: 판마다 길 모양을 고르게 되어(layout) 예전 저장은 길이 맞지 않아 버린다
+export const RUN_VERSION = 3;
 
 export function isBetweenWaves(game) {
   return game.status === 'running' && game.enemies.length === 0 && game.spawnQueue.length === 0
@@ -22,6 +24,7 @@ export function snapshotGame(game) {
   return {
     version: RUN_VERSION,
     mapId: game.map.id,
+    layout: game.map.layout ?? 0,
     endless: !!game.endless,
     gold: game.gold,
     lives: game.lives,
@@ -81,7 +84,8 @@ function restoreMissions(game, snap) {
 // dex: 지금 도감 레벨 (저장 당시가 아니라 지금 것을 쓴다)
 export function restoreGame(snap, { dex = {} } = {}) {
   if (!snap || typeof snap !== 'object' || snap.version !== RUN_VERSION) return null;
-  const map = MAPS.find((m) => m.id === snap.mapId);
+  const base = MAPS.find((m) => m.id === snap.mapId);
+  const map = base && withLayout(base, snap.layout);
   if (!map) return null;
   const { gold, lives, waveNumber, clearedWave, summons, upgrades, mods, cardsTaken, cardChoices } = snap;
   // 무한 모드(예전 저장에는 없는 필드)는 30웨이브를 넘어서도 이어할 수 있다

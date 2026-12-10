@@ -49,7 +49,8 @@ test('저장했다가 되살리면 골드·생명·웨이브·동물·강화·�
   const g = midGame();
   const snap = JSON.parse(JSON.stringify(snapshotGame(g)));
   const r = restoreGame(snap);
-  assert.equal(r.map, forest);
+  assert.equal(r.map.id, forest.id);
+  assert.deepEqual(r.map.waypoints, forest.waypoints);
   for (const k of ['gold', 'lives', 'waveNumber', 'clearedWave', 'summons']) assert.equal(r[k], g[k], k);
   assert.deepEqual(r.upgrades, g.upgrades);
   assert.deepEqual(r.mods, g.mods);

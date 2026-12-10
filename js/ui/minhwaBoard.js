@@ -1,13 +1,9 @@
 // 민화·한지 화풍 맵 그리기 (docs/art-bible.md 4·6절). 세로 맵은 돌리지 않으니 맵 좌표 그대로 그린다.
-// - 바탕(한지·길·높은 단·돗자리)은 한 번 그려 두고 다시 쓴다(칸 크기·화면 배율이 바뀌면 다시 그린다)
+// - 바탕(땅·길 자국·발판)은 한 번 그려 두고 다시 쓴다(칸 크기·화면 배율이 바뀌면 다시 그린다)
 // - 요괴 문과 먹 소용돌이 블랙홀은 매 프레임 그린다
-import { trailShape } from './trail.js';
-
 export const HANJI = '#efe3c8';
 export const INK = '#2a2420';
 const SEAL = '#b8322a';
-const PATH = '#c9a46a';
-const WALL = '#6b4a2e';
 
 // 같은 그림이 나오게 씨앗이 있는 난수
 function seeded(seed) {
@@ -49,227 +45,182 @@ export function fillPaper(ctx, x, y, w, h) {
   ctx.restore();
 }
 
-// 바탕 한 장: 한지 + 송록 담채, 먹 붓 길, 높은 단(나무 벽·밝은 윗면·돗자리 자리)
-// 길: 둥근 굽이·들쭉날쭉한 가장자리의 흙길(바다는 물길). 몬스터가 걷는 꺾은선은 늘 이 안에 있다(ui/trail.js)
-function trailPoly(x, t, grow = 0) {
-  x.beginPath();
-  t.left.forEach(([px, py], i) => {
-    const s = t.samples[i];
-    const gx = px + s.nx * grow;
-    const gy = py + s.ny * grow;
-    if (i) x.lineTo(gx, gy);
-    else x.moveTo(gx, gy);
-  });
-  for (let i = t.right.length - 1; i >= 0; i--) {
-    const s = t.samples[i];
-    x.lineTo(t.right[i][0] - s.nx * grow, t.right[i][1] - s.ny * grow);
-  }
-  x.closePath();
-}
+// 바탕 한 장 (§74): 한지 결이 비치는 땅(바다는 물) 위에 몬스터가 다져 놓은 넓은 길 자국,
+// 길이 아닌 칸은 두툼한 체크 타일 발판. 붙어 있는 발판 칸은 한 덩어리로 이어 그린다
+const LOOK = {
+  ground: ['#d8bf92', '#cdb284'], lane: 'rgba(150,110,60,0.22)', water: false,
+  top: ['#ece4d2', '#ddd3bd'], side: '#8a8276', seam: 'stone',
+};
 
-function drawTrail(x, map, cell, look) {
-  const t = trailShape(map.waypoints, cell, 7);
-  const r = seeded(13);
-  const water = look.kind === 'raft';
-  const S = t.samples;
-  // 먹 번진 테두리: 조금 넓게 여러 번 옅게
-  for (let k = 0; k < 3; k++) {
-    x.fillStyle = `rgba(42,36,32,${0.09 + k * 0.03})`;
-    trailPoly(x, t, cell * (0.07 - k * 0.025));
-    x.fill();
-  }
-  x.fillStyle = look.path;
-  trailPoly(x, t);
-  x.fill();
-  x.save();
-  trailPoly(x, t);
-  x.clip();
-  // 가장자리는 진하게, 가운데는 밟혀서 밝게
-  x.lineJoin = 'round';
-  x.lineCap = 'round';
-  const band = (style, width, off) => {
-    x.strokeStyle = style;
-    x.lineWidth = width;
-    x.beginPath();
-    S.forEach((s, i) => {
-      const px = s.x + s.nx * off * s.half;
-      const py = s.y + s.ny * off * s.half;
-      if (i) x.lineTo(px, py);
-      else x.moveTo(px, py);
-    });
-    x.stroke();
-  };
-  const edge = water ? 'rgba(30,60,100,0.16)' : 'rgba(90,55,25,0.16)';
-  band(edge, cell * 0.16, 0.92);
-  band(edge, cell * 0.16, -0.92);
-  band(water ? 'rgba(255,255,255,0.18)' : 'rgba(255,240,205,0.28)', cell * 0.26, 0);
-  // 흙 얼룩(물길은 잔물결)
-  const n = Math.round(S.length * 1.2);
-  for (let i = 0; i < n; i++) {
-    const s = S[Math.floor(r() * S.length)];
-    const o = (r() * 2 - 1) * s.half * 0.85;
-    const px = s.x + s.nx * o;
-    const py = s.y + s.ny * o;
-    if (water) {
-      if (r() < 0.25) {
-        x.strokeStyle = 'rgba(255,255,255,0.35)';
-        x.lineWidth = Math.max(1, cell * 0.025);
-        x.beginPath();
-        x.arc(px, py, cell * 0.08, Math.PI * 1.15, Math.PI * 1.85);
-        x.stroke();
-      }
-    } else {
-      x.fillStyle = `rgba(90,60,30,${r() * 0.13})`;
-      x.fillRect(px, py, 1 + r() * 2.5, 1 + r() * 2);
-    }
-  }
-  // 조약돌: 길 가장자리 쪽에 드문드문(가운데는 비운다)
-  if (!water) {
-    for (let i = 0; i < S.length / 7; i++) {
-      const s = S[Math.floor(r() * S.length)];
-      const o = (r() < 0.5 ? -1 : 1) * s.half * (0.5 + r() * 0.35);
-      const rx = cell * (0.035 + r() * 0.035);
-      x.fillStyle = r() < 0.5 ? '#b0a596' : '#c9bfae';
-      x.strokeStyle = 'rgba(42,36,32,0.55)';
-      x.lineWidth = Math.max(1, cell * 0.018);
-      x.beginPath();
-      x.ellipse(s.x + s.nx * o, s.y + s.ny * o, rx, rx * 0.7, r() * Math.PI, 0, Math.PI * 2);
-      x.fill();
-      x.stroke();
-    }
-  }
-  x.restore();
-  // 길가: 흙길은 풀 포기, 물길은 갈대 대신 흰 물거품 점
-  for (let i = 0; i < S.length / 4; i++) {
-    const idx = Math.floor(r() * S.length);
-    const s = S[idx];
-    const side = r() < 0.5 ? 1 : -1;
-    const [ex, ey] = side > 0 ? t.left[idx] : t.right[idx];
-    if (water) {
-      x.fillStyle = 'rgba(255,255,255,0.5)';
-      x.beginPath();
-      x.arc(ex - s.nx * side * cell * 0.03, ey - s.ny * side * cell * 0.03, cell * (0.02 + r() * 0.025), 0, Math.PI * 2);
-      x.fill();
-      continue;
-    }
-    const h = cell * (0.1 + r() * 0.08);
-    x.strokeStyle = r() < 0.5 ? 'rgba(79,138,62,0.75)' : 'rgba(47,90,40,0.75)';
-    x.lineWidth = Math.max(1, cell * 0.025);
-    x.lineCap = 'round';
-    x.beginPath();
-    for (const lean of [-0.6, 0, 0.6]) {
-      x.moveTo(ex, ey);
-      x.lineTo(ex + lean * h * 0.5, ey - h * (1 - Math.abs(lean) * 0.3));
-    }
-    x.stroke();
-  }
-}
-
-const LOOK = { wash: '120,150,90', wall: WALL, top: ['#f6ecd6', '#e4d4b2'], kind: 'wood', path: PATH };
-
-function drawStatic(x, map, cell) {
-  const look = { ...LOOK, ...map.look };
+function drawGround(x, map, cell, look) {
   const W = map.cols * cell;
   const H = map.rows * cell;
   fillPaper(x, 0, 0, W, H);
-  const wash = x.createRadialGradient(W / 2, H * 0.45, cell, W / 2, H * 0.45, Math.max(W, H));
-  wash.addColorStop(0, `rgba(${look.wash},0.18)`);
-  wash.addColorStop(1, `rgba(${look.wash},0.05)`);
-  x.fillStyle = wash;
+  x.save();
+  x.globalAlpha = 0.82;
+  x.fillStyle = look.ground[0];
   x.fillRect(0, 0, W, H);
-  // 바다: 한지 위에 먹선 물결
-  if (look.kind === 'raft') {
-    const rw = seeded(5);
-    x.strokeStyle = `rgba(${look.wash},0.35)`;
-    x.lineWidth = Math.max(1, cell * 0.03);
-    for (let i = 0; i < map.cols * map.rows; i++) {
-      const wx = rw() * W;
-      const wy = rw() * H;
+  const r = seeded(9);
+  x.globalAlpha = 0.45;
+  for (let i = 0; i < map.cols * map.rows * 2; i++) {
+    x.fillStyle = i % 2 ? look.ground[1] : 'rgba(255,255,255,0.1)';
+    x.beginPath();
+    x.ellipse(r() * W, r() * H, cell * (0.2 + r() * 0.5), cell * (0.1 + r() * 0.25), 0, 0, Math.PI * 2);
+    x.fill();
+  }
+  x.restore();
+  if (look.water) {
+    x.strokeStyle = 'rgba(255,255,255,0.5)';
+    x.lineWidth = Math.max(1.5, cell * 0.035);
+    x.lineCap = 'round';
+    for (let i = 0; i < map.cols * map.rows * 0.6; i++) {
+      const wx = r() * W;
+      const wy = r() * H;
+      x.beginPath(); x.arc(wx, wy, cell * 0.14, Math.PI * 1.15, Math.PI * 1.85); x.stroke();
+    }
+  } else {
+    for (let i = 0; i < map.cols * map.rows * 1.3; i++) {
+      x.fillStyle = `rgba(90,70,40,${0.15 + r() * 0.2})`;
+      x.beginPath(); x.arc(r() * W, r() * H, cell * (0.02 + r() * 0.03), 0, Math.PI * 2); x.fill();
+    }
+  }
+}
+
+// 길 자국: 꺾은선을 굵고 둥글게 그어 몬스터가 다니는 줄을 읽기 쉽게 한다(굽이가 접히지 않는다)
+function drawLane(x, map, cell, look) {
+  x.save();
+  x.lineJoin = 'round';
+  x.lineCap = 'round';
+  const line = () => {
+    x.beginPath();
+    map.waypoints.forEach(([c, r], i) => (i ? x.lineTo((c + 0.5) * cell, (r + 0.5) * cell) : x.moveTo((c + 0.5) * cell, (r + 0.5) * cell)));
+  };
+  x.strokeStyle = look.lane;
+  x.lineWidth = cell * 0.8;
+  line(); x.stroke();
+  x.strokeStyle = look.water ? 'rgba(255,255,255,0.16)' : 'rgba(255,240,205,0.22)';
+  x.lineWidth = cell * 0.3;
+  line(); x.stroke();
+  x.restore();
+}
+
+// 발판: 칸마다 이웃을 보고 바깥쪽에만 둥근 모서리·옆면(두께)·먹 테두리를 그린다
+function drawPlatforms(x, map, cell, look) {
+  const W = map.cols * cell;
+  const H = map.rows * cell;
+  const S = new Set();
+  for (const b of map.blocks ?? []) for (let c = b.c0; c <= b.c1; c++) for (let r = b.r0; r <= b.r1; r++) S.add(`${c},${r}`);
+  const has = (c, r) => S.has(`${c},${r}`);
+  const cells = [...S].map((k) => k.split(',').map(Number));
+  const side = cell * 0.28;
+  const rad = cell * 0.2;
+  const lw = Math.max(2, cell * 0.05);
+  // 칸 모양. withSide=false면 윗면만(아래가 비면 옆면 높이만큼 짧다)
+  const shape = (ctx, c, r, withSide, grow = 0) => {
+    const U = has(c, r - 1), D = has(c, r + 1), L = has(c - 1, r), R = has(c + 1, r);
+    const x0 = c * cell - grow;
+    const y0 = r * cell - grow;
+    const y1 = (r + 1) * cell + grow - (D || withSide ? 0 : side);
+    const k = (a, b) => (a || b ? 0 : rad + grow);
+    ctx.roundRect(x0, y0, cell + grow * 2, y1 - y0, [k(U, L), k(U, R), k(D, R), k(D, L)]);
+  };
+  const fillAll = (ctx, color, withSide, grow) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    for (const [c, r] of cells) shape(ctx, c, r, withSide, grow);
+    ctx.fill();
+  };
+  // 그림자는 따로 그려 한 번에 얹는다(겹친 곳이 진해지지 않게)
+  const o = document.createElement('canvas');
+  o.width = Math.ceil(W);
+  o.height = Math.ceil(H);
+  fillAll(o.getContext('2d'), INK, true, 0);
+  x.save();
+  x.globalAlpha = 0.26;
+  x.drawImage(o, cell * 0.06, cell * 0.12, W, H);
+  x.restore();
+  fillAll(x, INK, true, lw * 0.6);
+  fillAll(x, look.side, true, 0);
+  for (const [c, r] of cells) {
+    // 옆면 무늬: 아래가 빈 칸의 옆면 띠에만
+    if (!has(c, r + 1)) {
+      const fy = (r + 1) * cell - side;
+      const x0 = c * cell;
+      x.save();
+      x.beginPath(); shape(x, c, r, true); x.clip();
+      x.strokeStyle = 'rgba(30,20,12,0.35)';
+      x.fillStyle = 'rgba(30,20,12,0.35)';
+      x.lineWidth = Math.max(1, cell * 0.02);
+      if (look.seam === 'plank') {
+        x.fillRect(x0 + cell * 0.5, fy, cell * 0.06, side);
+      } else if (look.seam === 'earth') {
+        const rg = seeded(c * 31 + r * 17 + 1);
+        for (let i = 0; i < 6; i++) { x.beginPath(); x.arc(x0 + rg() * cell, fy + side * (0.3 + rg() * 0.6), cell * 0.025, 0, Math.PI * 2); x.fill(); }
+      } else {
+        for (let k = 0, n = c; k < cell; k += cell * 0.36, n++) {
+          x.beginPath(); x.moveTo(x0 + k, fy + (n % 2 ? side * 0.5 : 0)); x.lineTo(x0 + k, fy + (n % 2 ? side : side * 0.5)); x.stroke();
+        }
+        x.beginPath(); x.moveTo(x0, fy + side * 0.5); x.lineTo(x0 + cell, fy + side * 0.5); x.stroke();
+      }
+      x.restore();
+    }
+    // 윗면: 두 톤 체크 + 재질 결 + 위가 빈 칸의 가장자리 빛
+    x.save();
+    x.beginPath(); shape(x, c, r, false); x.clip();
+    x.fillStyle = look.top[(c + r) % 2];
+    x.fillRect(c * cell, r * cell, cell, cell);
+    const rg = seeded(c * 13 + r * 7 + 2);
+    if (look.seam === 'plank') {
+      x.strokeStyle = 'rgba(90,60,30,0.3)';
+      x.lineWidth = 1;
+      for (const f of [0.33, 0.66]) { x.beginPath(); x.moveTo(c * cell, (r + f) * cell); x.lineTo((c + 1) * cell, (r + f) * cell); x.stroke(); }
+    } else if (look.seam === 'earth') {
+      x.strokeStyle = 'rgba(60,100,40,0.35)';
+      x.lineWidth = Math.max(1, cell * 0.025);
+      for (let k = 0; k < 3; k++) {
+        const gx = (c + 0.15 + rg() * 0.7) * cell;
+        const gy = (r + 0.2 + rg() * 0.6) * cell;
+        x.beginPath(); x.moveTo(gx, gy); x.lineTo(gx - cell * 0.04, gy - cell * 0.08); x.moveTo(gx, gy); x.lineTo(gx + cell * 0.04, gy - cell * 0.08); x.stroke();
+      }
+    } else if (rg() < 0.4) {
+      x.strokeStyle = 'rgba(80,70,60,0.22)';
+      x.lineWidth = 1;
+      const sx = (c + 0.15 + rg() * 0.4) * cell;
+      const sy = (r + 0.2 + rg() * 0.5) * cell;
+      x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx + cell * 0.18, sy + cell * 0.06); x.lineTo(sx + cell * 0.26, sy - cell * 0.04); x.stroke();
+    }
+    if (!has(c, r - 1)) {
+      const g = x.createLinearGradient(0, r * cell, 0, r * cell + cell * 0.25);
+      g.addColorStop(0, 'rgba(255,250,235,0.45)');
+      g.addColorStop(1, 'rgba(255,250,235,0)');
+      x.fillStyle = g;
+      x.fillRect(c * cell, r * cell, cell, cell * 0.25);
+    }
+    x.restore();
+    // 윗면과 옆면 사이 먹선
+    if (!has(c, r + 1)) {
+      const y = (r + 1) * cell - side;
+      x.strokeStyle = INK;
+      x.lineWidth = lw * 0.7;
       x.beginPath();
-      x.arc(wx, wy, cell * 0.16, Math.PI * 1.1, Math.PI * 1.9);
-      x.arc(wx + cell * 0.3, wy, cell * 0.16, Math.PI * 1.1, Math.PI * 1.9);
+      x.moveTo(c * cell + (has(c - 1, r) ? 0 : rad * 0.3), y);
+      x.lineTo((c + 1) * cell - (has(c + 1, r) ? 0 : rad * 0.3), y);
       x.stroke();
     }
   }
+}
 
-  drawTrail(x, map, cell, look);
-
-  // 높은 단: 그림자 → 나무 벽 → 밝은 윗면 → 먹 테두리 → 송록 담채 → 자리마다 점선 돗자리
-  const wall = Math.max(6, cell * 0.2);
-  const pad = Math.max(2, cell * 0.06);
-  const rad = cell * 0.2;
-  for (const b of map.blocks ?? []) {
-    const x0 = b.c0 * cell + pad;
-    const y0 = b.r0 * cell + pad;
-    const w = (b.c1 - b.c0 + 1) * cell - pad * 2;
-    const h = (b.r1 - b.r0 + 1) * cell - pad * 2 - wall;
-    x.fillStyle = 'rgba(42,36,32,0.18)';
-    x.beginPath(); x.roundRect(x0 + cell * 0.08, y0 + cell * 0.12, w, h + wall, rad); x.fill();
-    x.fillStyle = look.wall;
-    x.beginPath(); x.roundRect(x0, y0 + wall, w, h, rad); x.fill();
-    x.strokeStyle = 'rgba(30,20,12,0.35)';
-    x.lineWidth = 1;
-    if (look.kind === 'stone') {
-      // 돌 벽: 엇갈린 돌 줄눈
-      for (let k = rad, n = 0; k < w - rad; k += cell * 0.34, n++) {
-        x.beginPath(); x.moveTo(x0 + k, y0 + h + (n % 2 ? wall * 0.5 : 0)); x.lineTo(x0 + k, y0 + h + (n % 2 ? wall : wall * 0.5)); x.stroke();
-      }
-      x.beginPath(); x.moveTo(x0 + rad, y0 + h + wall * 0.5); x.lineTo(x0 + w - rad, y0 + h + wall * 0.5); x.stroke();
-    } else {
-      for (let k = rad; k < w - rad; k += cell * 0.26) {
-        x.beginPath(); x.moveTo(x0 + k, y0 + h); x.lineTo(x0 + k, y0 + h + wall); x.stroke();
-      }
-    }
-    const top = x.createLinearGradient(0, y0, 0, y0 + h);
-    top.addColorStop(0, look.top[0]);
-    top.addColorStop(1, look.top[1]);
-    x.fillStyle = top;
-    x.beginPath(); x.roundRect(x0, y0, w, h, rad); x.fill();
-    x.strokeStyle = INK;
-    x.lineWidth = Math.max(1.5, cell * 0.035);
-    x.stroke();
-    x.fillStyle = `rgba(${look.wash},0.14)`;
-    x.beginPath(); x.roundRect(x0 + pad, y0 + pad, w - pad * 2, h - pad * 2, rad * 0.7); x.fill();
-    if (look.kind === 'raft') {
-      // 뗏목: 세로 통나무 결과 가로 밧줄 두 줄
-      x.strokeStyle = 'rgba(90,60,30,0.35)';
-      for (let k = x0 + cell * 0.2; k < x0 + w - cell * 0.1; k += cell * 0.2) {
-        x.beginPath(); x.moveTo(k, y0 + pad); x.lineTo(k, y0 + h - pad); x.stroke();
-      }
-      x.strokeStyle = 'rgba(60,40,20,0.6)';
-      x.lineWidth = Math.max(1, cell * 0.04);
-      for (const f of [0.12, 0.88]) {
-        x.beginPath(); x.moveTo(x0, y0 + h * f); x.lineTo(x0 + w, y0 + h * f); x.stroke();
-      }
-      x.lineWidth = 1;
-    } else if (look.kind === 'stone') {
-      // 돌 윗면: 잔금 몇 개
-      const rs = seeded(b.c0 * 31 + b.r0 * 7 + 3);
-      x.strokeStyle = 'rgba(80,70,60,0.25)';
-      for (let k = 0; k < (b.c1 - b.c0 + 1) * (b.r1 - b.r0 + 1); k++) {
-        const sx = x0 + rs() * w;
-        const sy = y0 + rs() * h;
-        x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx + cell * 0.18, sy + cell * 0.06); x.lineTo(sx + cell * 0.26, sy - cell * 0.04); x.stroke();
-      }
-    }
-    for (let c = b.c0; c <= b.c1; c++) {
-      for (let rr = b.r0; rr <= b.r1; rr++) {
-        x.strokeStyle = 'rgba(150,110,60,0.55)';
-        x.lineWidth = Math.max(1, cell * 0.028);
-        x.setLineDash([cell * 0.06, cell * 0.045]);
-        x.beginPath();
-        x.ellipse((c + 0.5) * cell, (rr + 0.5) * cell + cell * 0.14, cell * 0.32, cell * 0.12, 0, 0, Math.PI * 2);
-        x.stroke();
-        x.setLineDash([]);
-      }
-    }
-  }
+function drawStatic(x, map, cell) {
+  const look = { ...LOOK, ...map.look };
+  drawGround(x, map, cell, look);
+  drawLane(x, map, cell, look);
+  drawPlatforms(x, map, cell, look);
 }
 
 const cache = { key: '', canvas: null };
 // 바탕을 그린다(맵 좌표 0,0이 판 왼쪽 위). dpr: 화면 배율
 export function drawMinhwaBoard(ctx, map, cell, dpr) {
-  const key = `${map.id}:${cell}:${dpr}`;
+  const key = `${map.id}#${map.layout ?? 0}:${cell}:${dpr}`;
   if (cache.key !== key) {
     const c = document.createElement('canvas');
     c.width = Math.ceil(map.cols * cell * dpr);

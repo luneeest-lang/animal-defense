@@ -1,4 +1,5 @@
 import { MAPS } from './data/maps.js';
+import { withLayout, pickLayout } from './core/layouts.js';
 import {
   createGame, summonTower, canMerge, mergeTowers, snapMergeTarget, sellTower, callNextWave, step, upgradeAnimal, chooseCard,
 } from './core/game.js';
@@ -76,6 +77,7 @@ if (!run) clearRun(store);
 
 let game = null;
 let mapId = null;
+const lastLayout = {}; // 맵 id → 바로 전 판의 길 모양 번호
 let selectedTower = null;
 // { towerId, x, y, map } 끌고 있는 타워, 포인터 위치(캔버스 CSS 픽셀), 맵 좌표(칸 단위)
 let drag = null;
@@ -294,7 +296,9 @@ function startMap(id, endless = false) {
   if (endless && !save.records[id]?.stars) return;
   run = null;
   clearRun(store);
-  enterGame(createGame(map, undefined, { endless, dex: dexLevels(save.collection) }));
+  // 길 모양은 판마다 무작위 (바로 전 판과 같은 모양은 피한다)
+  lastLayout[id] = pickLayout(map, Math.random, lastLayout[id]);
+  enterGame(createGame(withLayout(map, lastLayout[id]), undefined, { endless, dex: dexLevels(save.collection) }));
   tutorial = tutorialStarts(store, id, endless) ? createTutorial() : null;
 }
 

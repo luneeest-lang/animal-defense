@@ -62,3 +62,22 @@ export function pointToCell(px, py, width, height, cols, rows) {
   if (px < 0 || py < 0 || px >= width || py >= height) return null;
   return { col: Math.floor((px / width) * cols), row: Math.floor((py / height) * rows) };
 }
+
+// 길이 아닌 칸을 가로로 긴 직사각형 발판들로 나눈다
+export function fillBlocks(map) {
+  const path = pathCells(map);
+  const free = new Set();
+  for (let c = 0; c < map.cols; c++) for (let r = 0; r < map.rows; r++) if (!path.has(`${c},${r}`)) free.add(`${c},${r}`);
+  const blocks = [];
+  for (let r = 0; r < map.rows; r++) for (let c = 0; c < map.cols; c++) {
+    if (!free.has(`${c},${r}`)) continue;
+    let c1 = c;
+    while (free.has(`${c1 + 1},${r}`)) c1++;
+    const rowFree = (rr) => { for (let k = c; k <= c1; k++) if (!free.has(`${k},${rr}`)) return false; return true; };
+    let r1 = r;
+    while (r1 + 1 < map.rows && rowFree(r1 + 1)) r1++;
+    for (let k = c; k <= c1; k++) for (let rr = r; rr <= r1; rr++) free.delete(`${k},${rr}`);
+    blocks.push({ c0: c, c1, r0: r, r1 });
+  }
+  return blocks;
+}

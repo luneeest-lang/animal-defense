@@ -1,67 +1,85 @@
 // 맵: 세로 7x10 민화·한지 맵 3개 (docs/art-bible.md 6절). 좌표는 칸 단위 [col, row].
 // id는 저장 기록(별·최고 웨이브·잠금·도감)의 키라서 맵 모양이 바뀌어도 그대로 둔다.
 // name: 난이도 이름, place: 메뉴에 함께 보여주는 배경 이름, theme: 'minhwa'(한지 그리기, ui/minhwaBoard.js)
-// hpMult: 몬스터 체력 배율(난이도), bossAbilities: 보스 고유 능력을 쓰는지
+// bossAbilities: 보스 고유 능력을 쓰는지
+// layouts: 길 모양들 {waypoints, hpMult}. 맨 위 waypoints·blocks·hpMult는 0번 모양(메뉴 그림, 기본값)
 // blocks: 높은 단 {c0~c1 칸, r0~r1 줄}. 단 위 칸에만 동물을 놓는다(core/path.js canBuild)
-// look: 민화 맵 바탕 색과 단 모양(ui/minhwaBoard.js). wash 담채, wall 단 벽, top 단 윗면 위·아래 색, kind 단 무늬
+// look: 맵 그림(ui/minhwaBoard.js). ground 땅(물) 두 색, lane 길 자국, water 물길인지, top 발판 체크 두 색, side 발판 옆면, seam 재질 결(stone·earth·plank)
+import { fillBlocks } from '../core/path.js';
+
 export const MAPS = [
-  // 초급 돌산: 길이 가장 길다(27칸). 오른쪽 위 문에서 ㄹ자로 세 번 돌아 왼쪽 아래로. 바위 단 4개
+  // 초급 돌산: 길이 가장 길고 많이 꺾인다
   {
     id: 'meadow',
     name: '초급',
     place: '돌산',
     theme: 'minhwa',
-    hpMult: 1, // 균형 40판: 98%
     bossAbilities: false,
     cols: 7,
     rows: 10,
-    waypoints: [[6, 0], [6, 2], [0, 2], [0, 5], [6, 5], [6, 8], [0, 8], [0, 9]],
     blocked: [],
-    blocks: [
-      { c0: 0, c1: 5, r0: 0, r1: 1 },
-      { c0: 1, c1: 6, r0: 3, r1: 4 },
-      { c0: 0, c1: 5, r0: 6, r1: 7 },
-      { c0: 1, c1: 6, r0: 9, r1: 9 },
+    // 길 모양 8개 중 하나를 판마다 고른다(core/layouts.js). 길이 아닌 칸은 모두 발판. 체력 배율은 모양마다 따로
+    layouts: [
+      { waypoints: [[4, 0], [4, 3], [6, 3], [6, 5], [2, 5], [2, 3], [0, 3], [0, 7], [2, 7], [2, 9], [6, 9], [6, 7]], hpMult: 1 },
+      { waypoints: [[1, 0], [6, 0], [6, 2], [3, 2], [3, 4], [5, 4], [5, 9], [2, 9], [2, 6], [0, 6], [0, 9]], hpMult: 1 },
+      { waypoints: [[4, 0], [6, 0], [6, 3], [2, 3], [2, 0], [0, 0], [0, 5], [2, 5], [2, 8], [6, 8], [6, 6]], hpMult: 1 },
+      { waypoints: [[2, 0], [6, 0], [6, 3], [1, 3], [1, 5], [5, 5], [5, 7], [1, 7], [1, 9], [5, 9]], hpMult: 1 },
+      { waypoints: [[4, 0], [1, 0], [1, 3], [6, 3], [6, 8], [3, 8], [3, 6], [0, 6], [0, 9], [2, 9]], hpMult: 1 },
+      { waypoints: [[4, 0], [2, 0], [2, 3], [0, 3], [0, 7], [3, 7], [3, 4], [5, 4], [5, 9], [0, 9]], hpMult: 1 },
+      { waypoints: [[4, 0], [1, 0], [1, 2], [5, 2], [5, 4], [0, 4], [0, 6], [5, 6], [5, 9], [1, 9]], hpMult: 1 },
+      { waypoints: [[3, 0], [5, 0], [5, 3], [1, 3], [1, 5], [6, 5], [6, 9], [3, 9], [3, 7], [0, 7], [0, 9]], hpMult: 1 },
     ],
-    look: { wash: '110,130,150', wall: '#6f6a62', top: ['#f1ece2', '#ddd6c8'], kind: 'stone' },
+    look: { ground: ['#d8bf92', '#cdb284'], lane: 'rgba(150,110,60,0.24)', top: ['#ece4d2', '#ddd3bd'], side: '#8a8276', seam: 'stone' },
   },
   {
     id: 'forest',
     name: '중급',
     place: '숲',
     theme: 'minhwa',
-    hpMult: 1.2, // 균형 40판: 83% (tools/sim/balance.mjs)
     bossAbilities: true,
     cols: 7,
     rows: 10,
-    // 위 왼쪽 요괴 문에서 단 사이를 ㄹ자로 돌아 아래 왼쪽 블랙홀로
-    waypoints: [[0, 0], [0, 3], [6, 3], [6, 7], [0, 7], [0, 9]],
     blocked: [],
-    blocks: [
-      { c0: 1, c1: 6, r0: 0, r1: 2 },
-      { c0: 0, c1: 5, r0: 4, r1: 6 },
-      { c0: 1, c1: 6, r0: 8, r1: 9 },
+    // 길 모양 8개 중 하나를 판마다 고른다(core/layouts.js). 길이 아닌 칸은 모두 발판. 체력 배율은 모양마다 따로
+    layouts: [
+      { waypoints: [[0, 0], [0, 4], [3, 4], [3, 1], [6, 1], [6, 6], [3, 6], [3, 9], [1, 9]], hpMult: 1.2 },
+      { waypoints: [[4, 0], [6, 0], [6, 3], [2, 3], [2, 6], [5, 6], [5, 8], [0, 8], [0, 5]], hpMult: 1.2 },
+      { waypoints: [[2, 0], [2, 4], [4, 4], [4, 2], [6, 2], [6, 6], [2, 6], [2, 9], [6, 9]], hpMult: 1.2 },
+      { waypoints: [[6, 0], [6, 2], [1, 2], [1, 4], [5, 4], [5, 7], [1, 7], [1, 9], [5, 9]], hpMult: 1.2 },
+      { waypoints: [[0, 0], [0, 4], [2, 4], [2, 0], [6, 0], [6, 5], [4, 5], [4, 8], [0, 8]], hpMult: 1.2 },
+      { waypoints: [[1, 0], [3, 0], [3, 2], [6, 2], [6, 5], [2, 5], [2, 7], [5, 7], [5, 9], [2, 9]], hpMult: 1.2 },
+      { waypoints: [[1, 0], [5, 0], [5, 3], [2, 3], [2, 7], [4, 7], [4, 5], [6, 5], [6, 8]], hpMult: 1.2 },
+      { waypoints: [[1, 0], [4, 0], [4, 4], [1, 4], [1, 9], [3, 9], [3, 6], [6, 6], [6, 9]], hpMult: 1.2 },
     ],
-    look: { wash: '120,150,90', wall: '#6b4a2e', top: ['#f6ecd6', '#e4d4b2'], kind: 'wood' },
+    look: { ground: ['#c9b07c', '#bda36f'], lane: 'rgba(110,80,40,0.26)', top: ['#a9c977', '#98ba66'], side: '#6b4a2e', seam: 'earth' },
   },
-  // 고급 바다: 세로 물길 세 줄을 오르내린다. 단은 한 칸 폭의 뗏목 4개
+  // 고급 바다: 물길. 먹구멍(소용돌이)이 판 안쪽에 있기도 하다
   {
     id: 'canyon',
     name: '고급',
     place: '바다',
     theme: 'minhwa',
-    hpMult: 2.3, // 뗏목이 물길 두 줄 사이에 있어 동물이 양쪽을 친다. 균형 40판: 50%
     bossAbilities: true,
     cols: 7,
     rows: 10,
-    waypoints: [[1, 0], [1, 8], [3, 8], [3, 1], [5, 1], [5, 9]],
     blocked: [],
-    blocks: [
-      { c0: 0, c1: 0, r0: 0, r1: 9 },
-      { c0: 2, c1: 2, r0: 0, r1: 7 },
-      { c0: 4, c1: 4, r0: 2, r1: 9 },
-      { c0: 6, c1: 6, r0: 0, r1: 9 },
+    // 길 모양 8개 중 하나를 판마다 고른다(core/layouts.js). 길이 아닌 칸은 모두 발판. 체력 배율은 모양마다 따로
+    layouts: [
+      { waypoints: [[6, 0], [6, 3], [2, 3], [2, 0], [0, 0], [0, 5], [3, 5], [3, 8]], hpMult: 2.3 },
+      { waypoints: [[5, 0], [1, 0], [1, 3], [5, 3], [5, 6], [0, 6], [0, 9], [2, 9]], hpMult: 2.3 },
+      { waypoints: [[1, 0], [1, 4], [4, 4], [4, 1], [6, 1], [6, 6], [1, 6], [1, 8]], hpMult: 2.3 },
+      { waypoints: [[2, 0], [2, 2], [6, 2], [6, 7], [3, 7], [3, 9], [1, 9], [1, 5], [4, 5]], hpMult: 2.3 },
+      { waypoints: [[6, 0], [6, 3], [1, 3], [1, 8], [4, 8], [4, 5], [6, 5], [6, 8]], hpMult: 2.3 },
+      { waypoints: [[3, 0], [6, 0], [6, 3], [2, 3], [2, 5], [5, 5], [5, 7], [0, 7], [0, 5]], hpMult: 2.3 },
+      { waypoints: [[5, 0], [1, 0], [1, 4], [4, 4], [4, 6], [2, 6], [2, 8], [6, 8], [6, 6]], hpMult: 2.3 },
+      { waypoints: [[1, 0], [1, 2], [4, 2], [4, 7], [1, 7], [1, 9], [6, 9], [6, 6]], hpMult: 2.3 },
     ],
-    look: { wash: '60,100,150', wall: '#7a5530', top: ['#e9d3a8', '#d3b483'], kind: 'raft', path: '#8fb3cc' },
+    look: { ground: ['#86b6cf', '#79a9c3'], lane: 'rgba(255,255,255,0.2)', water: true, top: ['#deb27a', '#cf9f66'], side: '#7a5530', seam: 'plank' },
   },
 ];
+
+// 0번 길 모양을 기본으로 깔아 둔다 (판을 시작할 때는 core/layouts.js withLayout으로 바꿔 입힌다)
+for (const m of MAPS) {
+  Object.assign(m, { waypoints: m.layouts[0].waypoints, hpMult: m.layouts[0].hpMult, layout: 0 });
+  m.blocks = fillBlocks(m);
+}

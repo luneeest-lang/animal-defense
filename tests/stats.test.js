@@ -1,12 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MAPS } from '../js/data/maps.js';
+import { FIXED_MEADOW } from './fixtures.js';
 import { createGame, addTower, step } from '../js/core/game.js';
 import { createEnemy } from '../js/core/enemies.js';
 import { snapshotGame, restoreGame } from '../js/core/snapshot.js';
 import { resultStats } from '../js/core/stats.js';
 
-const meadow = MAPS[0];
+const meadow = FIXED_MEADOW;
 function field(type, enemyType = 'soldier') {
   const g = createGame(meadow);
   g.countdown = null;

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MAPS } from '../js/data/maps.js';
+import { FIXED_MEADOW } from './fixtures.js';
 import { TOWERS } from '../js/data/towers.js';
 import { MYTHICS } from '../js/data/mythics.js';
 import {
@@ -62,7 +63,7 @@ test('카드를 더하면 모은 장수가 쌓이고, 오른 도감 레벨을 �
 });
 
 test('도감 레벨만큼 그 동물·신화의 피해가 레벨당 3% 오른다 (보통 판·무한 모드 모두)', () => {
-  const map = MAPS[0];
+  const map = FIXED_MEADOW;
   const plain = createGame(map);
   const boosted = createGame(map, undefined, { dex: { squirrel: 5, phoenix: 10 } });
   const a = addTower(plain, 'squirrel', 5, 3);
@@ -84,7 +85,7 @@ test('도감 레벨만큼 그 동물·신화의 피해가 레벨당 3% 오른다
 });
 
 test('이어하기는 지금 도감 레벨로 되살린다', () => {
-  const g = createGame(MAPS[0], undefined, { dex: { squirrel: 2 } });
+  const g = createGame(FIXED_MEADOW, undefined, { dex: { squirrel: 2 } });
   const snap = JSON.parse(JSON.stringify(snapshotGame(g)));
   assert.deepEqual(restoreGame(snap, { dex: { squirrel: 4 } }).dex, { squirrel: 4 });
   assert.deepEqual(restoreGame(snap).dex, {});

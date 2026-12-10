@@ -1,13 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MAPS } from '../js/data/maps.js';
+import { FIXED_MEADOW } from './fixtures.js';
 import { ENEMIES } from '../js/data/enemies.js';
 import { SPRITES, ENEMY_LOOK } from '../js/data/sprites.js';
 import { buildWaves } from '../js/core/waves.js';
 import { createGame, addTower, step } from '../js/core/game.js';
 import { createEnemy } from '../js/core/enemies.js';
 
-const meadow = MAPS[0];
+const meadow = FIXED_MEADOW;
 const count = (w, type) => w.groups.filter((g) => g.type === type).reduce((s, g) => s + g.count, 0);
 function field(towerType) {
   const g = createGame(meadow);

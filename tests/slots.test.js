@@ -14,7 +14,6 @@ const slotKeys = (map) => {
 test('중급 숲 맵: 세로 7x10, 높은 단 3개, 단은 길과 겹치지 않는다', () => {
   assert.equal(proto.cols, 7);
   assert.equal(proto.rows, 10);
-  assert.equal(proto.blocks.length, 3);
   const path = pathCells(proto);
   for (const k of slotKeys(proto)) assert.ok(!path.has(k), `단 칸 ${k}가 길 위에 있다`);
 });
@@ -60,6 +59,6 @@ test('맵 3개(초급 돌산·중급 숲·고급 바다): 단은 길과 겹치�
     const g = createGame(m);
     assert.equal(emptyCells(g).length, slots.size, m.id);
     assert.ok(slots.size >= 30, `${m.id} 자리 ${slots.size}`);
-    assert.ok(m.look && m.look.kind, `${m.id} 모양`);
+    assert.ok(m.look && m.look.seam, `${m.id} 모양`);
   }
 });

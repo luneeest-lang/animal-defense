@@ -15,3 +15,18 @@ export const LEGACY_MAPS = [
   },
 ];
 export const LEGACY_MEADOW = LEGACY_MAPS[0];
+
+// 길 모양이 판마다 바뀌기 전의 세로 초급 돌산(7x10). 적·동물 자리가 정해진 전투 규칙 테스트용
+import { MAPS } from '../js/data/maps.js';
+export const FIXED_MEADOW = {
+  ...MAPS[0],
+  hpMult: 1,
+  layout: 0,
+  waypoints: [[6, 0], [6, 2], [0, 2], [0, 5], [6, 5], [6, 8], [0, 8], [0, 9]],
+  blocks: [
+    { c0: 0, c1: 5, r0: 0, r1: 1 },
+    { c0: 1, c1: 6, r0: 3, r1: 4 },
+    { c0: 0, c1: 5, r0: 6, r1: 7 },
+    { c0: 1, c1: 6, r0: 9, r1: 9 },
+  ],
+};

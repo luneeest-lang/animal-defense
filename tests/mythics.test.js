@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MAPS } from '../js/data/maps.js';
+import { FIXED_MEADOW } from './fixtures.js';
 import { positionAt } from '../js/core/path.js';
 import {
   createGame, addTower, emptyCells, canMerge, spawnEnemy, step, effectiveStats, sellTower, upgradeAnimal,
@@ -8,7 +9,7 @@ import {
 import { MYTHICS, GRADE_NAMES, gradeOf } from '../js/data/mythics.js';
 import { findMaterials, canCraft, craftMythic, mythicStats, RECIPE_LEVELS } from '../js/core/mythics.js';
 
-const meadow = MAPS[0];
+const meadow = FIXED_MEADOW;
 const running = () => {
   const g = createGame(meadow);
   g.waveNumber = 1;

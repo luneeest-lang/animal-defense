@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MAPS } from '../js/data/maps.js';
+import { FIXED_MEADOW } from './fixtures.js';
 import { CARDS, drawCards } from '../js/data/cards.js';
 import { createEnemy } from '../js/core/enemies.js';
 import {
@@ -9,7 +10,7 @@ import {
 import { towerStats } from '../js/core/towers.js';
 import { BOSS_INTRO } from '../js/core/waves.js';
 
-const meadow = MAPS[0];
+const meadow = FIXED_MEADOW;
 const seq = (...values) => { let i = 0; return () => values[i++ % values.length]; };
 // 1웨이브가 보스 웨이브인 짧은 게임
 const twoWaves = [
