@@ -212,6 +212,22 @@ async function flow(b, label, viewport, locale, url) {
     const themed = await pm.evaluate(() => document.body.classList.contains('theme-minhwa'));
     check(`맵 ${id}: 시작·소환·한지 테마`, (await pm.isVisible('#screen-game')) && (await num(pm, '#stat-gold')) === 200 && themed);
   }
+  // 결과 창(승리): 보상·도감 레벨 업·업적·통계 글자가 한지 위에서 읽히는지(노란 글씨가 안 보이던 문제, §72)
+  await pm.evaluate(() => {
+    document.getElementById('result').hidden = false;
+    document.getElementById('result-title').textContent = '승리!';
+    document.getElementById('result-detail').textContent = '남은 생명 20';
+    const rw = document.getElementById('result-rewards'); rw.hidden = false;
+    rw.innerHTML = '<div class="rs-title">보상</div><div class="rw-cards"><span class="rw-card"><b>×3</b></span><span class="rw-card mythic"><b>×1</b></span></div>'
+      + '<div class="rw-ups"><span class="rw-label">도감 레벨 업</span><span class="rw-up">8→9</span><span class="rw-up">2→3</span></div>';
+    const ach = document.getElementById('result-ach'); ach.hidden = false;
+    ach.innerHTML = '<div class="rs-title">업적 달성</div><div class="ach-got"><b>첫 승리</b><span>×2</span></div>';
+    document.getElementById('result-stats').innerHTML = '<div class="rs-summary"><div class="rs-chip"><span class="rs-label">처치</span><b>629</b></div></div>'
+      + '<div class="rs-title">피해량 순위</div><div class="rs-rows"><div class="rs-row"><span class="rs-rank">1</span><span class="rs-icon"></span><span class="rs-main"><span class="rs-name">해태<small>처치 201</small></span></span><span class="rs-val">12k<small>40%</small></span></div></div>';
+  });
+  await pm.waitForTimeout(300);
+  const lowR = await lowContrast(pm, '#result');
+  check('결과 창 글자가 읽힌다(대비 4.5 이상)', lowR.length === 0, lowR.slice(0, 4).join(', '));
   check('브라우저 확인창(confirm)이 한 번도 뜨지 않는다', nativeDialogs === 0, String(nativeDialogs));
   // 신화를 만들 수 있을 때(ready) 신화 버튼이 눈에 띄게 달라져야 한다(한지 화풍 규칙이 덮어써 사라졌던 문제, §70)
   const readyLook = await pm.evaluate(() => {
