@@ -169,6 +169,29 @@ async function flow(b, label, viewport, locale, url) {
   check('로비: 맵 카드를 넘기면 플레이 버튼이 그 맵으로', playBefore !== playAfter && /돌산/.test(playAfter), `${playBefore} → ${playAfter}`);
   await m.close();
 
+  // 점검 고침(§73): 무한 모드 딱지는 손가락 크기, 다음 웨이브 보너스 글씨는 12px·대비 4.5 이상, 태블릿 로비는 위가 비지 않는다
+  for (const [name, vp] of [['휴대폰', { width: 390, height: 844 }], ['태블릿', { width: 820, height: 1180 }]]) {
+    const q = await b.newPage({ viewport: vp, locale: 'ko-KR', hasTouch: true });
+    await q.addInitScript(() => {
+      localStorage.setItem('td-tutorial', 'done');
+      localStorage.setItem('td-save-v1', JSON.stringify({ version: 1, unlocked: 2, records: { meadow: { bestWave: 30, stars: 3, endlessBest: 12 } }, collection: {}, achievements: {}, totals: { kills: 0, golden: 0, mythicsUsed: [] } }));
+    });
+    await q.goto(BASE); await q.waitForTimeout(800);
+    const look = await q.evaluate(() => {
+      const e = document.querySelector('.endless-btn').getBoundingClientRect();
+      const top = document.querySelector('.lobby-top').getBoundingClientRect().bottom;
+      const hero = document.getElementById('menu-hero').getBoundingClientRect();
+      return { endlessH: e.height, endlessW: e.width, gap: hero.top - top, heroW: hero.width, scroll: document.documentElement.scrollHeight > innerHeight + 1 };
+    });
+    check(`${name} 로비: 무한 모드 딱지가 손가락 크기(44px 이상)`, look.endlessH >= 44 && look.endlessW >= 44, `${look.endlessW | 0}x${look.endlessH | 0}`);
+    check(`${name} 로비: 그림 위가 비지 않고 스크롤 없음`, look.gap < 90 && !look.scroll, `빈 곳 ${look.gap | 0}px`);
+    await q.click('#btn-play'); await q.waitForTimeout(700);
+    const bonus = await q.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.wave-bonus')).fontSize));
+    const lowW = await lowContrast(q, '#btn-wave');
+    check(`${name} 전투: 다음 웨이브 보너스 글씨 12px 이상·읽힘`, bonus >= 12 && lowW.length === 0, `${bonus}px ${lowW.join(', ')}`);
+    await q.close();
+  }
+
   // 영어 화면: 한글이 남지 않는지, 글자가 넘치지 않는지 (휴대폰 세로·가로)
   for (const [name, vp] of [['세로', { width: 375, height: 667 }], ['가로', { width: 844, height: 390 }]]) {
     const e = await b.newPage({ viewport: vp, locale: 'en-US' });

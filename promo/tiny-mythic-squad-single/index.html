@@ -1124,6 +1124,24 @@ html, body { background: #efe3c8; }
 #mission .m-goal { color: #ffe680; }
 .dex-lv { color: #7a5a08; }
 
+/* ── UI 점검 고침 (§73) ── */
+/* 1. 무한 모드 딱지: 손가락으로 누르기 좋은 크기(44px), 글씨 12px 이상 */
+#screen-menu .map-slide .endless-btn {
+  top: -8px; right: -8px; min-width: 64px; min-height: 50px; flex-direction: column; gap: 0; padding: 4px 10px; border-radius: 14px;
+  box-shadow: 0 0 0 2px #fff4e0, 0 3px 0 2px var(--ink);
+}
+#screen-menu .map-slide .endless-btn .e-title { font-size: 0.85rem; }
+#screen-menu .map-slide .endless-btn .e-sub { font-size: 0.75rem; }
+/* 2. 로비 그림은 남는 공간 가운데에. 태블릿처럼 큰 세로 화면은 로비 전체를 키운다 */
+.lobby-hero { justify-content: center; }
+@media (min-width: 700px) and (min-height: 900px) {
+  #screen-menu { zoom: 1.4; height: calc(100dvh / 1.4); }
+}
+/* 3. 다음 웨이브 보너스: 12px, 흰 글씨 */
+.wave-left { font-size: 0.8rem; }
+.wave-bonus { font-size: 0.75rem; color: #fff; text-shadow: 0 1px 0 var(--seal-dark); }
+.wave-ico .px-icon { width: 18px; height: 18px; }
+
 </style>
 </head>
 <body>
