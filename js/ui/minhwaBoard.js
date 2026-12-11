@@ -104,6 +104,14 @@ function drawLane(x, map, cell, look) {
   x.restore();
 }
 
+// 발판 칸 하나의 세로 범위. 윗면은 늘 칸을 꽉 채우고(동물 받침이 옆면에 걸치지 않게),
+// 아래가 빈 칸의 옆면(두께)은 칸 밖 아래 칸 쪽으로 늘어진다
+export const PLATFORM_SIDE = 0.24;
+export function platformRect(has, c, r, cell, withSide) {
+  const drop = withSide && !has(c, r + 1) ? cell * PLATFORM_SIDE : 0;
+  return { y0: r * cell, y1: (r + 1) * cell + drop };
+}
+
 // 발판: 칸마다 이웃을 보고 바깥쪽에만 둥근 모서리·옆면(두께)·먹 테두리를 그린다
 function drawPlatforms(x, map, cell, look) {
   const W = map.cols * cell;
@@ -112,17 +120,15 @@ function drawPlatforms(x, map, cell, look) {
   for (const b of map.blocks ?? []) for (let c = b.c0; c <= b.c1; c++) for (let r = b.r0; r <= b.r1; r++) S.add(`${c},${r}`);
   const has = (c, r) => S.has(`${c},${r}`);
   const cells = [...S].map((k) => k.split(',').map(Number));
-  const side = cell * 0.28;
+  const side = cell * PLATFORM_SIDE;
   const rad = cell * 0.2;
   const lw = Math.max(2, cell * 0.05);
-  // 칸 모양. withSide=false면 윗면만(아래가 비면 옆면 높이만큼 짧다)
+  // 칸 모양. withSide=false면 윗면만
   const shape = (ctx, c, r, withSide, grow = 0) => {
     const U = has(c, r - 1), D = has(c, r + 1), L = has(c - 1, r), R = has(c + 1, r);
-    const x0 = c * cell - grow;
-    const y0 = r * cell - grow;
-    const y1 = (r + 1) * cell + grow - (D || withSide ? 0 : side);
+    const { y0, y1 } = platformRect(has, c, r, cell, withSide);
     const k = (a, b) => (a || b ? 0 : rad + grow);
-    ctx.roundRect(x0, y0, cell + grow * 2, y1 - y0, [k(U, L), k(U, R), k(D, R), k(D, L)]);
+    ctx.roundRect(c * cell - grow, y0 - grow, cell + grow * 2, y1 - y0 + grow * 2, [k(U, L), k(U, R), k(D, R), k(D, L)]);
   };
   const fillAll = (ctx, color, withSide, grow) => {
     ctx.fillStyle = color;
@@ -144,7 +150,7 @@ function drawPlatforms(x, map, cell, look) {
   for (const [c, r] of cells) {
     // 옆면 무늬: 아래가 빈 칸의 옆면 띠에만
     if (!has(c, r + 1)) {
-      const fy = (r + 1) * cell - side;
+      const fy = (r + 1) * cell;
       const x0 = c * cell;
       x.save();
       x.beginPath(); shape(x, c, r, true); x.clip();
@@ -199,7 +205,7 @@ function drawPlatforms(x, map, cell, look) {
     x.restore();
     // 윗면과 옆면 사이 먹선
     if (!has(c, r + 1)) {
-      const y = (r + 1) * cell - side;
+      const y = (r + 1) * cell;
       x.strokeStyle = INK;
       x.lineWidth = lw * 0.7;
       x.beginPath();
