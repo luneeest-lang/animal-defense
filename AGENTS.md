@@ -1,0 +1,187 @@
+# 인수인계: 쪼꼬미 신수단 (Tiny Mythic Squad)
+
+이 저장소를 처음 여는 AI 작업자를 위한 문서예요. 이 파일만 읽으면 바로 이어서 작업할 수 있게 정리했어요.
+더 자세한 결정 이력은 설계 문서(아래 5절)에 번호(§1~§79)로 쌓여 있어요.
+
+- 저장소: `luneeest-lang/animal-defense`, 작업 브랜치 `main` (다른 브랜치 없음)
+- 배포 주소: https://luneeest-lang.github.io/animal-defense/ (`main`에 푸시하면 자동 배포)
+- 마지막 상태: 커밋 `a34c77e` (2026-12-11). 단위 테스트 427개, 브라우저 검사 77개 모두 통과
+
+---
+
+## 1. 게임 한 줄 요약
+
+세로 화면 휴대폰용 **합성 타워 디펜스**. 아기 동물을 무작위로 소환하고, 같은 동물·같은 단계끼리 끌어 합쳐 키우고,
+각성한 동물들을 모아 한국 신화 신수로 조합해서, 요괴 문에서 나와 먹구멍(블랙홀)으로 가는 요괴를 막아요.
+그림은 **민화·한지 화풍** (먹선, 한지 바탕, 도트 그림).
+
+- 동물 5종 × 4단계(아기·청년·성체·각성): squirrel 다람쥐, elephant 코끼리, penguin 펭귄, eagle 독수리, snake 뱀
+- 신수 5종: phoenix 봉황, gumiho 구미호, cheonma 천마, haetae 해태, girin 기린
+- 맵 3개 (세로 7×10칸). **기록 id와 화면 이름이 달라요**: `meadow`=초급 돌산, `forest`=중급 숲, `canyon`=고급 바다
+- 30웨이브 + 무한 모드. 보스 6종, 일반 요괴 8종, 황금 두꺼비
+- 판마다 길 모양이 무작위(맵마다 여러 layout), 길 모양마다 몬스터 체력 배율을 따로 맞춤
+- 카드(보스 잡은 뒤 3장 중 1장), 판 중 미션, 동물 특성(처음 각성할 때 2개 중 1개), 업적 12개, 도감 레벨
+- 엽전(게임 안 재화)과 상점: 도감 카드, 판 도움, 받침 원판 무늬. **진짜 돈 결제 없음**
+- 튜토리얼, 새 몬스터 안내, 기록 옮기기(저장 코드), 한국어/영어, 효과음·배경음(Web Audio로 직접 합성)
+- CrazyGames SDK 연결 (`js/platform.js`, CrazyGames에서 열렸을 때만 불러옴)
+
+## 2. 사용자와 일하는 규칙 (꼭 지키기)
+
+1. **답은 한국어로.** 쉬운 말로, 짧게. 사용자는 개발자가 아니에요. 화면 사진으로 문제를 알려 주는 경우가 많아요.
+2. **큰 기능은 먼저 짧은 설계나 그림(목업)을 보여 주고** 승인을 받은 뒤 만들어요. 작은 버그 수정은 바로 고쳐도 돼요.
+3. **테스트를 먼저 쓰고** 구현해요 (`tests/*.test.js`, `node:test`). 그리기 코드도 계산 부분을 순수 함수로 빼서 시험해요.
+4. 게임 규칙·수치가 바뀌면 **균형 시뮬레이션**을 돌려요 (3절). 그림만 바뀌면 생략해도 되고, 생략했다고 말해 줘요.
+5. 매번 **브라우저 검사(e2e)** 를 돌려요. 영어 화면에 한글이 남지 않는지, 글자 대비·넘침도 여기서 봐요.
+6. 화면 모습이 바뀌면 **홍보물(커버 3장, 영상 2개)**, **파일 하나짜리 게임**, **zip** 을 다시 만들어요 (3절).
+7. 설계 문서(`docs/superpowers/specs/2026-10-25-tower-defense-design.md`) 끝에 **새 § 번호로 무엇을·왜 바꿨는지** 적어요. 기능이 늘면 `promo/LISTING.md` 기능 목록도 고쳐요.
+8. 끝나면 **`main`에 커밋하고 푸시**해요. 커밋 메시지는 영어 한 줄 제목. PR은 사용자가 원할 때만.
+9. 출시는 **휴대폰(세로) 전용**이에요. 컴퓨터 화면 플레이는 따로 확인하지 않아도 돼요. 휴대폰을 가로로 돌리면 "세로로 돌려 주세요" 안내가 덮어요.
+10. 작업 환경에서는 github.io에 접속해 확인할 수 없어요. 끝날 때 "휴대폰으로 확인해 주세요" 와 배포 주소를 알려 줘요 (푸시 후 1~2분 뒤 반영).
+11. 바꾼 결과는 스크린샷(전/후)으로 보여 주면 사용자가 이해하기 쉬워요. 스크린샷은 저장소 밖에 저장해요 (저장소에 넣지 않기).
+
+## 3. 명령어 모음
+
+필요한 것: Node 18+ (작업 환경은 22), Python 3, Playwright + Chromium (e2e·홍보물), ffmpeg (영상), npx esbuild (파일 하나짜리, 자동 다운로드).
+`package.json`에 외부 의존성은 없어요. Playwright는 전역에 설치된 것을 `require('playwright')`로 써요 (없으면 `npm i -D playwright && npx playwright install chromium`).
+
+```bash
+# 로컬 서버 (ES 모듈이라 file://로는 안 열려요). 자주 꺼지니 검사 전에 살아 있는지 확인
+python3 -m http.server 8123          # http://localhost:8123/
+
+# 단위 테스트 (427개)
+node --test tests/*.test.js          # = npm test
+
+# 브라우저 검사 (77개, 서버가 8123에 떠 있어야 함). 마지막 줄 "FAILED: 0/77"이면 통과
+node tools/check/e2e.cjs
+
+# 균형 시뮬레이션: 맵마다 봇이 80판. 목표 승률 돌산 ~100%, 숲 ~85%, 바다 ~50%
+node tools/sim/balance.mjs 80
+# 길 모양별 체력 배율 다시 찾기 → 결과를 js/data/maps.js layouts[].hpMult에 손으로 옮김
+node tools/maps/calibrate.mjs <meadow|forest|canyon> 40
+
+# 홍보물 (서버 필요). 커버 3장
+node tools/promo/capture.cjs promo && node tools/promo/make.cjs promo
+# 가로 영상
+node tools/promo/video.cjs promo
+ffmpeg -y -ss 1 -i promo/_raw.webm -t 17 -c:v libx264 -crf 23 -pix_fmt yuv420p -an promo/preview-1920x1080.mp4 && rm promo/_raw.webm
+# 세로 영상
+node tools/promo/video.cjs promo portrait
+ffmpeg -y -ss 1 -i promo/_raw.webm -t 17 -vf scale=1080:1620:flags=neighbor -c:v libx264 -crf 23 -pix_fmt yuv420p -an promo/preview-1080x1620.mp4 && rm promo/_raw.webm
+
+# 파일 하나짜리 게임 (약 580KB) 과 zip (66개 파일)
+node tools/promo/single.mjs promo/tiny-mythic-squad-single/index.html
+python3 tools/promo/package.py promo/tiny-mythic-squad-web.zip
+```
+
+마지막 균형 결과 (2026-12, 특성 추가 후 재조정): 돌산 100%, 숲 80%, 바다 57%.
+
+### 화면을 빨리 띄워 보는 요령
+
+Playwright `page.evaluate` 안에서 모듈을 직접 불러 원하는 판을 만들고 이어하기 저장에 넣은 뒤 "이어하기"를 누르면 돼요.
+
+```js
+await page.addInitScript(() => localStorage.setItem('td-tutorial', 'done')); // 튜토리얼 건너뛰기
+await page.goto('http://localhost:8123/');
+await page.evaluate(async () => {
+  const { createGame, addTower, emptyCells } = await import('./js/core/game.js');
+  const { withLayout } = await import('./js/core/layouts.js');
+  const { MAPS } = await import('./js/data/maps.js');
+  const { snapshotGame } = await import('./js/core/snapshot.js');
+  const g = createGame(withLayout(MAPS[2], 0));            // 바다 맵, 0번 길 모양
+  for (const [c, r] of emptyCells(g)) addTower(g, 'penguin', c, r, 1);
+  localStorage.setItem('td-run-v1', JSON.stringify(snapshotGame(g)));
+});
+await page.goto('http://localhost:8123/');
+await page.click('#btn-continue');
+```
+
+휴대폰 화면은 `viewport: { width: 390, height: 844 }`, 사람이 볼 스크린샷은 `deviceScaleFactor: 2`.
+임시 스크립트는 `tools/_x.cjs` 같은 곳에 두었다가 끝나면 지워요.
+
+## 4. 구조
+
+빌드 도구 없는 순수 ES 모듈 + Canvas. `index.html`이 `js/main.js`를 불러요.
+
+| 폴더/파일 | 내용 |
+|---|---|
+| `js/core/` | 화면을 모르는 게임 규칙. 모두 node로 테스트됨 |
+| `js/core/game.js` | 한 판의 상태(`createGame`), `step`, 소환·합성·판매·강화, CONFIG(시작 골드 250, 생명 20, 소환 50+5/5웨이브), 특성 효과(`chooseTrait`, `isPicking`, `traitShot`) |
+| `js/core/path.js` | 길 칸, `canBuild`, `fillBlocks`(길 아닌 칸을 발판으로, 맨 아랫줄 제외) |
+| `js/core/layouts.js` | 판마다 길 모양 고르기(`withLayout`, `pickLayout`) |
+| `js/core/enemies.js`, `towers.js`, `waves.js`, `mythics.js` | 적 이동·피해·독·표식, 타워 발사, 30웨이브 구성, 신수 조합 |
+| `js/core/missions.js`, `achievements.js`, `dex.js`, `stats.js` | 판 중 미션, 업적, 도감 카드·레벨, 결과 통계 |
+| `js/core/shop.js` | 엽전 계산(`runCoins`), 사기(`buyCard/buyBoost/buyDisc`), 판 도움 적용(`applyBoost`) |
+| `js/core/snapshot.js` | 이어하기 저장/불러오기(검증 포함) |
+| `js/data/` | 수치와 도트 그림. **밸런스 수치는 여기서만** 바꿔요 (`towers.js`, `enemies.js`, `maps.js`, `mythics.js`, `traits.js`, `shop.js`, `cards.js`) |
+| `js/data/minhwaSprites.js`, `motionCurves.js` | 자동 생성 파일. 손으로 고치지 말고 `tools/art/build_minhwa.py`, `tools/art/blender/motion_curves.py`로 다시 만들어요 |
+| `js/ui/render.js` | 캔버스 그리기 본체(동물·적·효과·받침 원판) |
+| `js/ui/minhwaBoard.js` | 민화 맵 바탕(한지·길·발판·가장자리 장식). 발판 모양 `platformRect` |
+| `js/ui/hud.js` | DOM 화면들(로비, 상점, 도감, 업적, 결과, 카드, 특성 창 등) |
+| `js/ui/tutorial.js`, `tutorialView.js` | 튜토리얼 단계 (summon→merge→wave→upgrade→trait→mythic→done) |
+| `js/ui/sound.js` | 효과음·배경음 (소리 파일 없음) |
+| `js/ui/discs.js` | 상점 받침 원판 무늬 |
+| `js/i18n.js` | 한국어/영어 글자. **새 글자는 반드시 두 언어 모두** 넣기 (e2e가 영어 화면의 한글을 잡아요) |
+| `js/storage.js` | 기록 저장 `td-save-v1` (검증·예전 저장 호환) |
+| `js/savecode.js` | 기록 옮기기 코드, 두 기기 기록 합치기 |
+| `js/platform.js` | CrazyGames SDK |
+| `js/main.js` | 모두 연결하는 곳 (입력, 화면 전환, 판 시작·끝) |
+| `css/` | 스타일. 한지 화풍, 두툼한 버튼 |
+| `tests/` | 단위 테스트 (파일당 한 기능) |
+| `tools/check/e2e.cjs` | 브라우저 검사 |
+| `tools/sim/` | 균형 봇·시뮬레이션 |
+| `tools/maps/` | 길 모양 만들기·고르기·체력 배율 맞추기 |
+| `tools/promo/` | 커버·영상·zip·파일 하나짜리 만들기 |
+| `tools/art/` | 그림 원본(`src/`)과 도트 변환 스크립트 |
+| `tools/proto/` | 예전 맵 시안 (참고용) |
+| `promo/` | 웹게임 사이트 제출물과 `LISTING.md`(제출 문구·파일 설명) |
+| `docs/art-bible.md` | 화풍 기준서 (색, 모양, 크기 규칙). 그림을 새로 그리기 전에 읽기 |
+| `docs/art-provenance.md` | 그림 출처 기록 |
+| `.claude/skills/` | 참고용 게임 개발 가이드 (UI/UX, 타워 디펜스, 손맛, 그림 만들기). 다른 AI도 그냥 읽으면 돼요 |
+| `.github/workflows/pages.yml` | 푸시 → 테스트 → 캐시 무효화(`tools/cache-bust.mjs`) → GitHub Pages 배포 |
+
+### localStorage 키
+
+| 키 | 내용 |
+|---|---|
+| `td-save-v1` | 기록: `{version, unlocked, records:{맵id:{bestWave,stars,endlessBest}}, collection, achievements, totals, shop:{coins,discs,disc,boost,winDay}}` |
+| `td-run-v1` | 진행 중인 판(이어하기) |
+| `td-tutorial` | `'done'`이면 튜토리얼 끝 |
+| `td-lang` | 언어 |
+| `td-sound-v2` | 소리 설정 (`v1`은 예전 키) |
+| `td-seen-enemies`, `td-ach-seen` | 새 몬스터 안내·업적 빨간 점 |
+
+저장 형식을 바꿀 때는 `storage.js`의 정리 함수(`clean*`)와 `savecode.js`(내보내기·합치기)를 함께 고치고, 예전 저장이 그대로 열리는지 테스트해요.
+
+## 5. 설계 이력 찾기
+
+`docs/superpowers/specs/2026-10-25-tower-defense-design.md`에 § 번호로 모든 변경이 있어요 (§49는 없음). 자주 보는 곳:
+
+- §5 게임 규칙, §11 랜덤 소환·합성, §21 30웨이브·카드·보스, §23 등급·신화 조합
+- §40 영어, §41 제출 자료, §56 CrazyGames
+- §63 민화 화풍 전환, §71 모바일 UI, §73 UI 점검
+- §74 맵 구조와 판마다 바뀌는 길, §75 맨 아랫줄은 소환 안 함
+- §76 동물 특성, §77 출시 전 다듬기, §78 엽전·상점, §79 발판 끝 칸
+
+처음 구현 계획은 `docs/superpowers/plans/2026-10-25-tower-defense.md` (초기 기록이라 지금 코드와 다른 곳이 많아요).
+
+## 6. 함정 (전에 실제로 겪은 것)
+
+- 맵 id `meadow/forest/canyon`은 예전 기록 호환 때문에 그대로예요. 화면 이름(돌산/숲/바다)과 헷갈리지 않기.
+- 수치를 바꾸면 초기값을 고정한 테스트가 깨질 수 있어요. 같은 커밋에서 테스트도 맞춰요.
+- 특성 고르기 창이 떠 있는 동안 게임이 멈춰요(`isPicking`). 각성을 다루는 테스트는 `chooseTrait`를 먼저 불러야 진행돼요.
+- 기록 옮기기 버튼(`#btn-transfer`)은 설정 창 안에 있어요. e2e에서는 설정을 먼저 열어야 해요.
+- 판 도움 "두둑한 주머니"를 쓰면 시작 골드가 250이 아니라 300이에요.
+- 효과음 이름 중 `'error'`는 없어요. 없는 소리를 부르지 않기.
+- 한국어 줄바꿈은 `word-break: keep-all`. 버튼·카드 글자가 넘치면 e2e가 잡아요.
+- 맨 아랫줄 칸은 발판이 아니라 장식 자리예요(소환 불가, §75). 발판 끝 칸의 옆면(절벽)은 칸 밖 아래로 그려요(§79).
+- 받침 원판 무늬는 가운데가 동물에 가려서 가장자리에 그려요.
+- 로컬 서버(8123)가 자주 꺼져요. e2e가 connection refused면 서버부터 다시 켜요.
+- `promo/bg-*.png`, `tools/art/out/`은 `.gitignore`에 있어요 (임시 산출물).
+
+## 7. 다음에 할 만한 것 (사용자가 아직 요청하지 않음)
+
+- 실제 휴대폰에서 한 판 끝까지 해 보고 느낌 맞추기 (특히 상점 값: 카드 60, 신화 300, 판 도움 40~50, 무늬 150~300. 사용자가 해 보고 조정을 요청할 수 있어요)
+- 홍보 영상에 특성 고르기 장면 넣기
+- 도감에 특성 설명 보여 주기, 결과 화면에 고른 특성 보여 주기
+- 특성 고를 때 효과음
+- 광고는 아직 없음 (게임 화면 안에는 넣지 않기로 함, 맵 선택·결과창 `.ad-slot` 자리만)
