@@ -127,10 +127,11 @@ def _drop_orphans(img):
 
 
 def to_sprite(part, size, height, colors, outline, max_width=None):
-    """그림 하나를 size x size 칸에 height 높이(테두리 포함)로 넣는다."""
+    """그림 하나를 size x size 칸에 height 높이(테두리 포함)로 넣는다. outline=None이면 바깥 테두리를 두르지 않는다."""
     part = part.crop(part.getbbox())
-    inner_h = height - 2
-    max_w = (max_width or size) - 2
+    pad = 2 if outline else 0
+    inner_h = height - pad
+    max_w = (max_width or size) - pad
     k = min(inner_h / part.height, max_w / part.width)
     w, h = max(1, round(part.width * k)), max(1, round(part.height * k))
     small = part.resize((w, h), Image.BOX)
@@ -141,7 +142,9 @@ def to_sprite(part, size, height, colors, outline, max_width=None):
     small = small.crop(small.getbbox())
     w, h = small.size
     canvas = Image.new('RGBA', (size, size), (0, 0, 0, 0))
-    canvas.alpha_composite(small, ((size - w) // 2, size - 1 - h))
+    canvas.alpha_composite(small, ((size - w) // 2, size - pad // 2 - h))
+    if not outline:
+        return canvas
     # 바깥 테두리 한 칸
     px = canvas.load()
     add = []

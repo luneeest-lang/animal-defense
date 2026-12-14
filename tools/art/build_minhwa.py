@@ -25,11 +25,16 @@ GLOW = {'tol': 200, 'chroma': 90}   # 각성 단계 옅은 금빛 번짐을 바�
 PLAIN = {}
 # 기본 동물(§82): 깔끔한 정령 5종. 저장 호환을 위해 id는 예전 동물 이름 그대로다
 # (squirrel=불씨 도토리새, elephant=이끼 돌거북, penguin=물방울 이무기, eagle=구름 병아리, snake=여우불)
-SPIRIT = {'tol': 236, 'chroma': 20}
+SPIRIT = {'tol': 236, 'chroma': 20, 'fringe': True}
+def sprite_height(img):
+    bb = img.getbbox()
+    return bb[3] - bb[1]
+
+
 SHEETS = [
     ('spirit-fire.png', 4, SPIRIT, [('animal', 'squirrel', h) for h in STAGE_HEIGHTS]),
-    ('spirit-turtle.png', 4, SPIRIT, [('animal', 'elephant', h) for h in (21, 26, 24, 30)]),
-    ('spirit-water.png', 4, SPIRIT, [('animal', 'penguin', h) for h in (19, 27, 26, 29)]),
+    ('spirit-turtle.png', 4, SPIRIT, [('animal', 'elephant', h) for h in STAGE_HEIGHTS]),
+    ('spirit-water.png', 4, SPIRIT, [('animal', 'penguin', h) for h in STAGE_HEIGHTS]),
     ('spirit-cloud.png', 4, SPIRIT, [('animal', 'eagle', h) for h in STAGE_HEIGHTS]),
     ('spirit-fox.png', 4, SPIRIT, [('animal', 'snake', h) for h in STAGE_HEIGHTS]),
     ('haetae.jpg', 1, PLAIN, [('mythic', 'haetae', 38)]),
@@ -86,8 +91,16 @@ def build():
             if kind == 'skip':
                 continue
             if kind == 'animal':
-                img = to_sprite(part, 32, height, 12, INK)
+                # 정령은 바깥 먹선 없이 (§83). 옆으로 넓은 그림은 폭에 걸려 키가 덜 크므로,
+                # 앞 단계보다 확실히 크게(각성은 성체 이상) 되는 높이를 찾는다
                 d = data['animals'].setdefault(name, {'imgs': []})
+                prev = sprite_height(d['imgs'][-1]) if d['imgs'] else 0
+                need = prev if len(d['imgs']) == 3 else prev + 1
+                img = None
+                for h in range(min(height, 32), 33):
+                    img = to_sprite(part, 32, h, 12, None)
+                    if sprite_height(img) >= need:
+                        break
                 d['imgs'].append(img)
             elif kind == 'mythic':
                 # 신수는 64칸·28색(§82): 40칸에서는 얼굴·털이 뭉개졌다. 천마는 검은 몸·회색 날개가 어두워 밝힌다
