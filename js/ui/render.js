@@ -134,7 +134,9 @@ export function createRenderer(canvas) {
     const box = canvas.parentElement;
     width = box.clientWidth;
     height = box.clientHeight;
-    const fit = fitBoard(width, height, dims.cols, dims.rows);
+    // 둘레에 조금 여유를 남겨 가장자리 발판의 먹선이 화면 밖으로 잘리지 않게 한다 (§87)
+    const edge = 12;
+    const fit = fitBoard(width - edge, height - edge, dims.cols, dims.rows);
     rotated = fit.portrait;
     Object.assign(board, {
       x: Math.floor((width - fit.width) / 2), y: Math.floor((height - fit.height) / 2), width: fit.width, height: fit.height,
@@ -989,6 +991,7 @@ export function createRenderer(canvas) {
     }
   }
 
+  const TOWER_LIFT = 0.17;
   function drawTower(tower, cell, selected, theme, stunned = false, trait = null) {
     const x = tower.col * cell;
     const y = tower.row * cell;
@@ -997,7 +1000,9 @@ export function createRenderer(canvas) {
       const range = tower.mythic ? MYTHICS[tower.type].base.range : towerStats(tower.type, tower.level).range;
       if (range) rangeCircle(x + cell / 2, y + cell / 2, range, cell, true);
     }
-    upright(x + cell / 2, y + cell / 2, (px, py) => {
+    // 민화 발판(§87): 그림 상자의 발이 칸 아래 끝에 닿아 동물이 칸 아래쪽에 보였다. 조금 올려 칸 가운데에 서게 한다
+    const lift = theme === 'minhwa' ? cell * TOWER_LIFT : 0;
+    upright(x + cell / 2, y + cell / 2 - lift, (px, py) => {
       // 바다에서는 발밑에 뗏목을 띄운다. 몸에 가려지지 않도록 조금 아래로 내려 그린다
       if (theme === 'sea') {
         const k = towerScale();

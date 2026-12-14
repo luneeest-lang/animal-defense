@@ -152,7 +152,8 @@ function drawPlatforms(x, map, cell, look) {
   x.globalAlpha = 0.26;
   x.drawImage(o, cell * 0.06, cell * 0.12, W, H);
   x.restore();
-  fillAll(x, INK, true, lw * 0.6);
+  // 발판 둘레 먹선(§87): 모든 바깥 가장자리에 또렷하게 보이도록 두껍게
+  fillAll(x, INK, true, lw * 1.4);
   fillAll(x, look.side, true, 0);
   for (const [c, r] of cells) {
     // 옆면 무늬: 아래가 빈 칸의 옆면 띠에만
@@ -346,17 +347,22 @@ const cache = { key: '', canvas: null };
 // 바탕을 그린다(맵 좌표 0,0이 판 왼쪽 위). dpr: 화면 배율
 export function drawMinhwaBoard(ctx, map, cell, dpr) {
   const key = `${map.id}#${map.layout ?? 0}:${cell}:${dpr}`;
+  // 판 가장자리에 붙은 발판의 먹선·그림자가 잘리지 않게 바깥으로 여유(pad)를 두고 굽는다
+  const pad = Math.ceil(cell * 0.12);
+  const W = map.cols * cell + pad * 2;
+  const H = map.rows * cell + pad * 2;
   if (cache.key !== key) {
     const c = document.createElement('canvas');
-    c.width = Math.ceil(map.cols * cell * dpr);
-    c.height = Math.ceil(map.rows * cell * dpr);
+    c.width = Math.ceil(W * dpr);
+    c.height = Math.ceil(H * dpr);
     const x = c.getContext('2d');
     x.scale(dpr, dpr);
+    x.translate(pad, pad);
     drawStatic(x, map, cell);
     cache.key = key;
     cache.canvas = c;
   }
-  ctx.drawImage(cache.canvas, 0, 0, map.cols * cell, map.rows * cell);
+  ctx.drawImage(cache.canvas, -pad, -pad, W, H);
 }
 
 // 요괴 문: 장승 두 개 사이에서 먹 소용돌이가 돈다. start: 길 첫 점(칸 단위)
