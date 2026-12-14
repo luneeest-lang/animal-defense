@@ -15,7 +15,10 @@ import { MYTHIC_SIZE } from '../data/mythicSprites.js';
 import { PROJECTILES, PROJECTILE_SIZE } from '../data/projectiles.js';
 import { CASTLE_SIZE, CASTLE_GATE } from '../data/castle.js';
 import { createEffects } from './effects.js';
-import { towerName } from '../i18n.js';
+import { towerName, traitName } from '../i18n.js';
+import { TRAITS } from '../data/traits.js';
+import { EMOJI_ICONS } from './iconText.js';
+import { towerTrait } from '../core/game.js';
 import { towerMotion, walkMotion } from './motion.js';
 import { skyTint } from './atmosphere.js';
 import { fillRichText, iconCanvas } from './icons.js';
@@ -984,7 +987,7 @@ export function createRenderer(canvas) {
     }
   }
 
-  function drawTower(tower, cell, selected, theme, stunned = false) {
+  function drawTower(tower, cell, selected, theme, stunned = false, trait = null) {
     const x = tower.col * cell;
     const y = tower.row * cell;
     if (selected) {
@@ -1028,6 +1031,7 @@ export function createRenderer(canvas) {
       ctx.drawImage(animalArt(tower.type, tower.level), -s / 2, -s, s, s);
       ctx.restore();
       if (awakened) drawAuraSparkles(tower, cx, cy, s, unit, now);
+      if (trait) drawTraitBadge(tower.type, trait, cx + s * 0.34, cy + s * 0.3, s);
       // 기절: 머리 위에서 별이 돈다
       if (stunned) {
         drawStunStars(cx, cy - s * 0.55, s, cell, now);
@@ -1038,6 +1042,25 @@ export function createRenderer(canvas) {
       ctx.strokeStyle = '#ffd23f';
       ctx.strokeRect(x + 1.5, y + 1.5, cell - 3, cell - 3);
     }
+  }
+
+  // 특성 딱지: 받침 오른쪽 아래에 먹 테두리 한지 동그라미와 특성 아이콘(§80)
+  function drawTraitBadge(type, key, bx, by, s) {
+    const r = s * 0.15;
+    ctx.fillStyle = '#fff8e6';
+    ctx.strokeStyle = '#2a2420';
+    ctx.lineWidth = Math.max(1.5, s * 0.03);
+    ctx.beginPath();
+    ctx.arc(bx, by, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    const icon = EMOJI_ICONS[TRAITS[type][key].icon];
+    if (!icon) return;
+    const prev = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = false;
+    const d = r * 1.5;
+    ctx.drawImage(iconCanvas(icon), bx - d / 2, by - d / 2, d, d);
+    ctx.imageSmoothingEnabled = prev;
   }
 
   function drawEnemy(game, e, cell) {
@@ -1332,7 +1355,7 @@ export function createRenderer(canvas) {
   function floatingText(f, k, cell) {
     const big = f.kind === 'text' && f.big;
     const damage = f.kind === 'damage';
-    const size = damage ? cell * 0.34 : f.kind === 'coin' ? cell * 0.38 : cell * (big ? 0.8 : 0.52);
+    const size = damage ? cell * (f.crit ? 0.5 : 0.34) : f.kind === 'coin' ? cell * 0.38 : cell * (big ? 0.8 : 0.52);
     const pop = (f.kind === 'text' || damage) && k < 0.12 ? 0.6 + (k / 0.12) * 0.4 : 1;
     const rise = cell * (damage ? 0.55 : f.kind === 'coin' ? 0.8 : 1.0) * (1 - (1 - k) ** 2);
     upright(f.x * cell, f.y * cell, (sx, sy) => {
@@ -1343,7 +1366,7 @@ export function createRenderer(canvas) {
       ctx.lineWidth = Math.max(3, size * 0.16);
       ctx.strokeStyle = f.poison ? '#0e2a10' : f.warn ? '#3a0000' : big ? '#5a0d00' : '#2a1c00';
       // 데미지는 노란색, 보상(+골드)은 주황빛 금색, 문구는 금색. 이모지는 도트 아이콘으로 그린다
-      ctx.fillStyle = damage && f.poison ? '#6dff5a' : damage ? '#fff200' : f.kind === 'coin' ? '#ffb020' : f.stun ? '#ff8fd0' : f.warn ? '#ff5a3c' : big ? '#ffe066' : '#ffd23f';
+      ctx.fillStyle = damage && f.poison ? '#6dff5a' : damage && f.crit ? '#ff7a2a' : damage ? '#fff200' : f.kind === 'coin' ? '#ffb020' : f.stun ? '#ff8fd0' : f.warn ? '#ff5a3c' : big ? '#ffe066' : '#ffd23f';
       // dy: 화면 아래쪽으로 몇 칸 내려 그릴지(세로 화면에서 맵이 돌아가도 늘 글자 아래 줄)
       fillRichText(ctx, f.text, sx, sy - cell * 0.35 - rise + (f.dy ?? 0) * cell, Math.round(size * pop));
     });
@@ -1427,6 +1450,14 @@ export function createRenderer(canvas) {
     else effects.merge(x, y, tower.level, now, towerName(tower.type), first);
   }
 
+  // 특성을 고른 순간: 그 종류 동물 모두 반짝이고 맵 가운데에 특성 이름이 뜬다
+  function traitPicked(game, type) {
+    const key = game.traits[type];
+    if (!key) return;
+    const spots = game.towers.filter((t) => !t.mythic && t.type === type).map((t) => ({ x: t.col + 0.5, y: t.row + 0.5 }));
+    effects.traitPicked(spots, `${TRAITS[type][key].icon} ${traitName(type, key)}!`, { x: game.map.cols / 2, y: game.map.rows / 2 }, performance.now());
+  }
+
   function draw(game, view) {
     const { cols, rows } = game.map;
     if (cols !== dims.cols || rows !== dims.rows) resize(game.map);
@@ -1457,7 +1488,7 @@ export function createRenderer(canvas) {
       if (view.mergeTargets?.has(t.id)) drawMergeHint(t, cell, now, t.id === view.snapTargetId);
       // 끌고 있는 타워는 원래 자리에 흐리게 남긴다
       ctx.globalAlpha = view.drag?.towerId === t.id ? 0.35 : 1;
-      drawTower(t, cell, t.id === view.selectedTowerId, game.map.theme, t.stunUntil > game.time);
+      drawTower(t, cell, t.id === view.selectedTowerId, game.map.theme, t.stunUntil > game.time, towerTrait(game, t));
       ctx.globalAlpha = 1;
     }
     for (const e of game.enemies) drawEnemy(game, e, cell);
@@ -1478,5 +1509,5 @@ export function createRenderer(canvas) {
   // 캔버스 안에서 실제 맵이 차지하는 자리(CSS 픽셀). 터치 좌표를 맵 칸으로 바꿀 때 쓴다
   const boardRect = () => ({ ...board });
   const setDisc = (id) => { discStyle = id; };
-  return { draw, resize, celebrate, boardRect, setDisc };
+  return { draw, resize, celebrate, traitPicked, boardRect, setDisc };
 }

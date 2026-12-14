@@ -142,6 +142,8 @@ export function createSound() {
     summon: () => tone(660, 0.1, { slideTo: 990, vol: 0.06 }),
     merge: () => arpeggio([523, 784], 0.07, { vol: 0.07 }),
     awaken: () => arpeggio([523, 659, 784, 1047], 0.06, { type: 'triangle', vol: 0.12 }),
+    // 특성 고르기: 각성보다 한 옥타브 위로 반짝이며 올라간다
+    trait: () => arpeggio([784, 988, 1175, 1568, 2093], 0.055, { type: 'triangle', vol: 0.1 }),
     mythic: () => {
       arpeggio([523, 659, 784, 1047, 1319, 1568], 0.055, { type: 'triangle', vol: 0.13 });
       arpeggio([1568, 2093, 2637], 0.04, { type: 'sine', vol: 0.05, at: 0.35 });

@@ -16,7 +16,7 @@ import {
   stageName, gradeName, missionLabel, traitName, traitDesc, boostName, boostDesc, discName,
 } from '../i18n.js';
 import { DEX_IDS, DEX_MAX, DEX_BONUS, dexProgress } from '../core/dex.js';
-import { setRich, iconize } from './icons.js';
+import { setRich, iconize, iconHTML } from './icons.js';
 import { ACHIEVEMENTS, progressOf } from '../core/achievements.js';
 import { playTarget } from './menuPlay.js';
 import { createMenuHero } from './menuHero.js';
@@ -36,7 +36,7 @@ export function createHud(root, handlers) {
     btnWave: $('btn-wave'), btnSpeed: $('btn-speed'), btnPause: $('btn-pause'), btnMenu: $('btn-menu'),
     pausePop: $('pause-pop'), btnResume: $('btn-resume'), btnClosePause: $('btn-close-pause'), btnRestart: $('btn-restart'),
     bossBanner: $('boss-banner'), panel: $('panel'),
-    cardPick: $('card-pick'), cardList: $('card-list'), traitPick: $('trait-pick'), traitHead: $('trait-head'), traitList: $('trait-list'), mission: $('mission'),
+    resultTraits: $('result-traits'), cardPick: $('card-pick'), cardList: $('card-list'), traitPick: $('trait-pick'), traitHead: $('trait-head'), traitList: $('trait-list'), mission: $('mission'),
     mythicPick: $('mythic-pick'), mythicList: $('mythic-list'), btnCloseMythic: $('btn-close-mythic'),
     bossSub: root.querySelector('.boss-sub'), bossSkill: root.querySelector('.boss-skill'),
     info: $('tower-info'), infoTitle: $('ti-title'), infoStats: $('ti-stats'),
@@ -377,6 +377,12 @@ export function createHud(root, handlers) {
       info.innerHTML = `<div class="dex-name">${nameOf(id)}${MYTHICS[id] ? ` <small>${t('dex.mythicTag')}</small>` : ''}<b class="dex-lv">${max ? 'MAX' : `Lv.${level}`}</b></div>`
         + `<div class="dex-bar"><span style="width:${max ? 100 : (have / need) * 100}%"></span></div>`
         + `<div class="dex-sub">${max ? t('dex.maxLevel') : t('dex.next', { have, need })} · ${t('dex.bonus', { pct: Math.round(level * DEX_BONUS * 100) })} · ${t('dex.count', { count })}</div>`;
+      // 동물은 각성 특성 두 개를 보여 준다(§80)
+      if (TRAITS[id]) {
+        info.insertAdjacentHTML('beforeend', `<div class="dex-traits"><div class="dex-traits-title">${iconize(t('dex.traits'))}</div>`
+          + ['a', 'b'].map((k) => `<div class="dex-trait">${iconize(TRAITS[id][k].icon)}<span><b>${traitName(id, k)}</b> ${traitDesc(id, k)}</span></div>`).join('')
+          + '</div>');
+      }
       row.append(art, info);
       return row;
     }));
@@ -494,6 +500,28 @@ export function createHud(root, handlers) {
   }
 
   // 결과 창: 이번 판에 받은 엽전 (줄마다 이유와 엽전)
+  // 결과 창: 이번 판에 고른 특성 (동물 그림 + 특성 아이콘·이름)
+  function renderTraitsResult(traits) {
+    const box = el.resultTraits;
+    box.replaceChildren();
+    const picked = Object.entries(traits ?? {}).filter(([id, k]) => TRAITS[id]?.[k]);
+    box.hidden = !picked.length;
+    if (box.hidden) return;
+    const title = document.createElement('div');
+    title.className = 'rs-title';
+    title.innerHTML = iconize(t('result.traits'));
+    const chips = document.createElement('div');
+    chips.className = 'trait-chips';
+    for (const [id, k] of picked) {
+      const c = document.createElement('span');
+      c.className = 'trait-chip';
+      c.dataset.type = id;
+      c.innerHTML = `${iconHTML(`animal:${id}`)}${iconize(TRAITS[id][k].icon)}<b>${traitName(id, k)}</b>`;
+      chips.append(c);
+    }
+    box.append(title, chips);
+  }
+
   function renderCoins(coins) {
     el.resultCoins.replaceChildren();
     el.resultCoins.hidden = !coins || !coins.total;
@@ -721,8 +749,9 @@ export function createHud(root, handlers) {
       renderShop();
       setText(el.shopMsg, msg);
     },
-    showResult({ won, wave, lives, starCount, endless = null, stats = null, rewards = null, achievements = null, coins = null }) {
+    showResult({ won, wave, lives, starCount, endless = null, stats = null, rewards = null, achievements = null, coins = null, traits = null }) {
       renderCoins(coins);
+      renderTraitsResult(traits);
       renderStats(stats);
       renderAchResult(achievements);
       renderRewards(rewards);

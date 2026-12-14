@@ -90,10 +90,20 @@ export function createEffects(rng = effectRng(Date.now())) {
         if (ev.targetId !== undefined) hits.set(ev.targetId, now);
       } else if (ev.type === 'hit') {
         // 같은 자리에 숫자가 겹치지 않게 좌우로 조금 흩뿌린다
+        // 급소(다람쥐 특성)는 크고 붉은 숫자에 느낌표
+        const n = String(Math.max(1, Math.round(ev.amount)));
         add({
-          kind: 'damage', x: ev.x + (rng() - 0.5) * 0.5, y: ev.y, text: String(Math.max(1, Math.round(ev.amount))),
-          t: now, life: LIFE.damage,
+          kind: 'damage', crit: !!ev.crit, x: ev.x + (rng() - 0.5) * 0.5, y: ev.y, text: ev.crit ? `${n}!` : n,
+          t: now, life: ev.crit ? LIFE.damage * 1.3 : LIFE.damage,
         });
+      } else if (ev.type === 'traitProc') {
+        // 특성 발동: 꽁꽁 얼리기는 얼음빛 고리와 얼음 조각, 전염은 초록 고리가 번진다
+        if (ev.proc === 'freeze') {
+          add({ kind: 'ring', x: ev.x, y: ev.y, color: '#bff0ff', big: false, reach: 0.6, t: now, life: LIFE.ring });
+          burst(ev.x, ev.y, 6, ['#e8fbff', '#8fd8ff'], 1.2, 0.06, now);
+        } else if (ev.proc === 'contagion') {
+          add({ kind: 'ring', x: ev.x, y: ev.y, color: '#7dff5a', big: false, reach: ev.r ?? 1.5, t: now, life: LIFE.ring * 1.4 });
+        }
       } else if (ev.type === 'heal') {
         // 치유사: 초록 고리가 퍼지고 회복 빛가루가 오른다
         add({ kind: 'ring', x: ev.x, y: ev.y, color: '#6dff8a', big: false, reach: ev.r ?? 1.5, t: now, life: LIFE.ring * 1.6 });
@@ -156,6 +166,15 @@ export function createEffects(rng = effectRng(Date.now())) {
         pulseAt = now;
         add({ kind: 'suck', enemy: ev.enemy, x: ev.x, y: ev.y, spin: rng() < 0.5 ? -1 : 1, t: now, life: LIFE.suck });
       }
+    },
+    // 특성을 고른 순간: 그 종류 동물마다 금빛 고리·반짝임, 맵 가운데에 특성 이름
+    traitPicked(spots, text, center, now) {
+      for (const p of spots) {
+        add({ kind: 'ring', x: p.x, y: p.y, color: '#ffd23f', big: true, t: now, life: LIFE.ring * 1.4 });
+        burst(p.x, p.y, 12, GOLD, 2, 0.08, now);
+      }
+      add({ kind: 'text', x: center.x, y: center.y, text, big: true, t: now, life: LIFE.text * 1.6 });
+      shake(0.3, now);
     },
     summon(x, y, now) {
       add({ kind: 'ring', x, y, color: '#ffffff', big: false, t: now, life: LIFE.ring });

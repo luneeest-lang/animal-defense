@@ -296,6 +296,41 @@ async function flow(b, label, viewport, locale, url) {
     check(`특성 ${label}: 고르면 창이 닫히고 강화 칸에 딱지`, !(await tp.isVisible('#trait-pick')) && badge && terr.length === 0, terr.slice(0, 2).join(' / '));
     await tp.close();
   }
+  // 특성을 더 잘 보이게(§80): 특성을 고른 판이 끝나면 결과 창에 '이번 판 특성', 도감에 동물마다 특성 두 개
+  for (const [loc, label] of [['ko-KR', '한국어'], ['en-US', '영어']]) {
+    const rp2 = await b.newPage({ viewport: { width: 390, height: 844 }, locale: loc });
+    const rerr = [];
+    rp2.on('pageerror', (e) => rerr.push(e.message));
+    await rp2.addInitScript(() => localStorage.setItem('td-tutorial', 'done'));
+    await rp2.goto(BASE); await rp2.waitForTimeout(500);
+    await rp2.evaluate(async () => {
+      const { createGame } = await import('./js/core/game.js');
+      const { withLayout } = await import('./js/core/layouts.js');
+      const { MAPS } = await import('./js/data/maps.js');
+      const { snapshotGame } = await import('./js/core/snapshot.js');
+      const g = createGame(withLayout(MAPS[0], 0));
+      g.lives = 1;
+      g.traits = { squirrel: 'b', penguin: 'a' };
+      localStorage.setItem('td-run-v1', JSON.stringify(snapshotGame(g)));
+    });
+    await rp2.goto(BASE); await rp2.waitForTimeout(700);
+    await rp2.click('#btn-continue'); await rp2.waitForTimeout(500);
+    await rp2.click('#btn-wave');
+    await rp2.click('#btn-speed').catch(() => {});
+    await rp2.waitForSelector('#result:not([hidden])', { timeout: 40000 }).catch(() => {});
+    await rp2.waitForTimeout(400);
+    const chips = await rp2.locator('#result-traits .trait-chip').count();
+    const lowT = await lowContrast(rp2, '#result-traits');
+    const hanR = loc === 'en-US' ? await hangulIn(rp2) : [];
+    check(`결과 ${label}: 이번 판 특성 2개가 보이고 글자가 읽힌다`, chips === 2 && lowT.length === 0 && hanR.length === 0, [chips, ...lowT, ...hanR].slice(0, 3).join(', '));
+    await rp2.goto(BASE); await rp2.waitForTimeout(600);
+    await rp2.click('#btn-dex'); await rp2.waitForTimeout(400);
+    const rows = await rp2.locator('#dex-list .dex-traits').count();
+    const lowD = await lowContrast(rp2, '#dex');
+    const hanD = loc === 'en-US' ? await hangulIn(rp2) : [];
+    check(`도감 ${label}: 동물 5종마다 특성 두 개, 글자가 읽힌다`, rows === 5 && (await rp2.locator('#dex-list .dex-trait').count()) === 10 && lowD.length === 0 && hanD.length === 0 && rerr.length === 0, [rows, ...lowD, ...hanD, ...rerr].slice(0, 3).join(', '));
+    await rp2.close();
+  }
   // 휴대폰을 가로로 돌리면 세로로 돌려 달라는 안내가 화면을 덮는다(§77). 세로에서는 보이지 않는다
   for (const [vp, want, name] of [[{ width: 844, height: 390 }, true, '가로'], [{ width: 390, height: 844 }, false, '세로']]) {
     const rp = await b.newPage({ viewport: vp, hasTouch: true, isMobile: true, locale: 'ko-KR' });

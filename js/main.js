@@ -157,9 +157,7 @@ const hud = createHud(document.getElementById('app'), {
     // 카드 고르는 동안과 고를 때는 효과음을 내지 않는다 (저장만 한다)
     if (game && chooseCard(game, id)) afterAction(null);
   },
-  onPickTrait: (key) => {
-    if (game && chooseTrait(game, key)) afterAction(null);
-  },
+  onPickTrait: (key) => pickTrait(key),
   // 상점: kind는 card·boost·disc. 무늬는 가진 것이면 고르기
   onShop: (kind, id) => {
     const s = save.shop;
@@ -228,6 +226,14 @@ function toggleSound(key) {
 }
 
 // 소환·합성·강화 같은 행동 뒤: 효과음을 내고, 웨이브 사이라면 바로 저장한다
+// 특성 고르기(§80): 소리와 함께 그 종류 동물들이 반짝이고 특성 이름이 맵 가운데에 뜬다
+function pickTrait(key) {
+  const type = game?.traitChoice;
+  if (!game || !chooseTrait(game, key)) return;
+  renderer.traitPicked(game, type);
+  afterAction('trait');
+}
+
 function afterAction(soundName) {
   if (soundName) sound.play(soundName);
   autosave();
@@ -424,6 +430,7 @@ function finish() {
     rewards,
     achievements: ach.unlocked,
     coins,
+    traits: game.traits,
   });
 }
 
@@ -493,7 +500,7 @@ function frame(ts) {
 window.addEventListener('keydown', (e) => {
   if (!game || e.repeat) return;
   if (game.cardChoices && ['1', '2', '3'].includes(e.key)) chooseCard(game, game.cardChoices[Number(e.key) - 1]);
-  else if (game.traitChoice && ['1', '2'].includes(e.key) && chooseTrait(game, e.key === '1' ? 'a' : 'b')) afterAction(null);
+  else if (game.traitChoice && ['1', '2'].includes(e.key)) pickTrait(e.key === '1' ? 'a' : 'b');
   else if (e.key === 's' || e.key === 'S') summon();
   else if (e.code === 'Space') { e.preventDefault(); togglePause(); }
   else if (e.key === 'Escape') { selectTower(null); ui.mythicOpen = false; }

@@ -232,6 +232,9 @@ export function chooseTrait(game, key) {
   return true;
 }
 
+// 이 동물에 붙은 특성 키('a'·'b'). 신화나 아직 고르지 않은 종류는 null
+export const towerTrait = (game, tower) => (!tower.mythic && game.traits?.[tower.type]) || null;
+
 // 카드나 특성을 고르는 동안은 게임이 멈춘다
 export const isPicking = (game) => !!(game.cardChoices || game.traitChoice);
 
@@ -407,12 +410,13 @@ function fireTowers(game, dt) {
       continue;
     }
     const hpBefore = new Map(targets.map((e) => [e, e.hp]));
-    const hit = fire(tower, target, reach, game.points, stats, traitShot(game, tower));
+    const shot = traitShot(game, tower);
+    const hit = fire(tower, target, reach, game.points, stats, shot);
     applyTrait(game, tower, target, hit, reach, stats);
-    // 맞은 적마다 실제로 들어간 피해량 (화면의 데미지 숫자용)
+    // 맞은 적마다 실제로 들어간 피해량 (화면의 데미지 숫자용). 급소가 터진 과녁은 crit 표시
     for (const e of hit) {
       credit(game, e, tower.type, hpBefore.get(e));
-      game.events.push({ type: 'hit', enemyId: e.id, amount: hpBefore.get(e) - e.hp, ...positionAt(game.points, e.dist) });
+      game.events.push({ type: 'hit', enemyId: e.id, amount: hpBefore.get(e) - e.hp, ...(shot.crit && e === target ? { crit: true } : {}), ...positionAt(game.points, e.dist) });
     }
     // 남은 시간(음수)을 이월해 프레임 크기와 상관없이 공격 간격을 지킨다
     tower.cooldown += stats.cooldown;
@@ -436,7 +440,7 @@ const near = (game, a, list, r) => {
 function traitShot(game, tower) {
   const trait = game.traits[tower.type];
   const P = TRAIT_POWER;
-  if (tower.type === 'squirrel' && trait === 'b' && game.rng() < P.critChance) return { damageMult: 1 + P.crit };
+  if (tower.type === 'squirrel' && trait === 'b' && game.rng() < P.critChance) return { damageMult: 1 + P.crit, crit: true };
   if (tower.type === 'snake' && trait === 'a') return { poisonStacks: P.stacks };
   return {};
 }
@@ -459,7 +463,10 @@ function applyTrait(game, tower, target, hit, reach, stats) {
   } else if (key === 'elephant:b') {
     for (const e of hit) if (!isBoss(e.type)) e.dist = Math.max(0, e.dist - P.push);
   } else if (key === 'penguin:a') {
-    if (!isBoss(target.type) && game.rng() < P.freezeChance) target.stun = Math.max(target.stun ?? 0, P.freezeTime);
+    if (!isBoss(target.type) && game.rng() < P.freezeChance) {
+      target.stun = Math.max(target.stun ?? 0, P.freezeTime);
+      game.events.push({ type: 'traitProc', proc: 'freeze', ...positionAt(game.points, target.dist) });
+    }
   } else if (key === 'penguin:b') {
     for (const e of near(game, target, reach, P.blizzard)) applySlow(e, stats.slowFactor, stats.slowDuration);
   } else if (key === 'eagle:b') {
@@ -471,10 +478,13 @@ function applyTrait(game, tower, target, hit, reach, stats) {
 function spreadPoison(game, dead) {
   if (game.traits.snake !== 'b' || !dead.poison) return;
   const { dps, left, by } = dead.poison;
+  let spread = 0;
   for (const e of near(game, dead, game.enemies, TRAIT_POWER.contagion)) {
     if (ENEMIES[e.type].air) continue;
     applyPoison(e, dps, Math.max(left, 1), by);
+    spread += 1;
   }
+  if (spread) game.events.push({ type: 'traitProc', proc: 'contagion', r: TRAIT_POWER.contagion, ...positionAt(game.points, dead.dist) });
 }
 
 function resolveEnemies(game) {

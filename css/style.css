@@ -499,7 +499,7 @@ button { font: inherit; color: inherit; }
 .dex-head h2 { margin: 0; font-size: 1.2rem; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.55); }
 .dex-help { font-size: 0.8rem; opacity: 0.8; margin: 6px 0 10px; }
 #dex-list { display: grid; gap: 6px; }
-.dex-row { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 10px; align-items: center; padding: 6px 8px; border-radius: 12px; background: rgba(0, 0, 0, 0.28); box-shadow: var(--well); }
+.dex-row { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 10px; align-items: start; padding: 6px 8px; border-radius: 12px; background: rgba(0, 0, 0, 0.28); box-shadow: var(--well); }
 .dex-row.mythic { background: rgba(60, 20, 80, 0.45); }
 .dex-row.unseen .dex-art { filter: brightness(0) opacity(0.45); }
 .dex-art { width: 44px; height: 44px; image-rendering: pixelated; }
@@ -1210,3 +1210,15 @@ html, body { background: #efe3c8; }
 .coin-row.tot { border-bottom: 0; font-size: 1rem; font-weight: 900; }
 .coin-row .px-icon { width: 16px; height: 16px; }
 #shop .sheet-inner { height: min(100%, 620px); display: flex; flex-direction: column; } #shop .shop-grid { overflow-y: auto; align-content: start; flex: 1; padding: 2px; }
+
+/* 특성을 더 잘 보이게 (§80): 도감 특성 두 줄, 결과 창 특성 칩 */
+.dex-traits { margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: rgba(42, 36, 32, 0.06); box-shadow: inset 0 0 0 1.5px rgba(42, 36, 32, 0.18); }
+.dex-traits-title { font-size: 0.78rem; font-weight: 700; color: #4d4339; margin-bottom: 3px; }
+.dex-trait { display: flex; gap: 6px; align-items: flex-start; font-size: 0.8rem; line-height: 1.35; color: var(--ink); word-break: keep-all; }
+.dex-trait + .dex-trait { margin-top: 3px; }
+.dex-trait .px-icon { width: 18px; height: 18px; flex: none; margin-top: 1px; }
+.dex-row.unseen .dex-traits { opacity: 0.75; }
+#result-traits { margin-bottom: 8px; }
+.trait-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.trait-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px 4px 5px; border-radius: 999px; background: #efe3c8; color: var(--ink); box-shadow: inset 0 0 0 1.5px rgba(42, 36, 32, 0.35); font-size: 0.82rem; word-break: keep-all; }
+.trait-chip .px-icon { width: 20px; height: 20px; }
