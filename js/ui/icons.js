@@ -1,6 +1,6 @@
 // 도트 아이콘 굽기와 쓰기: HTML에는 <img>, 캔버스에는 그림으로 이모지 자리를 바꾼다
 import { ICONS } from '../data/icons.js';
-import { bakeAnimals, bakeMythics } from './pixel.js';
+import { bakeAnimals, bakeMythics, isSmooth } from './pixel.js';
 import { splitIcons, hasIcon } from './iconText.js';
 
 const canvases = new Map();
@@ -30,6 +30,7 @@ export function iconCanvas(name) {
 
 export function iconHTML(name, cls = '') {
   if (!urls.has(name)) urls.set(name, iconCanvas(name).toDataURL());
+  if (isSmooth(iconCanvas(name))) cls = cls ? `${cls} smooth` : 'smooth';
   return `<img class="px-icon${cls ? ` ${cls}` : ''}" src="${urls.get(name)}" alt="" aria-hidden="true" draggable="false">`;
 }
 
@@ -68,7 +69,7 @@ export function fillRichText(ctx, text, x, y, size, stroke = true) {
       ctx.fillText(p, cx, y);
     } else {
       const smooth = ctx.imageSmoothingEnabled;
-      ctx.imageSmoothingEnabled = false;
+      ctx.imageSmoothingEnabled = isSmooth(iconCanvas(p.icon));
       ctx.drawImage(iconCanvas(p.icon), cx + (iconW - size) / 2, y - size / 2, size, size);
       ctx.imageSmoothingEnabled = smooth;
     }

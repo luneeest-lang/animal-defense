@@ -64,3 +64,12 @@ test('민화 그림이 모든 동물(4단계)·신수·몬스터에 있다', () 
     assert.equal(e.palette.K, '#1c2140');
   }
 });
+
+test('정령 5종은 매끈한 원본 그림(§84): 4단계 WebP, 96칸 상자', async () => {
+  const { SPIRIT_ART, SPIRIT_SIZE } = await import('../js/data/spiritArt.js');
+  assert.equal(SPIRIT_SIZE, 96);
+  for (const id of Object.keys(TOWERS)) {
+    assert.equal(SPIRIT_ART[id]?.length, 4, id);
+    for (const url of SPIRIT_ART[id]) assert.match(url, /^data:image\/webp;base64,/);
+  }
+});

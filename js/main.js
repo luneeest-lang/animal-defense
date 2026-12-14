@@ -15,6 +15,7 @@ import {
 } from './storage.js';
 import { createSound, loadSoundSettings, saveSoundSettings } from './ui/sound.js';
 import { createRenderer } from './ui/render.js';
+import { loadSpiritArt } from './ui/pixel.js';
 import { attachInput } from './ui/input.js';
 import { createHud } from './ui/hud.js';
 import { LANG_KEY, pickLang, setLang, lang, t, applyStatic, unitName, boostName, discName } from './i18n.js';
@@ -48,6 +49,8 @@ function openStore() {
 
 // CrazyGames에서 열렸으면 SDK를 준비하고(최대 3초) 기록을 SDK 데이터 모듈에 저장한다 (platform.js). 그 밖에는 브라우저 저장소
 const platform = await initPlatform();
+// 정령 그림(매끈한 원본, ui/pixel.js)을 읽어 둔 뒤에 화면을 굽는다
+await loadSpiritArt();
 const store = platform ? sdkStore(platform, openStore()) : openStore();
 // 사이트가 소리를 끄라고 하면 게임 안 소리 설정과 상관없이 끈다
 let platformMuted = false;

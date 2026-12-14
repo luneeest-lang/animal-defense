@@ -9,7 +9,7 @@ import { TRAITS } from '../data/traits.js';
 import { SHOP } from '../data/shop.js';
 import { drawDiscPattern, DISC_TINT } from './discs.js';
 import { ENEMIES } from '../data/enemies.js';
-import { bakeAnimals, bakeMythics, bakeSprites } from './pixel.js';
+import { bakeAnimals, bakeMythics, bakeSprites, isSmooth } from './pixel.js';
 import { ENEMY_LOOK } from '../data/sprites.js';
 import { MYTHICS, gradeOf } from '../data/mythics.js';
 import { findMaterials, canCraft, RECIPE_LEVELS } from '../core/mythics.js';
@@ -66,6 +66,8 @@ export function createHud(root, handlers) {
     node.classList.add(cls);
   };
   const icons = bakeAnimals();
+  // 매끈한 정령 그림은 줄여 보일 때 도트처럼 깨지지 않게 한다
+  const smoothCss = (c) => (isSmooth(c) ? ';image-rendering:auto' : '');
 
   // 글자 바꾸기: 이모지는 도트 아이콘으로 바꿔 넣는다(ui/icons.js)
   const setText = setRich;
@@ -126,7 +128,7 @@ export function createHud(root, handlers) {
     b.dataset.type = id;
     b.title = t('hud.upgrade', { name: towerName(id) });
     // 그림 중심 카드(§60): 큰 동물 그림 위에 레벨 딱지, 아래(옆)에 비용. 이름은 넓은 화면에서만 작게
-    b.innerHTML = `<span class="up-art"><span class="icon" style="background-image:url(${icons[id][2].toDataURL()})"></span><span class="up-level"></span><span class="up-trait" hidden></span></span>`
+    b.innerHTML = `<span class="up-art"><span class="icon" style="background-image:url(${icons[id][2].toDataURL()})${smoothCss(icons[id][2])}"></span><span class="up-level"></span><span class="up-trait" hidden></span></span>`
       + `<span class="up-text"><span class="up-name">${towerName(id)}</span><span class="up-cost"></span></span>`;
     b.addEventListener('click', () => handlers.onUpgradeAnimal(id));
     upgrades.appendChild(b);
@@ -210,7 +212,7 @@ export function createHud(root, handlers) {
     row.dataset.mythic = id;
     const mats = def.recipe.map((type, i) => {
       const stage = stageName(RECIPE_LEVELS[i]);
-      return `<span class="mat" data-slot="${i}"><span class="icon" style="background-image:url(${icons[type][2].toDataURL()})"></span>`
+      return `<span class="mat" data-slot="${i}"><span class="icon" style="background-image:url(${icons[type][2].toDataURL()})${smoothCss(icons[type][2])}"></span>`
         + `<span class="mat-name">${t('mythic.material', { stage, animal: towerName(type) })}</span><span class="mat-ok"></span></span>`;
     }).join('<span class="plus">+</span>');
     row.innerHTML = `<span class="m-icon" style="background-image:url(${mythicIcons[id].toDataURL()})"></span>`
@@ -433,10 +435,14 @@ export function createHud(root, handlers) {
   function dexArt(id, size) {
     const src = MYTHICS[id] ? bakeMythics()[id] : bakeAnimals()[id][2];
     const c = document.createElement('canvas');
-    c.width = size; c.height = size;
+    // 정령 그림은 화면 해상도만큼 크게 구워 매끈하게 보이게 한다 (CSS가 크기를 정한다)
+    const k = isSmooth(src) ? Math.ceil(window.devicePixelRatio || 1) : 1;
+    c.width = size * k; c.height = size * k;
+    if (k > 1) c.style.imageRendering = 'auto';
     const ctx = c.getContext('2d');
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(src, 0, 0, size, size);
+    ctx.imageSmoothingEnabled = isSmooth(src);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(src, 0, 0, size * k, size * k);
     return c;
   }
 

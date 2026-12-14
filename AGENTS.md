@@ -1,11 +1,11 @@
 # 인수인계: 쪼꼬미 신수단 (Tiny Mythic Squad)
 
 이 저장소를 처음 여는 AI 작업자를 위한 문서예요. 이 파일만 읽으면 바로 이어서 작업할 수 있게 정리했어요.
-더 자세한 결정 이력은 설계 문서(아래 5절)에 번호(§1~§83)로 쌓여 있어요.
+더 자세한 결정 이력은 설계 문서(아래 5절)에 번호(§1~§84)로 쌓여 있어요.
 
 - 저장소: `luneeest-lang/animal-defense`, 작업 브랜치 `main` (다른 브랜치 없음)
 - 배포 주소: https://luneeest-lang.github.io/animal-defense/ (`main`에 푸시하면 자동 배포)
-- 마지막 상태: 2026-12-14, §83까지. 단위 테스트 452개, 브라우저 검사 95개 모두 통과
+- 마지막 상태: 2026-12-14, §84까지. 단위 테스트 453개, 브라우저 검사 95개 모두 통과
 
 ---
 
@@ -70,7 +70,7 @@ ffmpeg -y -ss 1 -i promo/_raw.webm -t 17 -c:v libx264 -crf 23 -pix_fmt yuv420p -
 node tools/promo/video.cjs promo portrait
 ffmpeg -y -ss 1 -i promo/_raw.webm -t 17 -vf scale=1080:1620:flags=neighbor -c:v libx264 -crf 23 -pix_fmt yuv420p -an promo/preview-1080x1620.mp4 && rm promo/_raw.webm
 
-# 파일 하나짜리 게임 (약 580KB) 과 zip (68개 파일)
+# 파일 하나짜리 게임 (약 750KB) 과 zip (69개 파일)
 node tools/promo/single.mjs promo/tiny-mythic-squad-single/index.html
 python3 tools/promo/package.py promo/tiny-mythic-squad-web.zip
 ```
@@ -116,7 +116,7 @@ await page.click('#btn-continue');
 | `js/core/daily.js`, `js/data/daily.js` | 오늘의 도전: 날짜→맵·길·규칙(`dailyFor`), 판 만들기, 연속·엽전. 규칙 효과는 game.js가 `ruleOf(game)`로 읽음 |
 | `js/core/snapshot.js` | 이어하기 저장/불러오기(검증 포함) |
 | `js/data/` | 수치와 도트 그림. **밸런스 수치는 여기서만** 바꿔요 (`towers.js`, `enemies.js`, `maps.js`, `mythics.js`, `traits.js`, `shop.js`, `cards.js`) |
-| `js/data/minhwaSprites.js`, `motionCurves.js` | 자동 생성 파일. 손으로 고치지 말고 `tools/art/build_minhwa.py`, `tools/art/blender/motion_curves.py`로 다시 만들어요 |
+| `js/data/minhwaSprites.js`, `spiritArt.js`, `motionCurves.js` | 자동 생성 파일. 손으로 고치지 말고 `tools/art/build_minhwa.py`, `tools/art/build_spirits.py`, `tools/art/blender/motion_curves.py`로 다시 만들어요 |
 | `js/ui/render.js` | 캔버스 그리기 본체(동물·적·효과·받침 원판) |
 | `js/ui/minhwaBoard.js` | 민화 맵 바탕(한지·길·발판·가장자리 장식). 발판 모양 `platformRect` |
 | `js/ui/hud.js` | DOM 화면들(로비, 상점, 도감, 업적, 결과, 카드, 특성 창 등) |
@@ -163,11 +163,13 @@ await page.click('#btn-continue');
 - §40 영어, §41 제출 자료, §56 CrazyGames
 - §63 민화 화풍 전환, §71 모바일 UI, §73 UI 점검
 - §74 맵 구조와 판마다 바뀌는 길, §75 맨 아랫줄은 소환 안 함
-- §76 동물 특성, §77 출시 전 다듬기, §78 엽전·상점, §79 발판 끝 칸, §80 특성 표시, §81 오늘의 도전·운 시험, §82 정령 그림·신수 64칸, §83 정령 먹선 빼기
+- §76 동물 특성, §77 출시 전 다듬기, §78 엽전·상점, §79 발판 끝 칸, §80 특성 표시, §81 오늘의 도전·운 시험, §82 정령 그림·신수 64칸, §83 정령 먹선 빼기, §84 정령 매끈한 원본 그림
 
 처음 구현 계획은 `docs/superpowers/plans/2026-10-25-tower-defense.md` (초기 기록이라 지금 코드와 다른 곳이 많아요).
 
 ## 6. 함정 (전에 실제로 겪은 것)
+
+- 정령(기본 동물) 그림은 도트가 아니라 매끈한 그림이에요(§84). 새로 동물 그림을 그리는 곳을 만들면 `isSmooth(캔버스)`로 스무딩을 켜고, CSS `image-rendering: pixelated`가 걸리지 않게 해요. 그림은 `loadSpiritArt()`를 기다린 뒤에 구워야 해요.
 
 - 맵 id `meadow/forest/canyon`은 예전 기록 호환 때문에 그대로예요. 화면 이름(돌산/숲/바다)과 헷갈리지 않기.
 - 수치를 바꾸면 초기값을 고정한 테스트가 깨질 수 있어요. 같은 커밋에서 테스트도 맞춰요.

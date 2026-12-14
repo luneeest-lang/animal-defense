@@ -7,7 +7,7 @@ import { reliefCells } from './relief.js';
 import { ENEMY_LOOK } from '../data/sprites.js';
 import { ENEMIES } from '../data/enemies.js';
 import {
-  bakeSprites, bakeTiles, bakeAnimals, bakeSilhouettes, bakeMythics, bakeDecor, bakeProjectiles, bakeCastle, ART_SIZE, ART_SCALE,
+  bakeSprites, bakeTiles, bakeAnimals, bakeSilhouettes, bakeMythics, bakeDecor, bakeProjectiles, bakeCastle, ART_SIZE, ART_SCALE, isSmooth,
 } from './pixel.js';
 import { decorFor, marginDecor } from './decor.js';
 import { MYTHICS, GRADE_COLORS, gradeOf } from '../data/mythics.js';
@@ -805,7 +805,7 @@ export function createRenderer(canvas) {
     const dpr = window.devicePixelRatio || 1;
     const unit = artUnit(1.1 * towerScale() * cell, ART_SIZE, dpr);
     const s = unit * ART_SIZE;
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = isSmooth(animalArt(tower.type, tower.level));
     ctx.globalAlpha = 0.9;
     ctx.drawImage(animalArt(tower.type, tower.level), Math.round(x - s / 2), Math.round(y - s * 0.75), s, s);
     ctx.globalAlpha = 1;
@@ -1021,7 +1021,9 @@ export function createRenderer(canvas) {
         drawGradeRing(gradeOf(tower), cx, cy + s * 0.38, s);
       }
       if (awakened) drawAuraGlow(tower, cx, cy, s, now);
-      ctx.imageSmoothingEnabled = false;
+      // 정령 그림은 매끈하게, 도트 그림은 또렷하게
+      ctx.imageSmoothingEnabled = isSmooth(animalArt(tower.type, tower.level));
+      ctx.imageSmoothingQuality = 'high';
       // 숨쉬기와 공격 반동: 발밑을 기준으로 늘였다 줄이고, 쏠 때 바라보는 쪽으로 툭 나간다 (기절하면 멈춘다)
       const face = towerFacing.get(tower.id) === -1 ? -1 : 1;
       const m = towerMotion(now, tower.id, towerShotAt.get(tower.id) ?? null, reduceMotion || stunned, shotOpts(tower, false));

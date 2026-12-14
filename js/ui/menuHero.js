@@ -1,7 +1,7 @@
 // 첫 화면 위쪽 그림: 한지 위 먹빛 산수(붉은 해, 먹 번진 산) 언덕에 신수 다섯이 숨 쉬며 서 있고,
 // 앞에서 아기 동물들이 통통 뛴다 (docs/art-bible.md 민화·한지).
 // 메뉴가 보일 때만 움직인다(start/stop). 움직임 줄이기 설정이면 한 장만 그린다.
-import { bakeMythics, bakeAnimals } from './pixel.js';
+import { bakeMythics, bakeAnimals, isSmooth } from './pixel.js';
 import { MYTHICS } from '../data/mythics.js';
 import { HERO_LINEUP } from './menuPlay.js';
 
@@ -104,7 +104,9 @@ export function createMenuHero(canvas, reduceMotion = false) {
       ctx.beginPath();
       ctx.ellipse(x, foot - 1, s * 0.3 * (1 - hop / 30), s * 0.07, 0, 0, Math.PI * 2);
       ctx.fill();
+      ctx.imageSmoothingEnabled = isSmooth(animals[id][0]);
       ctx.drawImage(animals[id][0], Math.round(x - s / 2), Math.round(foot - s - hop), s, s);
+      ctx.imageSmoothingEnabled = false;
     });
   }
 

@@ -6,6 +6,7 @@ import { DECOR_SPRITES } from '../data/decor.js';
 import { PROJECTILES } from '../data/projectiles.js';
 import { CASTLE } from '../data/castle.js';
 import { MINHWA_SPRITES } from '../data/minhwaSprites.js';
+import { SPIRIT_ART, SPIRIT_SIZE } from '../data/spiritArt.js';
 import { refine } from './refine.js';
 
 // 옛 원본 도트(16x16, 신화 20x20)는 구울 때 2배 해상도로 정교하게 다듬는다(ui/refine.js).
@@ -77,11 +78,38 @@ function bakeTilesRaw() {
 }
 
 // 동물 타워: { 이름: [레벨 0~3 캔버스] }
+// 정령(§84)은 도트가 아니라 원본 그대로의 매끈한 그림이다. 캔버스에 smooth 표시를 달아 그리는 쪽이 스무딩을 켠다.
+// 그림 읽기는 비동기라 시작할 때 loadSpiritArt()를 기다린다(그 전에 구우면 도트판을 쓴다).
+const spiritImages = {};
+export function loadSpiritArt() {
+  if (typeof Image === 'undefined') return Promise.resolve();
+  const jobs = [];
+  for (const [name, urls] of Object.entries(SPIRIT_ART)) {
+    spiritImages[name] = urls.map((url) => {
+      const img = new Image();
+      const done = new Promise((ok) => { img.onload = img.onerror = ok; });
+      img.src = url;
+      jobs.push(done);
+      return img;
+    });
+  }
+  return Promise.all(jobs);
+}
+function spiritCanvas(img) {
+  if (!img?.complete || !img.naturalWidth) return null;
+  const c = document.createElement('canvas');
+  c.width = SPIRIT_SIZE; c.height = SPIRIT_SIZE;
+  c.getContext('2d').drawImage(img, 0, 0);
+  c.smooth = true;
+  return c;
+}
+export const isSmooth = (c) => Boolean(c?.smooth);
+
 function bakeAnimalsRaw() {
   const baked = {};
   for (const [name, def] of Object.entries(pick(MINHWA_SPRITES.animals, ANIMAL_SPRITES))) {
     const opts = MINHWA_SPRITES.animals[name] ? {} : { rim: RIM_ANIMAL };
-    baked[name] = def.levels.map((rows) => bake(def.palette, rows, opts));
+    baked[name] = def.levels.map((rows, i) => spiritCanvas(spiritImages[name]?.[i]) ?? bake(def.palette, rows, opts));
   }
   return baked;
 }
