@@ -21,6 +21,45 @@ SHEETS = [('squirrel', 'spirit-fire.png'), ('elephant', 'spirit-turtle.png'), ('
           ('eagle', 'spirit-cloud.png'), ('snake', 'spirit-fox.png')]
 
 
+def clean(img):
+    """초록 풀밭 위에서 흰 먼지처럼 보이던 것을 지운다 (§85):
+    바탕 흰빛이 남은 가장자리 점을 더 세게 벗기고, 몸에 붙지 않은 작은 반짝이 조각을 버린다."""
+    img = defringe(img, tol=205, passes=2)
+    w, h = img.size
+    px = img.load()
+    # 색이 거의 없는 옅은 회백색 가장자리 점(바탕이 번진 것)도 한 겹 벗긴다
+    kill = []
+    for y in range(h):
+        for x in range(w):
+            r, g, b, al = px[x, y]
+            if al and min(r, g, b) >= 175 and max(r, g, b) - min(r, g, b) < 40 and any(
+                    not (0 <= x + dx < w and 0 <= y + dy < h) or not px[x + dx, y + dy][3]
+                    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                kill.append((x, y))
+    for x, y in kill:
+        px[x, y] = (0, 0, 0, 0)
+    seen = [[False] * w for _ in range(h)]
+    for y0 in range(h):
+        for x0 in range(w):
+            if seen[y0][x0] or not px[x0, y0][3]:
+                continue
+            comp, stack = [], [(x0, y0)]
+            seen[y0][x0] = True
+            while stack:
+                x, y = stack.pop()
+                comp.append((x, y))
+                for dx in (-1, 0, 1):
+                    for dy in (-1, 0, 1):
+                        X, Y = x + dx, y + dy
+                        if 0 <= X < w and 0 <= Y < h and not seen[Y][X] and px[X, Y][3]:
+                            seen[Y][X] = True
+                            stack.append((X, Y))
+            if len(comp) < 25:
+                for x, y in comp:
+                    px[x, y] = (0, 0, 0, 0)
+    return img
+
+
 def fit(part, target_h):
     part = part.crop(part.getbbox())
     k = min(target_h / part.height, (BOX - 2) / part.width)
@@ -40,7 +79,7 @@ def height(img):
 def build():
     art, previews = {}, []
     for name, src in SHEETS:
-        sheet = defringe(cut_background(Image.open(SRC / src), tol=236, chroma=20))
+        sheet = clean(cut_background(Image.open(SRC / src), tol=236, chroma=20))
         parts = split_columns(sheet, 4, merge_gap=1)
         assert len(parts) == 4, (src, len(parts))
         imgs = []
@@ -76,7 +115,7 @@ def main():
     lines.append('};')
     (ROOT / 'js/data/spiritArt.js').write_text('\n'.join(lines) + '\n', encoding='utf-8')
     OUT.mkdir(parents=True, exist_ok=True)
-    sheet = Image.new('RGBA', (4 * 210, 5 * 178), (239, 227, 200, 255))
+    sheet = Image.new('RGBA', (4 * 210, 5 * 178), (150, 190, 100, 255))  # 풀밭 색 위에서 가장자리를 본다
     for i, im in enumerate(previews):
         big = im.convert('RGBa').resize((BOX * 2 - 20, BOX * 2 - 20), Image.LANCZOS).convert('RGBA')
         sheet.alpha_composite(big, ((i % 4) * 210 + 15, (i // 4) * 178 + 178 - big.height - 6))
