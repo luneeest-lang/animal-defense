@@ -11,6 +11,8 @@ docs/art-bible.md 8절에 따라 새 그림마다 만든 방법을 남긴다.
 | 민화 코끼리·펭귄·독수리·뱀 4단계 | js/data/minhwaSprites.js (animals) | AI 도트 시트 4장 → build_minhwa.py. 원본 tools/art/src/*-stages.jpg | 2026-12-01 |
 | 민화 불사조·천마·기린 | js/data/minhwaSprites.js (mythics) | AI 도트 시트 2장(2마리씩). 원본 tools/art/src/mythics-*.jpg | 2026-12-01 |
 | 민화 구미호 | js/data/minhwaSprites.js (mythics.gumiho) | 처음 시트의 꼬리 아홉 구미호는 40칸에서 뭉개져 꼬리 셋으로 다시 만듦. 원본 tools/art/src/gumiho.jpg | 2026-12-01 |
+| 정령 5종 4단계 (도토리새·돌거북·물방울룡·구름병아리·여우불) | js/data/minhwaSprites.js (animals) | 깔끔한 정령 시안 시트 1장(Figma 이미지 생성, gpt-image-2.5-flare, 256px 미리보기) → 줄마다 잘라 tools/art/src/spirit-*.png → build_minhwa.py로 32x32·12색·먹색 테두리. 단계마다 높이가 커지게 시트별로 높이를 맞춤. 원본 tools/art/src/spirits-sheet.jpg | 2026-12-14 |
+| 신수 5종 64칸 | js/data/minhwaSprites.js (mythics) | 같은 원본(mythics-*.jpg 등)을 40칸 대신 64칸·28색으로 다시 변환. 천마는 어두운 몸을 남색으로, 회색 날개를 한지 흰색으로 밝힘(build_minhwa.py brighten_cheonma) | 2026-12-14 |
 | 요괴 7종 | js/data/minhwaSprites.js (enemies) | AI 도트 시트 2장 → 남색 테두리, 걷기 두 프레임. 원본 tools/art/src/yokai-*.jpg | 2026-12-01 |
 | 보스 요괴 6종 | js/data/minhwaSprites.js (enemies) | AI 도트 시트 2장. 원본 tools/art/src/boss-*.jpg | 2026-12-01 |
 

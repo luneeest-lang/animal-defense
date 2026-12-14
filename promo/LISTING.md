@@ -46,7 +46,7 @@ Features:
 - Earn yeopjeon coins every run and spend them in the shop on collection cards, run boosts and base patterns (no real-money purchases)
 - Collection levels and 12 achievements that make your favorite animals stronger
 - Endless mode with a best-wave record for every map
-- Daily Challenge: one 20-wave run a day with a special rule (penguins only, no selling, double bosses...), streak rewards
+- Daily Challenge: one 20-wave run a day with a special rule (Dewdrakes only, no selling, double bosses...), streak rewards
 - Try Your Luck: bet gold for a chance at an adult or awakened animal
 - Hand-painted Korean folk-art (minhwa) look with brush lettering
 - Plays on desktop and mobile, made for portrait screens, in English and Korean

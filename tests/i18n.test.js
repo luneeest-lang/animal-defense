@@ -48,7 +48,7 @@ test('모든 동물·신화·몬스터·보스 능력·카드·맵·미션·단�
     for (const s of all) {
       assert.ok(s && !hangul.test(s), s);
     }
-    assert.equal(cardName('train:squirrel'), 'Squirrel Training');
+    assert.equal(cardName('train:squirrel'), 'Acorn Bird Training');
     assert.equal(missionLabel({ id: 'kill', goal: 34, progress: 50 }), 'Defeat 34 monsters (34/34)');
   } finally {
     setLang('ko');
@@ -58,7 +58,7 @@ test('모든 동물·신화·몬스터·보스 능력·카드·맵·미션·단�
 test('한국어일 때는 지금까지의 이름과 문장을 그대로 쓴다', () => {
   setLang('ko');
   assert.equal(lang(), 'ko');
-  assert.equal(towerName('squirrel'), '다람쥐');
+  assert.equal(towerName('squirrel'), '도토리새');
   assert.equal(mythicDesc('gumiho'), MYTHICS.gumiho.desc);
   assert.equal(cardDesc('heal'), CARDS.heal.desc);
   assert.equal(missionLabel({ id: 'kill', goal: 34, progress: 0 }), '몬스터 34마리 처치 (0/34)');

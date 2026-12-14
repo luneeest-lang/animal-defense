@@ -2,23 +2,23 @@
 // groundOnly: 땅 위 적만 공격(날아다니는 박쥐는 못 맞힌다). range/splash: 칸, cooldown: 초, slowFactor: 이동 속도 배율, bossMult: 보스에게 주는 피해 배율
 export const TOWERS = {
   squirrel: {
-    name: '다람쥐', emoji: '🐿️', kind: 'single',
+    name: '도토리새', emoji: '🐿️', kind: 'single',
     base: { damage: 8, range: 2.5, cooldown: 0.6 },
   },
   elephant: {
-    name: '코끼리', emoji: '🐘', kind: 'splash', groundOnly: true,
+    name: '돌거북', emoji: '🐘', kind: 'splash', groundOnly: true,
     base: { damage: 20, range: 2.2, cooldown: 1.6, splash: 1.0 },
   },
   penguin: {
-    name: '펭귄', emoji: '🐧', kind: 'slow',
+    name: '물방울룡', emoji: '🐧', kind: 'slow',
     base: { damage: 3, range: 2.4, cooldown: 0.9, slowFactor: 0.6, slowDuration: 1.5 },
   },
   eagle: {
-    name: '독수리', emoji: '🦅', kind: 'single',
+    name: '구름병아리', emoji: '🦅', kind: 'single',
     base: { damage: 50, range: 4.5, cooldown: 1.8, bossMult: 1.5 },
   },
   snake: {
-    name: '뱀', emoji: '🐍', kind: 'poison', groundOnly: true,
+    name: '여우불', emoji: '🐍', kind: 'poison', groundOnly: true,
     base: { damage: 2, range: 2.5, cooldown: 1.2, poisonDps: 6, poisonDuration: 3 },
   },
 };

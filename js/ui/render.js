@@ -849,10 +849,12 @@ export function createRenderer(canvas) {
     ctx.restore();
   }
 
-  // 신화 동물: 더 큰 20x20 그림, 돌아가는 무지개 오라와 반짝이, 위아래로 살짝 떠 있다
+  // 신화 동물: 더 큰 64x64 그림, 돌아가는 무지개 오라와 반짝이, 위아래로 살짝 떠 있다
   function drawMythic(tower, cx, cy, cell, dpr, now, theme, stunned) {
-    const unit = artUnit(1.15 * towerScale() * cell, (MYTHIC_SIZE * ART_SCALE), dpr);
-    const s = unit * MYTHIC_SIZE * ART_SCALE;
+    // 그림은 64칸이라 실제 폭으로 정수배를 맞추고, 반짝이 크기는 예전 40칸 기준(unit)으로 둔다
+    const artPx = mythicArt(tower.type)?.width || MYTHIC_SIZE * ART_SCALE;
+    const s = artUnit(1.15 * towerScale() * cell, artPx, dpr) * artPx;
+    const unit = s / (MYTHIC_SIZE * ART_SCALE);
     const bob = Math.round(Math.sin(now / 400 + tower.id) * s * 0.03 * dpr) / dpr;
     const feet = cy + s * 0.4;
     if (theme === 'minhwa') drawBaseDisc(3, cx, feet - s * 0.02, s * 0.95);

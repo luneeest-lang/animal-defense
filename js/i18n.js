@@ -532,7 +532,7 @@ export function t(key, vars = {}) {
 }
 
 // 게임 데이터 이름의 영어
-const EN_TOWERS = { squirrel: 'Squirrel', elephant: 'Elephant', penguin: 'Penguin', eagle: 'Eagle', snake: 'Snake' };
+const EN_TOWERS = { squirrel: 'Acorn Bird', elephant: 'Stone Turtle', penguin: 'Dewdrake', eagle: 'Cloud Chick', snake: 'Foxfire' };
 const EN_STAGES = ['Baby', 'Young', 'Adult', 'Awakened'];
 const EN_GRADES = ['Common', 'Rare', 'Legendary', 'Mythic'];
 const EN_MYTHICS = {
@@ -592,7 +592,7 @@ const BASIC_ENEMIES = {
   mini: { ko: ['물방울 새끼', '물방울 요괴가 나뉜 작은 물방울이에요.'], en: ['Little Droplet', 'A small droplet split from a water droplet.'] },
   tank: { ko: ['바위 요괴', '느리지만 체력이 아주 많아요. 강한 공격을 모아요.'], en: ['Rock Yokai', 'Slow but very tough. Focus your strongest attacks.'] },
   shield: { ko: ['귀신 병졸', '장승 방패로 직접 공격을 반쯤 막아요. 독은 그대로 들어가요.'], en: ['Ghost Soldier', 'Its jangseung shield blocks about half of direct damage. Poison still works.'] },
-  bat: { ko: ['박쥐 요괴', '날아다녀서 코끼리·뱀은 공격하지 못해요. 다람쥐·펭귄·독수리로 잡아요.'], en: ['Bat Yokai', "It flies, so elephants and snakes can't hit it. Use squirrels, penguins or eagles."] },
+  bat: { ko: ['박쥐 요괴', '날아다녀서 돌거북·여우불은 공격하지 못해요. 도토리새·물방울룡·구름병아리로 잡아요.'], en: ['Bat Yokai', "It flies, so Stone Turtles and Foxfires can't hit it. Use Acorn Birds, Dewdrakes or Cloud Chicks."] },
   healer: { ko: ['산삼 정령', '3초마다 주변 요괴를 회복시켜요. 먼저 잡아요!'], en: ['Ginseng Spirit', 'Heals nearby monsters every 3 seconds. Take it out first!'] },
 };
 export const enemyName = (id) => (BASIC_ENEMIES[id] ? BASIC_ENEMIES[id][en() ? 'en' : 'ko'][0] : en() ? EN_ENEMIES[id].name : ENEMIES[id].name);

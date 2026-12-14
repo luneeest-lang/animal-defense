@@ -6,8 +6,8 @@ export const DAILY_STREAK_GOAL = 7; // 연속 성공 7일마다 신화 카드 1�
 
 export const DAILY_RULES = {
   penguins: {
-    icon: '🐧', name: '펭귄 축제', desc: '소환하면 늘 펭귄이 나와요',
-    en: ['Penguin Parade', 'Every summon is a penguin'],
+    icon: '🐧', name: '물방울룡 축제', desc: '소환하면 늘 물방울룡이 나와요',
+    en: ['Dewdrake Parade', 'Every summon is a Dewdrake'],
     fx: { summonType: 'penguin' },
   },
   iron: {

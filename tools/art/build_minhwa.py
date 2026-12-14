@@ -23,12 +23,15 @@ STAGE_HEIGHTS = [22, 25, 28, 30]
 # 분류: animal(단계 순서대로 같은 이름), enemy(요괴·보스, 남색 테두리, 걷기 두 프레임), mythic(40칸)
 GLOW = {'tol': 200, 'chroma': 90}   # 각성 단계 옅은 금빛 번짐을 바탕으로 지운다
 PLAIN = {}
+# 기본 동물(§82): 깔끔한 정령 5종. 저장 호환을 위해 id는 예전 동물 이름 그대로다
+# (squirrel=불씨 도토리새, elephant=이끼 돌거북, penguin=물방울 이무기, eagle=구름 병아리, snake=여우불)
+SPIRIT = {'tol': 236, 'chroma': 20}
 SHEETS = [
-    ('squirrel-stages.jpg', 4, GLOW, [('animal', 'squirrel', h) for h in STAGE_HEIGHTS]),
-    ('elephant-stages.jpg', 4, GLOW, [('animal', 'elephant', h) for h in STAGE_HEIGHTS]),
-    ('penguin-stages.jpg', 4, GLOW, [('animal', 'penguin', h) for h in STAGE_HEIGHTS]),
-    ('eagle-stages.jpg', 4, GLOW, [('animal', 'eagle', h) for h in STAGE_HEIGHTS]),
-    ('snake-stages.jpg', 4, GLOW, [('animal', 'snake', h) for h in STAGE_HEIGHTS]),
+    ('spirit-fire.png', 4, SPIRIT, [('animal', 'squirrel', h) for h in STAGE_HEIGHTS]),
+    ('spirit-turtle.png', 4, SPIRIT, [('animal', 'elephant', h) for h in (21, 26, 24, 30)]),
+    ('spirit-water.png', 4, SPIRIT, [('animal', 'penguin', h) for h in (19, 27, 26, 29)]),
+    ('spirit-cloud.png', 4, SPIRIT, [('animal', 'eagle', h) for h in STAGE_HEIGHTS]),
+    ('spirit-fox.png', 4, SPIRIT, [('animal', 'snake', h) for h in STAGE_HEIGHTS]),
     ('haetae.jpg', 1, PLAIN, [('mythic', 'haetae', 38)]),
     # 거의 순백만 바탕으로 지우고 가장자리 흰 테를 벗긴다. 이 시트의 구미호는 꼬리 아홉이
     # 40칸에서 흰 털 뭉치로 보여 쓰지 않고, 꼬리 셋짜리로 다시 만든 gumiho.jpg를 쓴다
@@ -42,6 +45,28 @@ SHEETS = [
     ('boss-redchief-waterking-reaper.jpg', 3, PLAIN, [('enemy', 'boss', 32), ('enemy', 'slimeKing', 32), ('enemy', 'lich', 32)]),
     ('boss-bulgasari-shadow-imugi.jpg', 3, PLAIN, [('enemy', 'lavaGolem', 30), ('enemy', 'shadowWolf', 32), ('enemy', 'dragon', 32)]),
 ]
+
+
+MYTHIC_PX = 64
+
+
+def brighten_cheonma(img):
+    """천마: 거의 검은 몸은 남빛으로, 회색 날개는 한지빛 흰색으로 (모양은 그대로)."""
+    px = img.load()
+    for y in range(img.height):
+        for x in range(img.width):
+            r, g, b, a = px[x, y]
+            if not a:
+                continue
+            lum = (r + g + b) / 3
+            chroma = max(r, g, b) - min(r, g, b)
+            if lum < 90:
+                k = lum / 90 * 40
+                r, g, b = (r * 0.5 + 35 + k, g * 0.5 + 43 + k, b * 0.5 + 65 + k)
+            elif chroma < 40 and lum < 215:
+                r, g, b = (r * 0.45 + 137.5, g * 0.45 + 134.2, b * 0.45 + 125.4)
+            px[x, y] = (min(255, int(r)), min(255, int(g)), min(255, int(b)), a)
+    return img
 
 
 def build():
@@ -65,7 +90,10 @@ def build():
                 d = data['animals'].setdefault(name, {'imgs': []})
                 d['imgs'].append(img)
             elif kind == 'mythic':
-                img = to_sprite(part, 40, height, 15, INK)  # 15색 + 테두리 = 16색
+                # 신수는 64칸·28색(§82): 40칸에서는 얼굴·털이 뭉개졌다. 천마는 검은 몸·회색 날개가 어두워 밝힌다
+                if name == 'cheonma':
+                    part = brighten_cheonma(part)
+                img = to_sprite(part, MYTHIC_PX, round(height * MYTHIC_PX / 40), 28, INK)
                 pal, rows = to_rows([img], INK)
                 data['mythics'][name] = {'palette': pal, 'rows': rows[0]}
             else:
@@ -85,7 +113,7 @@ def write_module(data):
     text = (
         '// 민화 화풍 시험판 그림 (자동 생성: python3 tools/art/build_minhwa.py, 손으로 고치지 않는다)\n'
         '// 원본: tools/art/src의 AI 도트 시트(Figma 이미지 생성), 출처는 docs/art-provenance.md\n'
-        '// 동물·요괴 32x32, 신수 40x40. 아군 테두리 #2a2420, 요괴 테두리 #1c2140 (docs/art-bible.md)\n'
+        '// 동물·요괴 32x32, 신수 64x64. 아군 테두리 #2a2420, 요괴 테두리 #1c2140 (docs/art-bible.md)\n'
         f'export const MINHWA_SPRITES = {body};\n'
     )
     (ROOT / 'js/data/minhwaSprites.js').write_text(text, encoding='utf-8')
@@ -93,7 +121,7 @@ def write_module(data):
 
 def preview(images, per_row=8, scale=3):
     OUT.mkdir(parents=True, exist_ok=True)
-    cell = 40 * scale + 16
+    cell = MYTHIC_PX * scale + 16
     rows = (len(images) + per_row - 1) // per_row
     bg = Image.new('RGBA', (per_row * cell + 16, rows * cell + 16), (239, 227, 200, 255))
     for i, im in enumerate(images):
