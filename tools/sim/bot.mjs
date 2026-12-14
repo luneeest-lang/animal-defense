@@ -50,10 +50,11 @@ function act(g, rng) {
   }
 }
 
-export function play(map, seed) {
+// make: 판을 만드는 함수(오늘의 도전 시뮬레이션). 없으면 보통 판
+export function play(map, seed, make = () => createGame(map)) {
   const rng = seeded(seed);
   Math.random = seeded(seed * 7919 + 1);
-  const g = createGame(map);
+  const g = make();
   let t = 0;
   while (g.status === 'running' && t < 60 * 60) {
     act(g, rng);

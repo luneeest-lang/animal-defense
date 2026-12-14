@@ -168,6 +168,7 @@ export function createSound() {
       for (let i = 0; i < 8; i++) tone(1800 + (i % 3) * 300, 0.06, { type: 'square', vol: 0.035, at: i * 0.045 });
       arpeggio([784, 988, 1175, 1568], 0.07, { type: 'triangle', vol: 0.08, at: 0.1 });
     },
+    miss: () => tone(330, 0.32, { slideTo: 150, type: 'triangle', vol: 0.07 }),
     escape: () => tone(900, 0.3, { type: 'triangle', slideTo: 300, vol: 0.05 }),
     mission: () => arpeggio([659, 880], 0.08, { type: 'triangle', vol: 0.06 }),
     missionDone: () => arpeggio([523, 659, 784, 1047, 1319], 0.07, { type: 'triangle', vol: 0.09 }),

@@ -369,6 +369,70 @@ async function flow(b, label, viewport, locale, url) {
     check(`상점 ${label}: 두둑한 주머니로 다음 판 시작 골드 +50 (250→300)`, gold === 300 && serr.length === 0, `${gold} ${serr.slice(0, 1)}`);
     await sp.close();
   }
+  // 오늘의 도전·운 시험(§81): 로비 띠와 창, 도전 판 규칙, 운 시험 창과 걸기, 강화 금지 자물쇠, 도전 결과
+  for (const [loc, label] of [['ko-KR', '한국어'], ['en-US', '영어']]) {
+    const dp = await b.newPage({ viewport: { width: 360, height: 740 }, locale: loc });
+    const derr = [];
+    dp.on('pageerror', (e) => derr.push(e.message));
+    await dp.addInitScript(() => localStorage.setItem('td-tutorial', 'done'));
+    await dp.goto(BASE); await dp.waitForTimeout(600);
+    const han = async () => (loc === 'en-US' ? hangulIn(dp) : []);
+    const bannerBad = [...(await lowContrast(dp, '#daily-banner')), ...(await han())];
+    const bannerFits = await dp.evaluate(() => { const e = document.querySelector('#daily-banner'); return e.offsetParent && e.scrollWidth <= e.clientWidth + 1; });
+    check(`도전 ${label}: 로비 띠가 보이고 글자가 읽힌다`, bannerFits && bannerBad.length === 0, bannerBad.slice(0, 3).join(', '));
+    await dp.click('#daily-banner'); await dp.waitForTimeout(300);
+    const popBad = [...(await lowContrast(dp, '#daily-pop')), ...(await han())];
+    check(`도전 ${label}: 도전 창(맵·규칙·보상) 글자가 읽힌다`, (await dp.isVisible('#daily-pop')) && (await dp.locator('.daily-rows dt').count()) === 5 && popBad.length === 0, popBad.slice(0, 3).join(', '));
+    const want = await dp.evaluate(async () => {
+      const { dailyFor } = await import('./js/core/daily.js');
+      const { DAILY_RULES } = await import('./js/data/daily.js');
+      const fx = DAILY_RULES[dailyFor(new Date().toLocaleDateString('sv-SE')).rule].fx;
+      return { gold: 250 * (fx.startGoldMult ?? 1), lives: fx.lives ?? 20 };
+    });
+    await dp.click('#btn-daily-go'); await dp.waitForTimeout(600);
+    const gold = await num(dp, '#stat-gold');
+    const lives = await num(dp, '#stat-lives');
+    const waveTxt = await dp.textContent('#stat-wave');
+    check(`도전 ${label}: 도전하기 → 20웨이브 판, 규칙 딱지, 오늘 규칙의 골드·생명`, (await dp.isVisible('#rule-chip')) && /0\/20/.test(waveTxt) && gold === want.gold && lives === want.lives, `${waveTxt} ${gold}/${want.gold} ${lives}/${want.lives}`);
+    // 강화 금지 규칙 판(골드 넉넉)으로 운 시험
+    await dp.evaluate(async () => {
+      const { createChallengeGame } = await import('./js/core/daily.js');
+      const { snapshotGame } = await import('./js/core/snapshot.js');
+      const g = createChallengeGame({ date: new Date().toLocaleDateString('sv-SE'), mapIndex: 0, layout: 0, rule: 'noUpgrade' });
+      g.gold = 1000;
+      localStorage.setItem('td-run-v1', JSON.stringify(snapshotGame(g)));
+    });
+    await dp.goto(BASE); await dp.waitForTimeout(600);
+    await dp.click('#btn-continue'); await dp.waitForTimeout(500);
+    const locked = await dp.evaluate(() => [...document.querySelectorAll('.upgrade-btn')].every((b) => b.disabled && b.querySelector('.up-cost img, .up-cost .px-icon')));
+    check(`도전 ${label}: 강화 금지면 강화 칸이 꺼지고 자물쇠`, locked);
+    await dp.click('#btn-luck'); await dp.waitForTimeout(300);
+    const luckBad = [...(await lowContrast(dp, '#luck-pop')), ...(await han())];
+    check(`운 시험 ${label}: 창에 확률 3줄, 글자가 읽힌다`, (await dp.isVisible('#luck-pop')) && (await dp.locator('.luck-odds li').count()) === 3 && luckBad.length === 0, luckBad.slice(0, 3).join(', '));
+    const g0 = await num(dp, '#stat-gold');
+    await dp.click('#btn-luck-bet'); await dp.waitForTimeout(400);
+    const g1 = await num(dp, '#stat-gold');
+    check(`운 시험 ${label}: 걸면 창이 닫히고 골드 100이 준다`, !(await dp.isVisible('#luck-pop')) && g0 - g1 === 100, `${g0}→${g1}`);
+    // 도전 결과: 생명 1로 지면 '도전 실패'. 먼저 로비로 나간다(게임 화면에서 새로 고치면 나갈 때 판이 저장돼 덮어쓴다)
+    await dp.goto(BASE); await dp.waitForTimeout(400);
+    await dp.evaluate(async () => {
+      const { createChallengeGame } = await import('./js/core/daily.js');
+      const { snapshotGame } = await import('./js/core/snapshot.js');
+      const g = createChallengeGame({ date: new Date().toLocaleDateString('sv-SE'), mapIndex: 0, layout: 0, rule: 'fast' });
+      g.lives = 1;
+      localStorage.setItem('td-run-v1', JSON.stringify(snapshotGame(g)));
+    });
+    await dp.goto(BASE); await dp.waitForTimeout(600);
+    await dp.click('#btn-continue'); await dp.waitForTimeout(400);
+    await dp.click('#btn-wave');
+    await dp.click('#btn-speed').catch(() => {});
+    await dp.waitForSelector('#result:not([hidden])', { timeout: 90000 }).catch(() => {});
+    await dp.waitForTimeout(300);
+    const title = (await dp.textContent('#result-title')) || `(결과 없음: ${await dp.textContent('#stat-lives')} ${await dp.textContent('#stat-wave')})`;
+    const resBad = [...(await lowContrast(dp, '#result')), ...(await han())];
+    check(`도전 ${label}: 지면 '도전 실패' 결과, 글자가 읽힌다, 오류 없음`, /도전 실패|Challenge failed/.test(title) && resBad.length === 0 && derr.length === 0, [title, ...resBad, ...derr].slice(0, 3).join(', '));
+    await dp.close();
+  }
   await pm.close();
 
   const fail = results.filter((r) => !r.ok).length;

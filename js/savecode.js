@@ -2,6 +2,7 @@
 // 코드 = 'TMS1.' + 기록(JSON)을 base64url로 바꾼 글자. 이어하던 판(td-run)은 담지 않는다.
 import { loadSave, defaultSave } from './storage.js';
 import { cleanShop } from './core/shop.js';
+import { cleanDaily } from './core/daily.js';
 
 export const CODE_PREFIX = 'TMS1.';
 
@@ -25,7 +26,7 @@ const check = (s) => {
 
 export function exportCode(save) {
   const body = toB64(JSON.stringify({
-    unlocked: save.unlocked, records: save.records, collection: save.collection ?? {}, achievements: save.achievements ?? {}, totals: save.totals, shop: save.shop,
+    unlocked: save.unlocked, records: save.records, collection: save.collection ?? {}, achievements: save.achievements ?? {}, totals: save.totals, shop: save.shop, daily: save.daily,
   }));
   return `${CODE_PREFIX}${body}.${check(body)}`;
 }
@@ -40,7 +41,7 @@ export function importCode(code) {
     const data = JSON.parse(fromB64(body));
     if (!data || typeof data !== 'object' || typeof data.unlocked !== 'number') return null;
     const raw = JSON.stringify({
-      version: 1, unlocked: data.unlocked, records: data.records, collection: data.collection, achievements: data.achievements, totals: data.totals, shop: data.shop,
+      version: 1, unlocked: data.unlocked, records: data.records, collection: data.collection, achievements: data.achievements, totals: data.totals, shop: data.shop, daily: data.daily,
     });
     return loadSave({ getItem: () => raw });
   } catch {
@@ -77,5 +78,8 @@ export function mergeSaves(a, b) {
     coins: max(sa.coins, sb.coins), discs: [...sa.discs, ...sb.discs], disc: sa.disc, boost: sa.boost,
     winDay: [sa.winDay, sb.winDay].filter(Boolean).sort().pop() ?? null,
   });
+  // 오늘의 도전 연속 기록: 더 최근에 성공한 쪽 (같은 날이면 더 긴 연속)
+  const [da, db] = [cleanDaily(a.daily), cleanDaily(b.daily)];
+  out.daily = (da.last ?? '') > (db.last ?? '') || ((da.last ?? '') === (db.last ?? '') && da.streak >= db.streak) ? da : db;
   return out;
 }

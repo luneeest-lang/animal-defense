@@ -15,7 +15,7 @@ import { MYTHIC_SIZE } from '../data/mythicSprites.js';
 import { PROJECTILES, PROJECTILE_SIZE } from '../data/projectiles.js';
 import { CASTLE_SIZE, CASTLE_GATE } from '../data/castle.js';
 import { createEffects } from './effects.js';
-import { towerName, traitName } from '../i18n.js';
+import { t, towerName, traitName, stageName } from '../i18n.js';
 import { TRAITS } from '../data/traits.js';
 import { EMOJI_ICONS } from './iconText.js';
 import { towerTrait } from '../core/game.js';
@@ -1458,6 +1458,16 @@ export function createRenderer(canvas) {
     effects.traitPicked(spots, `${TRAITS[type][key].icon} ${traitName(type, key)}!`, { x: game.map.cols / 2, y: game.map.rows / 2 }, performance.now());
   }
 
+  // 운 시험 결과: 나온 동물 자리(꽝이면 맵 가운데)에 연출
+  function luck(game, res) {
+    const now = performance.now();
+    const center = { x: game.map.cols / 2, y: game.map.rows / 2 };
+    const at = res.tower ? { x: res.tower.col + 0.5, y: res.tower.row + 0.5 } : center;
+    const word = t(res.result === 'awaken' ? 'luck.jackpot' : res.result === 'adult' ? 'luck.good' : 'luck.miss');
+    const sub = res.tower ? `${stageName(res.tower.level)} ${towerName(res.tower.type)}` : '';
+    effects.luck(res.result, at.x, at.y, word, center, now, sub);
+  }
+
   function draw(game, view) {
     const { cols, rows } = game.map;
     if (cols !== dims.cols || rows !== dims.rows) resize(game.map);
@@ -1509,5 +1519,5 @@ export function createRenderer(canvas) {
   // 캔버스 안에서 실제 맵이 차지하는 자리(CSS 픽셀). 터치 좌표를 맵 칸으로 바꿀 때 쓴다
   const boardRect = () => ({ ...board });
   const setDisc = (id) => { discStyle = id; };
-  return { draw, resize, celebrate, traitPicked, boardRect, setDisc };
+  return { draw, resize, celebrate, traitPicked, luck, boardRect, setDisc };
 }

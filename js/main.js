@@ -1,8 +1,10 @@
 import { MAPS } from './data/maps.js';
 import { withLayout, pickLayout } from './core/layouts.js';
 import {
-  createGame, summonTower, canMerge, mergeTowers, snapMergeTarget, sellTower, callNextWave, step, upgradeAnimal, chooseCard, chooseTrait,
+  createGame, summonTower, canMerge, mergeTowers, snapMergeTarget, sellTower, callNextWave, step, upgradeAnimal, chooseCard, chooseTrait, tryLuck,
 } from './core/game.js';
+import { createDailyGame, recordDaily, dailyCoins } from './core/daily.js';
+import { MYTHICS } from './data/mythics.js';
 import { craftMythic } from './core/mythics.js';
 import { snapshotGame, restoreGame, isBetweenWaves } from './core/snapshot.js';
 import { resultStats } from './core/stats.js';
@@ -87,7 +89,7 @@ let drag = null;
 const $ = (id) => document.getElementById(id);
 const askConfirm = createConfirm({ root: $('confirm'), text: $('confirm-text'), ok: $('confirm-ok'), cancel: $('confirm-cancel') });
 
-const ui = { paused: false, speed: 1, mythicOpen: false, ...loadSoundSettings(store) };
+const ui = { paused: false, speed: 1, mythicOpen: false, luckOpen: false, ...loadSoundSettings(store) };
 // 버튼을 누르면 짧게 떨린다(지원하는 휴대폰만, 효과음을 끄면 함께 꺼진다, §71)
 document.addEventListener('pointerdown', (e) => {
   if (ui.sfx && e.target.closest?.('button:not(:disabled)')) navigator.vibrate?.(8);
@@ -139,6 +141,7 @@ function endTutorial() {
   try { store.setItem(TUTORIAL_KEY, 'done'); } catch { /* 저장이 안 되면 이번 판만 끝낸다 */ }
 }
 let autoPaused = false;
+let held = null; // 운 시험 대박 뒤 잠깐 늦춘 특성 고르기 { game, choice, until }
 let finished = false;
 let lastTs = 0;
 
@@ -190,6 +193,14 @@ const hud = createHud(document.getElementById('app'), {
     }
   },
   onCallWave: () => { if (game) callNextWave(game); },
+  // 운 시험(§81): 창이 열린 동안 게임이 멈춘다
+  onOpenLuck: () => { if (game && game.status === 'running') { ui.luckOpen = true; selectTower(null); } },
+  onCloseLuck: () => { ui.luckOpen = false; },
+  onLuck: () => luck(),
+  onStartDaily: () => {
+    if (run) askConfirm(t('menu.confirmNew')).then((yes) => { if (yes) startDaily(); });
+    else startDaily();
+  },
   onSpeed: () => { ui.speed = SPEEDS[(SPEEDS.indexOf(ui.speed) + 1) % SPEEDS.length]; },
   onPause: togglePause,
   onMenu: goMenu,
@@ -198,9 +209,13 @@ const hud = createHud(document.getElementById('app'), {
     selectTower(null);
   },
   onCloseInfo: () => selectTower(null),
-  onRetry: () => startMap(mapId, !!game?.endless),
+  onRetry: () => (game?.daily ? startDaily() : startMap(mapId, !!game?.endless)),
   onRestart: () => {
-    askConfirm(t('pause.confirmRestart')).then((yes) => { if (yes && mapId) startMap(mapId, !!game?.endless); });
+    askConfirm(t('pause.confirmRestart')).then((yes) => {
+      if (!yes || !mapId) return;
+      if (game?.daily) startDaily();
+      else startMap(mapId, !!game?.endless);
+    });
   },
   onStartMap: (id) => {
     // 이어할 게임이 있으면 지워도 되는지 한 번 묻는다
@@ -246,6 +261,7 @@ function showMenu(s, r) {
 }
 
 function autosave() {
+  releaseHeld(true);
   if (!game || !isBetweenWaves(game)) return;
   if (game.waveNumber === 0 && game.towers.length === 0) return; // 아무것도 안 한 새 게임은 저장하지 않는다
   run = snapshotGame(game);
@@ -255,7 +271,7 @@ function autosave() {
 function menuRunInfo() {
   if (!run) return null;
   const map = MAPS.find((m) => m.id === run.mapId);
-  return map ? { mapId: map.id, wave: run.waveNumber, endless: !!run.endless } : null;
+  return map ? { mapId: map.id, wave: run.waveNumber, endless: !!run.endless, daily: !!run.daily } : null;
 }
 
 function summon() {
@@ -266,6 +282,28 @@ function summon() {
     renderer.celebrate('summon', tower);
     afterAction('summon');
   }
+}
+
+// 운 시험: 골드를 걸고 굴린다. 각성이면 특성 고르기 창이 뜬다
+function luck() {
+  ui.luckOpen = false;
+  const res = game && tryLuck(game, Math.random);
+  if (!res) return;
+  renderer.luck(game, res);
+  sound.play(res.result === 'awaken' ? 'jackpot' : res.result === 'adult' ? 'merge' : 'miss');
+  autosave();
+  // 대박(각성)이면 특성 고르기 창을 1.2초 늦게 띄워 '대박!' 연출이 보이게 한다. 그동안 게임은 멈춘다(저장은 위에서 이미)
+  if (res.result === 'awaken' && game.traitChoice) {
+    held = { game, choice: game.traitChoice, until: performance.now() + 1200 };
+    game.traitChoice = null;
+  }
+}
+
+// 늦춰 둔 특성 고르기를 되돌린다 (시간이 됐거나, 저장·나가기 전)
+function releaseHeld(force = false) {
+  if (!held || (!force && performance.now() < held.until)) return;
+  if (held.game.traitChoice == null) held.game.traitChoice = held.choice;
+  held = null;
 }
 
 function selectTower(tower) {
@@ -339,6 +377,16 @@ function startMap(id, endless = false) {
   tutorial = tutorialStarts(store, id, endless) ? createTutorial() : null;
 }
 
+const todayStr = () => new Date().toLocaleDateString('sv-SE');
+
+// 오늘의 도전(§81): 날짜로 정해진 맵·길·규칙으로 20웨이브. 상점 판 도움은 쓰지 않는다
+function startDaily() {
+  run = null;
+  clearRun(store);
+  enterGame(createDailyGame(todayStr(), { dex: dexLevels(save.collection) }));
+  tutorial = null;
+}
+
 function continueRun() {
   const restored = run && restoreGame(run, { dex: dexLevels(save.collection) });
   if (!restored) {
@@ -367,6 +415,7 @@ function enterGame(g) {
   ui.paused = false;
   ui.speed = 1;
   ui.mythicOpen = false;
+  ui.luckOpen = false;
   autoPaused = false;
   drag = null;
   selectTower(null);
@@ -398,6 +447,7 @@ function finish() {
   run = null;
   clearRun(store);
   sound.play(won ? 'win' : 'lose');
+  if (game.daily) { finishDaily(won); return; }
   // 패배한 웨이브는 막지 못한 것이므로 직전 웨이브까지만 기록한다
   const wave = won ? game.waveNumber : Math.max(0, game.waveNumber - 1);
   const prevBest = save.records[mapId]?.endlessBest ?? 0;
@@ -434,15 +484,41 @@ function finish() {
   });
 }
 
+// 오늘의 도전이 끝났을 때: 맵 기록·별·해금은 그대로 두고, 성공하면 연속 일수와 엽전, 7일마다 신화 카드
+function finishDaily(won) {
+  const wave = won ? game.waveNumber : Math.max(0, game.waveNumber - 1);
+  let rec = { first: false, streak: 0, mythicCard: false };
+  if (won) { rec = recordDaily(save, game.daily.date); save = rec.save; }
+  let rewards = null;
+  if (rec.mythicCard) {
+    const ids = Object.keys(MYTHICS);
+    const cards = { [ids[Math.floor(Math.random() * ids.length)]]: 1 };
+    const added = addCards(save, cards);
+    save = added.save;
+    rewards = { cards, levelUps: added.levelUps };
+  }
+  const ach = evaluateAchievements(save, { game, won, wave, endless: false });
+  save = ach.save;
+  const coins = dailyCoins({ wave, won, first: rec.first, achievements: ach.unlocked.length });
+  save = addCoins(save, coins.total, save.shop.winDay);
+  hud.showSaveWarning(!writeSave(store, save));
+  hud.showResult({
+    won, wave, lives: game.lives, starCount: 0,
+    stats: resultStats(game), rewards, achievements: ach.unlocked, coins, traits: game.traits,
+    daily: { streak: won ? rec.streak : 0 },
+  });
+}
+
 function frame(ts) {
   const dt = Math.min(Math.max((ts - lastTs) / 1000, 0), MAX_FRAME_DT);
   lastTs = ts;
+  releaseHeld();
   if (game) {
     if (tutorial) {
       advanceTutorial(tutorial, game);
       if (tutorial.step === 'done') endTutorial();
     }
-    if (!ui.paused && !ui.mythicOpen && !(tutorial && tutorialBlocks(tutorial, game)) && game.status === 'running') {
+    if (!ui.paused && !ui.mythicOpen && !ui.luckOpen && !held && !(tutorial && tutorialBlocks(tutorial, game)) && game.status === 'running') {
       // 결과 화면의 플레이 시간: 멈추거나 카드를 고르는 동안은 세지 않는 실제 시간
       if (!game.cardChoices && !game.traitChoice) game.stats.playTime += dt;
       step(game, dt * ui.speed * GAME_SPEED);
@@ -487,11 +563,11 @@ function frame(ts) {
       hud.hideEnemyIntro();
       introUntil = null;
     }
-    hud.update(game, ui, ui.mythicOpen);
+    hud.update(game, ui, ui.mythicOpen, ui.luckOpen);
     // 사이트에 실제로 플레이 중인지 알린다 (멈춤·카드 고르기·신화 조합표·결과 화면은 플레이 아님)
-    trackPlay(game.status === 'running' && !ui.paused && !ui.mythicOpen && !game.cardChoices && !game.traitChoice);
+    trackPlay(game.status === 'running' && !ui.paused && !ui.mythicOpen && !ui.luckOpen && !game.cardChoices && !game.traitChoice);
     drawTutorial();
-    if (game.status !== 'running') ui.mythicOpen = false;
+    if (game.status !== 'running') { ui.mythicOpen = false; ui.luckOpen = false; }
     if (game.status !== 'running' && !finished) finish();
   }
   requestAnimationFrame(frame);
@@ -503,7 +579,7 @@ window.addEventListener('keydown', (e) => {
   else if (game.traitChoice && ['1', '2'].includes(e.key)) pickTrait(e.key === '1' ? 'a' : 'b');
   else if (e.key === 's' || e.key === 'S') summon();
   else if (e.code === 'Space') { e.preventDefault(); togglePause(); }
-  else if (e.key === 'Escape') { selectTower(null); ui.mythicOpen = false; }
+  else if (e.key === 'Escape') { selectTower(null); ui.mythicOpen = false; ui.luckOpen = false; }
   else if (e.key === 'm' || e.key === 'M') ui.mythicOpen = !ui.mythicOpen && game.status === 'running';
 });
 

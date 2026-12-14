@@ -1,7 +1,9 @@
 import { MAPS } from '../data/maps.js';
 import { TOWERS } from '../data/towers.js';
 import { WAVE_COUNT } from '../core/waves.js';
-import { CONFIG, summonCost, emptyCells, upgradeCost, effectiveStats } from '../core/game.js';
+import { CONFIG, summonCost, emptyCells, upgradeCost, effectiveStats, luckCost } from '../core/game.js';
+import { DAILY_RULES, DAILY_WAVES, DAILY_REWARD, DAILY_STREAK_GOAL, ruleOf } from '../data/daily.js';
+import { dailyFor, dailyStreak } from '../core/daily.js';
 import { CARDS } from '../data/cards.js';
 import { TRAITS } from '../data/traits.js';
 import { SHOP } from '../data/shop.js';
@@ -13,10 +15,10 @@ import { MYTHICS, gradeOf } from '../data/mythics.js';
 import { findMaterials, canCraft, RECIPE_LEVELS } from '../core/mythics.js';
 import {
   t, lang, towerName, enemyTip, mythicName, mythicDesc, unitName, enemyName, bossSkill, mapName, mapPlace, cardName, cardDesc,
-  stageName, gradeName, missionLabel, traitName, traitDesc, boostName, boostDesc, discName,
+  stageName, gradeName, missionLabel, traitName, traitDesc, boostName, boostDesc, discName, ruleName, ruleDesc,
 } from '../i18n.js';
 import { DEX_IDS, DEX_MAX, DEX_BONUS, dexProgress } from '../core/dex.js';
-import { setRich, iconize, iconHTML } from './icons.js';
+import { setRich, iconize, iconHTML, richText } from './icons.js';
 import { ACHIEVEMENTS, progressOf } from '../core/achievements.js';
 import { playTarget } from './menuPlay.js';
 import { createMenuHero } from './menuHero.js';
@@ -48,6 +50,9 @@ export function createHud(root, handlers) {
     shop: $('shop'), btnShop: $('btn-shop'), btnCloseShop: $('btn-close-shop'), shopCoins: $('shop-coins'), shopTabs: $('shop-tabs'),
     shopHelp: $('shop-help'), shopList: $('shop-list'), shopMsg: $('shop-msg'), resultCoins: $('result-coins'), dots: $('map-dots'), achDot: root.querySelector('#btn-ach .new-dot'),
     settings: $('settings'), btnSettings: $('btn-settings'), btnCloseSettings: $('btn-close-settings'), setMusic: $('set-music'), setSound: $('set-sound'),
+    dailyBanner: $('daily-banner'), dailyPop: $('daily-pop'), dailyDate: root.querySelector('.daily-date'), dailyRows: root.querySelector('.daily-rows'),
+    btnDailyGo: $('btn-daily-go'), btnCloseDaily: $('btn-close-daily'), ruleChip: $('rule-chip'),
+    luckPop: $('luck-pop'), luckOdds: root.querySelector('.luck-odds'), btnLuckBet: $('btn-luck-bet'), btnCloseLuck: $('btn-close-luck'),
     btnDex: $('btn-dex'), dex: $('dex'), dexList: $('dex-list'), btnCloseDex: $('btn-close-dex'), btnRetry: $('btn-retry'), btnResultMenu: $('btn-result-menu'),
   };
   let shownTower = null;
@@ -91,10 +96,20 @@ export function createHud(root, handlers) {
   const waveLeft = waveBtn.querySelector('.wave-left');
   const waveBonus = waveBtn.querySelector('.wave-bonus');
   el.btnWave = waveBtn;
+  // 운 시험(§81): 둥근 버튼. 누르면 확률이 적힌 창이 열린다
+  const luckBtn = document.createElement('button');
+  luckBtn.type = 'button';
+  luckBtn.id = 'btn-luck';
+  luckBtn.className = 'luck-btn';
+  luckBtn.innerHTML = '<span class="luck-ico"></span><span class="luck-cost"></span>';
+  luckBtn.setAttribute('aria-label', t('luck.title'));
+  luckBtn.addEventListener('click', () => handlers.onOpenLuck());
+  const luckCostEl = luckBtn.querySelector('.luck-cost');
+  setText(luckBtn.querySelector('.luck-ico'), '⭐');
   // 아래 받침의 행동 줄: 신화(둥근) · 소환(큰) · 다음 웨이브(둥근)
   const leftCol = document.createElement('div');
   leftCol.className = 'panel-left dock-actions';
-  leftCol.append(mythicBtn, summon, waveBtn);
+  leftCol.append(mythicBtn, summon, luckBtn, waveBtn);
   const mythicIcons = bakeMythics();
   // 동물별 강화 버튼: 누르면 그 동물 전체가 강해진다
   const upgrades = document.createElement('div');
@@ -310,9 +325,71 @@ export function createHud(root, handlers) {
   el.btnRestart.addEventListener('click', () => handlers.onRestart());
   el.pausePop.addEventListener('click', (e) => { if (e.target === el.pausePop) handlers.onPause(); });
   el.btnSell.addEventListener('click', () => handlers.onSell());
+  // 오늘의 도전 창
+  el.dailyBanner.addEventListener('click', () => { el.dailyPop.hidden = false; });
+  el.btnCloseDaily.addEventListener('click', () => { el.dailyPop.hidden = true; });
+  el.dailyPop.addEventListener('click', (e) => { if (e.target === el.dailyPop) el.dailyPop.hidden = true; });
+  el.btnDailyGo.addEventListener('click', () => { el.dailyPop.hidden = true; handlers.onStartDaily(); });
+  // 운 시험 창
+  el.btnCloseLuck.addEventListener('click', () => handlers.onCloseLuck());
+  el.luckPop.addEventListener('click', (e) => { if (e.target === el.luckPop) handlers.onCloseLuck(); });
+  el.btnLuckBet.addEventListener('click', () => handlers.onLuck());
   el.btnCloseInfo.addEventListener('click', () => handlers.onCloseInfo());
   el.btnRetry.addEventListener('click', () => handlers.onRetry());
   el.btnResultMenu.addEventListener('click', () => handlers.onMenu());
+
+  // 로비 오늘의 도전 띠와 창: 맵·규칙·길이·보상·연속 일수
+  function renderDaily(save, today) {
+    const d = dailyFor(today);
+    const rule = DAILY_RULES[d.rule];
+    const map = MAPS[d.mapIndex];
+    const done = save.daily?.last === today;
+    const streak = dailyStreak(save, today);
+    el.dailyBanner.classList.toggle('done', done);
+    el.dailyBanner.innerHTML = iconize(`<span class="db-tag">${t('daily.tag')}</span>`
+      + `<span class="db-main">${mapPlace(map.id)} · ${rule.icon} ${ruleName(d.rule)} · ${t('daily.waves', { n: DAILY_WAVES })}</span>`
+      + `<span class="db-side">${done ? `<span class="db-done">${t('daily.done')}</span>` : `<span class="db-chip">🔘 ${DAILY_REWARD}</span>`}`
+      + `${streak ? `<span class="db-streak">${t('daily.streak', { n: streak })}</span>` : ''}</span>`);
+    el.dailyBanner.setAttribute('aria-label', `${t('daily.tag')}: ${mapName(map.id)}, ${ruleName(d.rule)}`.replace(/[^\p{L}\p{N}\s:,.+%-]/gu, '').trim());
+    setText(el.dailyDate, today);
+    const row = (k, v) => `<dt>${t(k)}</dt><dd>${v}</dd>`;
+    el.dailyRows.innerHTML = iconize(row('daily.map', `${mapName(map.id)} · ${mapPlace(map.id)}`)
+      + row('daily.rule', `${rule.icon} <b>${ruleName(d.rule)}</b><small>${ruleDesc(d.rule)}</small>`)
+      + row('daily.length', t('daily.waves', { n: DAILY_WAVES }))
+      + row('daily.reward', done ? t('daily.rewardDone') : t('daily.rewardText', { coins: DAILY_REWARD }))
+      + row('daily.streakRow', t('daily.streakText', { n: streak, goal: DAILY_STREAK_GOAL })));
+    setText(el.btnDailyGo, t(done ? 'daily.again' : 'daily.go'));
+  }
+
+  // 운 시험 창: 확률과 거는 골드
+  let shownLuck = '';
+  function renderLuck(game, open, cost) {
+    el.luckPop.hidden = !open;
+    if (!open) { shownLuck = ''; return; }
+    const key = `${lang()}:${cost}`;
+    if (key === shownLuck) return;
+    shownLuck = key;
+    const pa = Math.round(CONFIG.luckAwaken * 100);
+    const pb = Math.round(CONFIG.luckAdult * 100);
+    const li = (cls, text) => `<li class="${cls}">${richText(text)}</li>`;
+    el.luckOdds.innerHTML = li('odd-awaken', t('luck.oddAwaken', { p: pa, stage: stageName(3) }))
+      + li('odd-adult', t('luck.oddAdult', { p: pb, stage: stageName(2) }))
+      + li('odd-miss', t('luck.oddMiss', { p: 100 - pa - pb }));
+    setText(el.btnLuckBet, t('luck.bet', { cost }));
+  }
+
+  // 전투 화면 위쪽: 오늘의 도전이면 규칙 딱지
+  let shownRule = null;
+  function renderRuleChip(game) {
+    const id = game.daily?.rule ?? null;
+    if (id === shownRule) return;
+    shownRule = id;
+    el.ruleChip.hidden = !id;
+    if (id) {
+      setText(el.ruleChip, `${DAILY_RULES[id].icon} ${ruleName(id)}`);
+      el.ruleChip.title = ruleDesc(id);
+    }
+  }
 
   function statsLine(game, tower) {
     const s = effectiveStats(game, tower);
@@ -345,7 +422,9 @@ export function createHud(root, handlers) {
     const trait = !tw.mythic && game.traits[tw.type];
     const traitLine = trait ? ` · ${TRAITS[tw.type][trait].icon} ${t('info.trait', { name: traitName(tw.type, trait) })}` : '';
     setText(el.infoStats, tw.mythic ? `${mythicDesc(tw.type)}. ${statsLine(game, tw)}` : statsLine(game, tw) + traitLine);
-    setText(el.btnSell, t('info.sell', { gold: Math.floor(tw.invested * CONFIG.sellRate + 1e-9) }));
+    const noSell = !!ruleOf(game).noSell;
+    el.btnSell.disabled = noSell;
+    setText(el.btnSell, noSell ? t('info.noSell') : t('info.sell', { gold: Math.floor(tw.invested * CONFIG.sellRate + 1e-9) }));
   }
 
   const nameOf = unitName;
@@ -639,7 +718,7 @@ export function createHud(root, handlers) {
   return {
     // run: 이어할 게임 { name, place, wave } (없으면 null)
     // achSeen: 업적 창을 마지막으로 열었을 때 이룬 업적 수(빨간 점)
-    showMenu(save, run = null, { achSeen = Infinity, ui = null } = {}) {
+    showMenu(save, run = null, { achSeen = Infinity, ui = null, today = new Date().toLocaleDateString('sv-SE') } = {}) {
       dexCollection = save.collection ?? {};
       achSave = save;
       lobbySave = save;
@@ -662,12 +741,14 @@ export function createHud(root, handlers) {
       el.game.hidden = true;
       el.result.hidden = true;
       el.menu.hidden = false;
+      renderDaily(save, today);
       el.btnContinue.hidden = !run;
       el.btnPlay.hidden = !!run;
       hero.start();
       if (run) {
-        const vars = { name: mapName(run.mapId), place: mapPlace(run.mapId), wave: run.wave, max: WAVE_COUNT };
-        el.btnContinue.innerHTML = iconize(`<span class="c-title">${t('menu.continue')}</span><span class="c-sub">${t(run.endless ? 'menu.runEndless' : 'menu.runNormal', vars)}</span>`);
+        const vars = { name: mapName(run.mapId), place: mapPlace(run.mapId), wave: run.wave, max: run.daily ? DAILY_WAVES : WAVE_COUNT };
+        const sub = run.daily ? `${t('daily.tag')} · 🚩 ${run.wave}/${DAILY_WAVES}` : t(run.endless ? 'menu.runEndless' : 'menu.runNormal', vars);
+        el.btnContinue.innerHTML = iconize(`<span class="c-title">${t('menu.continue')}</span><span class="c-sub">${sub}</span>`);
       }
       // 맵 카드: 옆으로 넘긴다. 카드를 누르면 그 맵 시작, 깬 맵은 무한 모드 버튼
       el.maps.replaceChildren(...MAPS.map((map, i) => {
@@ -714,6 +795,8 @@ export function createHud(root, handlers) {
       lastGold = null;
       shownChoices = '';
       shownTaken = null;
+      shownRule = undefined;
+      shownLuck = '';
       el.info.hidden = true;
     },
     showSaveWarning(on) { el.warning.hidden = !on; },
@@ -749,7 +832,7 @@ export function createHud(root, handlers) {
       renderShop();
       setText(el.shopMsg, msg);
     },
-    showResult({ won, wave, lives, starCount, endless = null, stats = null, rewards = null, achievements = null, coins = null, traits = null }) {
+    showResult({ won, wave, lives, starCount, endless = null, stats = null, rewards = null, achievements = null, coins = null, traits = null, daily = null }) {
       renderCoins(coins);
       renderTraitsResult(traits);
       renderStats(stats);
@@ -762,13 +845,20 @@ export function createHud(root, handlers) {
         el.result.hidden = false;
         return;
       }
+      if (daily) {
+        setText(el.resultTitle, t(won ? 'result.dailyWin' : 'result.dailyLose'));
+        setText(el.resultStars, '');
+        setText(el.resultDetail, won && daily.streak ? t('result.dailyStreak', { n: daily.streak }) : t('result.dailyReached', { wave, max: DAILY_WAVES }));
+        el.result.hidden = false;
+        return;
+      }
       setText(el.resultTitle, t(won ? 'result.win' : 'result.lose'));
       setText(el.resultStars, won ? stars(starCount) : '');
       setText(el.resultDetail, won ? t('result.livesLeft', { lives }) : wave > 0 ? t('result.reached', { wave, max: WAVE_COUNT }) : t('result.firstWave'));
       el.result.hidden = false;
     },
     hideResult() { el.result.hidden = true; },
-    update(game, ui, mythicOpen = false) {
+    update(game, ui, mythicOpen = false, luckOpen = false) {
       const gold = Math.floor(game.gold);
       if (lastLives !== null && game.lives < lastLives) replay(el.lives, 'hurt');
       if (lastGold !== null && gold > lastGold) replay(el.gold, 'gain');
@@ -777,7 +867,7 @@ export function createHud(root, handlers) {
       setText(el.lives, `❤️ ${game.lives}`);
       setText(el.gold, `🪙 ${gold}`);
       // 좁은 휴대폰에서도 잘리지 않게 글자 대신 깃발 아이콘으로 줄인다 (읽는 사람에게는 aria-label로 '웨이브'를 알린다)
-      setText(el.wave, game.endless ? `♾️ ${game.waveNumber}` : `🚩 ${game.waveNumber}/${WAVE_COUNT}`);
+      setText(el.wave, game.endless ? `♾️ ${game.waveNumber}` : `🚩 ${game.waveNumber}/${game.waves.length}`);
       const running = game.status === 'running';
       const wb = waveButton(game);
       el.btnWave.disabled = !wb.enabled;
@@ -811,10 +901,16 @@ export function createHud(root, handlers) {
       const cost = summonCost(game);
       setText(summonCostEl, `🪙 ${cost}`);
       summon.disabled = !running || cost > game.gold || emptyCells(game).length === 0;
+      const lc = luckCost(game);
+      setText(luckCostEl, `🪙${lc}`);
+      luckBtn.disabled = !running || lc > game.gold || emptyCells(game).length === 0 || !!game.cardChoices || !!game.traitChoice;
+      renderLuck(game, luckOpen && !luckBtn.disabled, lc);
+      renderRuleChip(game);
+      const noUpgrade = !!ruleOf(game).noUpgrade;
       for (const [id, ui2] of Object.entries(upgradeButtons)) {
         const next = upgradeCost(game, id);
         setText(ui2.level, `Lv.${game.upgrades[id]}`);
-        setText(ui2.cost, next === null ? 'MAX' : `🪙${next}`);
+        setText(ui2.cost, noUpgrade ? '🔒' : next === null ? 'MAX' : `🪙${next}`);
         // 고른 특성은 그림 오른쪽 위 작은 딱지로
         const tr = game.traits[id] ?? '';
         if (tr !== ui2.shownTrait) {

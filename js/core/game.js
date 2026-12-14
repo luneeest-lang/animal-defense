@@ -3,6 +3,7 @@ import { ENEMIES } from '../data/enemies.js';
 import { createEnemy, stepEnemy, damageEnemy, applySlow, applyPoison, isBoss } from './enemies.js';
 import { TOWERS, MAX_LEVEL, towerStats, findTarget, fire } from './towers.js';
 import { TRAIT_POWER, isTraitKey } from '../data/traits.js';
+import { ruleOf } from '../data/daily.js';
 import { mythicStats, fireMythic, updateZones, cheonmaBuff } from './mythics.js';
 import { emptyStats, credit, creditKill } from './stats.js';
 import { dexDamage } from './dex.js';
@@ -24,6 +25,10 @@ export const CONFIG = {
   waveClearBonus: 10, // 웨이브의 적을 모두 처리하면 받는 골드
   upgradeCosts: [80, 120, 160, 200, 240], // 동물별 강화 Lv.1~5 비용
   maxSubstep: 0.05,
+  // 운 시험(§81): 소환 비용의 2배를 걸고 각성 10%, 성체 30%, 나머지는 꽝
+  luckMult: 2,
+  luckAwaken: 0.1,
+  luckAdult: 0.3,
 };
 
 // dex: 도감 레벨 { 동물·신화 id: 레벨 } (core/dex.js). 레벨당 그 동물의 피해 +3%
@@ -82,7 +87,7 @@ const findTower = (game, id) => game.towers.find((t) => t.id === id);
 // 소환 비용은 소환 횟수와 상관없이 웨이브 구간으로 정한다: 1~5웨이브 50, 6~10 55, 11~15 60
 export function summonCost(game) {
   const tier = Math.floor(Math.max(0, game.waveNumber - 1) / CONFIG.summonStepWaves);
-  return CONFIG.summonBase + CONFIG.summonStep * tier;
+  return (CONFIG.summonBase + CONFIG.summonStep * tier) * (ruleOf(game).summonCostMult ?? 1);
 }
 
 // 길 바로 옆(대각선 포함 1칸)인 칸. 소환된 타워가 사거리 밖에서 놀지 않게 이 칸들에만 소환한다.
@@ -159,8 +164,7 @@ export const placeFree = (game, rng) => placeRandom(game, rng);
 
 // 종류도 자리도 무작위(빈칸 전체). type: 정해진 종류로 소환할 때(튜토리얼의 두 번째 소환)는 합칠 짝 옆에 놓는다.
 // 평소에도 짝 옆에 모으면 세로 단에서 한 줄이 한 종류로 채워져 "1열은 다람쥐만 나온다"처럼 보였다(§69)
-function placeRandom(game, rng, type = null) {
-  const forced = type !== null && type !== undefined;
+function placeRandom(game, rng, type = null, forced = type !== null && type !== undefined) {
   type ??= pick(Object.keys(TOWERS), rng);
   const cells = emptyCells(game);
   if (cells.length === 0) return null;
@@ -186,12 +190,35 @@ export function addLives(game, n) {
 export function summonTower(game, rng = Math.random, type = undefined) {
   const cost = summonCost(game);
   if (game.status !== 'running' || cost > game.gold) return null;
-  const tower = placeRandom(game, rng, type);
+  // 오늘의 도전 '펭귄 축제'는 늘 펭귄(자리는 평소처럼 무작위)
+  const ruled = type === undefined ? ruleOf(game).summonType : undefined;
+  const tower = ruled ? placeRandom(game, rng, ruled, false) : placeRandom(game, rng, type);
   if (!tower) return null;
   tower.invested = cost;
   game.gold -= cost;
   game.summons += 1;
   return tower;
+}
+
+// 운 시험에 거는 골드
+export const luckCost = (game) => summonCost(game) * CONFIG.luckMult;
+
+// 운 시험: 골드를 걸고 성체·각성 동물을 노린다. 할 수 없으면 null, 하면 { result: 'awaken'|'adult'|'miss', tower, cost }
+export function tryLuck(game, rng = Math.random) {
+  const cost = luckCost(game);
+  if (game.status !== 'running' || isPicking(game) || cost > game.gold || emptyCells(game).length === 0) return null;
+  game.gold -= cost;
+  const r = rng();
+  const level = r < CONFIG.luckAwaken ? MAX_LEVEL : r < CONFIG.luckAwaken + CONFIG.luckAdult ? MAX_LEVEL - 1 : null;
+  if (level === null) return { result: 'miss', tower: null, cost };
+  const tower = placeRandom(game, rng, null, false);
+  tower.level = level;
+  tower.invested = cost;
+  if (level === MAX_LEVEL) {
+    game.counters.awakens += 1;
+    askTrait(game, tower.type);
+  }
+  return { result: level === MAX_LEVEL ? 'awaken' : 'adult', tower, cost };
 }
 
 export function canMerge(game, fromId, toId) {
@@ -256,7 +283,7 @@ export function mergeTowers(game, fromId, toId, rng = Math.random) {
 
 export function sellTower(game, towerId) {
   const tower = findTower(game, towerId);
-  if (game.status !== 'running' || !tower) return 0;
+  if (game.status !== 'running' || !tower || ruleOf(game).noSell) return 0;
   const refund = Math.floor(tower.invested * CONFIG.sellRate + 1e-9);
   game.gold += refund;
   game.towers = game.towers.filter((t) => t !== tower);
@@ -266,6 +293,7 @@ export function sellTower(game, towerId) {
 // 동물별 강화 다음 레벨 비용. 최대 레벨이면 null
 export function upgradeCost(game, typeId) {
   const level = game.upgrades[typeId];
+  if (ruleOf(game).noUpgrade) return null;
   return level === undefined || level >= CONFIG.upgradeCosts.length ? null : CONFIG.upgradeCosts[level];
 }
 
@@ -299,7 +327,9 @@ export function mapHpMult(map, waveNumber) {
 
 // 몬스터를 길 위 dist 지점에 만든다. 맵 체력 배율과 보스 능력을 함께 정한다.
 export function spawnEnemy(game, type, waveNumber, dist = 0) {
-  const e = createEnemy(game.nextId++, type, waveNumber, mapHpMult(game.map, waveNumber));
+  const rule = ruleOf(game);
+  const ruleHp = (rule.hpMult ?? 1) * (isBoss(type) ? rule.bossHpMult ?? 1 : 1);
+  const e = createEnemy(game.nextId++, type, waveNumber, mapHpMult(game.map, waveNumber) * ruleHp);
   e.dist = dist;
   if (ENEMIES[type].golden) {
     e.bonusGold = goldenReward(waveNumber);
@@ -493,7 +523,9 @@ function resolveEnemies(game) {
   for (const e of game.enemies) {
     const def = ENEMIES[e.type];
     if (e.hp <= 0) {
-      const reward = def.reward + game.mods.bounty + (e.bonusGold ?? 0);
+      const rule = ruleOf(game);
+      const ruleGold = (rule.bountyMult ?? 1) * (isBoss(e.type) ? rule.bossRewardMult ?? 1 : 1);
+      const reward = Math.round((def.reward + game.mods.bounty + (e.bonusGold ?? 0)) * ruleGold);
       game.gold += reward;
       game.counters.kills += 1;
       creditKill(game, e);

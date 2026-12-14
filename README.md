@@ -29,7 +29,7 @@ Node 18 이상이 필요합니다. `js/core`, `js/data`, `js/storage.js`의 게�
 - `js/core/`: 화면을 모르는 게임 규칙 (경로, 적, 타워, 웨이브, 한 판의 상태)
 - `js/data/`: 맵, 타워, 적의 수치. 밸런스는 여기서만 조정합니다.
 - `js/ui/`: 캔버스 그리기, 마우스·터치 입력, 화면 요소
-- `js/storage.js`: 기록 저장 (`localStorage`, 키 `td-save-v1`). 기록·도감·업적·엽전 상점을 담습니다.
+- `js/storage.js`: 기록 저장 (`localStorage`, 키 `td-save-v1`). 기록·도감·업적·엽전 상점·오늘의 도전 연속 기록을 담습니다.
 - `tools/`: 브라우저 검사, 균형 시뮬레이션, 맵 길 모양, 홍보물 만들기
 - `promo/`: 웹게임 사이트 제출물과 제출 문구(`LISTING.md`)
 - `js/data/animals.js`, `sprites.js`, `minhwaSprites.js` 등: 동물·요괴·신수의 도트 그림. 문자 하나가 도트 한 칸이고, 색은 `palette`에서 정합니다. 화풍 규칙은 `docs/art-bible.md`.

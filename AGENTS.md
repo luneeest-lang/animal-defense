@@ -5,7 +5,7 @@
 
 - 저장소: `luneeest-lang/animal-defense`, 작업 브랜치 `main` (다른 브랜치 없음)
 - 배포 주소: https://luneeest-lang.github.io/animal-defense/ (`main`에 푸시하면 자동 배포)
-- 마지막 상태: 2026-12-14, §80까지. 단위 테스트 432개, 브라우저 검사 81개 모두 통과
+- 마지막 상태: 2026-12-14, §81까지. 단위 테스트 452개, 브라우저 검사 95개 모두 통과
 
 ---
 
@@ -48,14 +48,16 @@
 # 로컬 서버 (ES 모듈이라 file://로는 안 열려요). 자주 꺼지니 검사 전에 살아 있는지 확인
 python3 -m http.server 8123          # http://localhost:8123/
 
-# 단위 테스트 (432개)
+# 단위 테스트 (452개)
 node --test tests/*.test.js          # = npm test
 
-# 브라우저 검사 (81개, 서버가 8123에 떠 있어야 함). 마지막 줄 "FAILED: 0/81"이면 통과
+# 브라우저 검사 (95개, 서버가 8123에 떠 있어야 함). 마지막 줄 "FAILED: 0/95"이면 통과
 node tools/check/e2e.cjs
 
 # 균형 시뮬레이션: 맵마다 봇이 80판. 목표 승률 돌산 ~100%, 숲 ~85%, 바다 ~50%
 node tools/sim/balance.mjs 80
+# 오늘의 도전 규칙×맵 승률 (규칙 id를 뒤에 붙이면 그 규칙만)
+node tools/sim/daily.mjs 24 [penguins iron ...]
 # 길 모양별 체력 배율 다시 찾기 → 결과를 js/data/maps.js layouts[].hpMult에 손으로 옮김
 node tools/maps/calibrate.mjs <meadow|forest|canyon> 40
 
@@ -68,7 +70,7 @@ ffmpeg -y -ss 1 -i promo/_raw.webm -t 17 -c:v libx264 -crf 23 -pix_fmt yuv420p -
 node tools/promo/video.cjs promo portrait
 ffmpeg -y -ss 1 -i promo/_raw.webm -t 17 -vf scale=1080:1620:flags=neighbor -c:v libx264 -crf 23 -pix_fmt yuv420p -an promo/preview-1080x1620.mp4 && rm promo/_raw.webm
 
-# 파일 하나짜리 게임 (약 580KB) 과 zip (66개 파일)
+# 파일 하나짜리 게임 (약 580KB) 과 zip (68개 파일)
 node tools/promo/single.mjs promo/tiny-mythic-squad-single/index.html
 python3 tools/promo/package.py promo/tiny-mythic-squad-web.zip
 ```
@@ -111,6 +113,7 @@ await page.click('#btn-continue');
 | `js/core/enemies.js`, `towers.js`, `waves.js`, `mythics.js` | 적 이동·피해·독·표식, 타워 발사, 30웨이브 구성, 신수 조합 |
 | `js/core/missions.js`, `achievements.js`, `dex.js`, `stats.js` | 판 중 미션, 업적, 도감 카드·레벨, 결과 통계 |
 | `js/core/shop.js` | 엽전 계산(`runCoins`), 사기(`buyCard/buyBoost/buyDisc`), 판 도움 적용(`applyBoost`) |
+| `js/core/daily.js`, `js/data/daily.js` | 오늘의 도전: 날짜→맵·길·규칙(`dailyFor`), 판 만들기, 연속·엽전. 규칙 효과는 game.js가 `ruleOf(game)`로 읽음 |
 | `js/core/snapshot.js` | 이어하기 저장/불러오기(검증 포함) |
 | `js/data/` | 수치와 도트 그림. **밸런스 수치는 여기서만** 바꿔요 (`towers.js`, `enemies.js`, `maps.js`, `mythics.js`, `traits.js`, `shop.js`, `cards.js`) |
 | `js/data/minhwaSprites.js`, `motionCurves.js` | 자동 생성 파일. 손으로 고치지 말고 `tools/art/build_minhwa.py`, `tools/art/blender/motion_curves.py`로 다시 만들어요 |
@@ -143,7 +146,7 @@ await page.click('#btn-continue');
 
 | 키 | 내용 |
 |---|---|
-| `td-save-v1` | 기록: `{version, unlocked, records:{맵id:{bestWave,stars,endlessBest}}, collection, achievements, totals, shop:{coins,discs,disc,boost,winDay}}` |
+| `td-save-v1` | 기록: `{version, unlocked, records:{맵id:{bestWave,stars,endlessBest}}, collection, achievements, totals, shop:{coins,discs,disc,boost,winDay}, daily:{last,streak}}` |
 | `td-run-v1` | 진행 중인 판(이어하기) |
 | `td-tutorial` | `'done'`이면 튜토리얼 끝 |
 | `td-lang` | 언어 |
@@ -160,7 +163,7 @@ await page.click('#btn-continue');
 - §40 영어, §41 제출 자료, §56 CrazyGames
 - §63 민화 화풍 전환, §71 모바일 UI, §73 UI 점검
 - §74 맵 구조와 판마다 바뀌는 길, §75 맨 아랫줄은 소환 안 함
-- §76 동물 특성, §77 출시 전 다듬기, §78 엽전·상점, §79 발판 끝 칸, §80 특성 표시
+- §76 동물 특성, §77 출시 전 다듬기, §78 엽전·상점, §79 발판 끝 칸, §80 특성 표시, §81 오늘의 도전·운 시험
 
 처음 구현 계획은 `docs/superpowers/plans/2026-10-25-tower-defense.md` (초기 기록이라 지금 코드와 다른 곳이 많아요).
 
@@ -171,6 +174,8 @@ await page.click('#btn-continue');
 - 특성 고르기 창이 떠 있는 동안 게임이 멈춰요(`isPicking`). 각성을 다루는 테스트는 `chooseTrait`를 먼저 불러야 진행돼요.
 - 기록 옮기기 버튼(`#btn-transfer`)은 설정 창 안에 있어요. e2e에서는 설정을 먼저 열어야 해요.
 - 판 도움 "두둑한 주머니"를 쓰면 시작 골드가 250이 아니라 300이에요.
+- 오늘의 도전 판은 `game.daily`가 있어요. 끝나도 맵 기록·별은 안 바뀌어요(main.js finishDaily). 웨이브 수는 `game.waves.length`(20)로 보여요.
+- 운 시험 창(`ui.luckOpen`)이 열린 동안 게임이 멈춰요(신화 조합 창과 같음).
 - 효과음 이름 중 `'error'`는 없어요. 없는 소리를 부르지 않기.
 - 한국어 줄바꿈은 `word-break: keep-all`. 버튼·카드 글자가 넘치면 e2e가 잡아요.
 - 맨 아랫줄 칸은 발판이 아니라 장식 자리예요(소환 불가, §75). 발판 끝 칸의 옆면(절벽)은 칸 밖 아래로 그려요(§79).

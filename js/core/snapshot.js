@@ -3,12 +3,13 @@ import { MYTHICS } from '../data/mythics.js';
 import { CARDS } from '../data/cards.js';
 import { TOWERS, MAX_LEVEL } from './towers.js';
 import { canBuild } from './path.js';
-import { WAVE_COUNT } from './waves.js';
+import { WAVE_COUNT, buildWaves } from './waves.js';
 import { createGame, extendEndless, CONFIG } from './game.js';
 import { withLayout } from './layouts.js';
 import { MISSIONS } from './missions.js';
 import { isTraitKey } from '../data/traits.js';
 import { cleanStats } from './stats.js';
+import { DAILY_RULES, DAILY_WAVES } from '../data/daily.js';
 
 // 이어하기: 웨이브와 웨이브 사이의 상태만 저장한다(움직이는 몬스터는 저장하지 않는다).
 // 웨이브 도중에 나가면 그 웨이브가 시작되기 직전으로 돌아간다.
@@ -27,6 +28,7 @@ export function snapshotGame(game) {
     mapId: game.map.id,
     layout: game.map.layout ?? 0,
     endless: !!game.endless,
+    daily: game.daily ? { ...game.daily } : null,
     gold: game.gold,
     lives: game.lives,
     waveNumber: game.waveNumber,
@@ -94,7 +96,10 @@ export function restoreGame(snap, { dex = {} } = {}) {
   const { gold, lives, waveNumber, clearedWave, summons, upgrades, mods, cardsTaken, cardChoices } = snap;
   // 무한 모드(예전 저장에는 없는 필드)는 30웨이브를 넘어서도 이어할 수 있다
   const endless = snap.endless === true;
-  const lastWave = endless ? 9999 : WAVE_COUNT;
+  // 오늘의 도전(§81): 날짜와 규칙이 맞아야 하고 20웨이브까지
+  const daily = snap.daily ?? null;
+  if (daily !== null && (typeof daily !== 'object' || !/^\d{4}-\d{2}-\d{2}$/.test(daily.date ?? '') || !DAILY_RULES[daily.rule] || endless)) return null;
+  const lastWave = endless ? 9999 : daily ? DAILY_WAVES : WAVE_COUNT;
   if (!num(gold) || gold < 0 || !int(lives, 1, 999) || !int(waveNumber, 0, lastWave - 1)) return null;
   if (!int(clearedWave, 0, lastWave) || !int(summons, 0, 1e6) || !validTowers(map, snap.towers)) return null;
   if (!upgrades || Object.keys(TOWERS).some((id) => !int(upgrades[id], 0, CONFIG.upgradeCosts.length))) return null;
@@ -111,7 +116,8 @@ export function restoreGame(snap, { dex = {} } = {}) {
   if (traitChoice !== null && (!TOWERS[traitChoice] || traits[traitChoice])) return null;
   if (!Array.isArray(traitQueue) || traitQueue.some((type) => !TOWERS[type] || traits[type])) return null;
 
-  const game = createGame(map, undefined, { endless, dex });
+  const game = createGame(map, daily ? buildWaves().slice(0, DAILY_WAVES) : undefined, { endless, dex });
+  if (daily) game.daily = { date: daily.date, rule: daily.rule };
   game.traits = { ...traits };
   game.traitChoice = traitChoice;
   game.traitQueue = [...traitQueue];

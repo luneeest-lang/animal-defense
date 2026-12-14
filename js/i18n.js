@@ -9,6 +9,7 @@ import { MAPS } from './data/maps.js';
 import { MISSIONS } from './core/missions.js';
 import { TRAITS } from './data/traits.js';
 import { SHOP } from './data/shop.js';
+import { DAILY_RULES } from './data/daily.js';
 
 export const LANG_KEY = 'td-lang';
 
@@ -99,6 +100,37 @@ export const KO = {
   'coins.daily': '오늘 첫 승리 ×2',
   'coins.ach': ({ count }) => `업적 ${count}개`,
   'coins.total': '합계',
+  'coins.challenge': '오늘의 도전 성공',
+  'daily.tag': '🎯 오늘의 도전',
+  'daily.waves': ({ n }) => `${n}웨이브`,
+  'daily.done': '✔ 오늘 완료',
+  'daily.streak': ({ n }) => `연속 ${n}일`,
+  'daily.help': '하루 한 판, 오늘은 모두 같은 맵과 규칙이에요. 처음 깨면 엽전을 받아요.',
+  'daily.map': '맵',
+  'daily.rule': '규칙',
+  'daily.length': '길이',
+  'daily.reward': '보상',
+  'daily.rewardText': ({ coins }) => `🔘 ${coins} (오늘 첫 성공)`,
+  'daily.rewardDone': '오늘 보상은 받았어요',
+  'daily.streakRow': '연속',
+  'daily.streakText': ({ n, goal }) => `${n}일 · ${goal}일마다 신화 카드`,
+  'daily.go': '🎯 도전하기',
+  'daily.again': '🎯 한 번 더 하기',
+  'result.dailyWin': '🎉 도전 성공!',
+  'result.dailyLose': '💔 도전 실패',
+  'result.dailyStreak': ({ n }) => `연속 ${n}일 성공!`,
+  'result.dailyReached': ({ wave, max }) => `${wave} / ${max} 웨이브까지 막았어요`,
+  'info.noSell': '🔒 판매 금지',
+  'hud.luck': '⭐ 운',
+  'luck.title': '운 시험',
+  'luck.help': '골드를 걸고 빈 칸에 센 동물을 노려요.',
+  'luck.oddAwaken': ({ p, stage }) => `${p}% ${stage} 동물`,
+  'luck.oddAdult': ({ p, stage }) => `${p}% ${stage} 동물`,
+  'luck.oddMiss': ({ p }) => `${p}% 꽝 (골드만 잃어요)`,
+  'luck.bet': ({ cost }) => `🪙 ${cost} 걸기`,
+  'luck.jackpot': '대박!',
+  'luck.good': '좋아요!',
+  'luck.miss': '아깝다!',
   'tut.trait': '⭐ 같은 종류 동물이 처음 각성(4단계)하면 특성 두 개 중 하나를 골라요. 고른 특성은 강화 칸에 딱지로 보여요.',
   'tut.mythic': '✨ 정해진 동물을 모으면 신화 동물을 만들 수 있어요. 신화 버튼에서 조합을 확인해 보세요. 행운을 빌어요!',
   'tut.skip': '건너뛰기',
@@ -316,6 +348,37 @@ export const EN = {
   'coins.daily': "Today's first win x2",
   'coins.ach': ({ count }) => `Achievements: ${count}`,
   'coins.total': 'Total',
+  'coins.challenge': 'Daily challenge cleared',
+  'daily.tag': '🎯 Daily Challenge',
+  'daily.waves': ({ n }) => `${n} waves`,
+  'daily.done': '✔ Done today',
+  'daily.streak': ({ n }) => `${n}-day streak`,
+  'daily.help': 'One run a day, and everyone gets the same map and rule. Clear it for the first time today to earn coins.',
+  'daily.map': 'Map',
+  'daily.rule': 'Rule',
+  'daily.length': 'Length',
+  'daily.reward': 'Reward',
+  'daily.rewardText': ({ coins }) => `🔘 ${coins} (first clear today)`,
+  'daily.rewardDone': 'Already claimed today',
+  'daily.streakRow': 'Streak',
+  'daily.streakText': ({ n, goal }) => `${n} days · a mythic card every ${goal} days`,
+  'daily.go': '🎯 Take the challenge',
+  'daily.again': '🎯 Play again',
+  'result.dailyWin': '🎉 Challenge cleared!',
+  'result.dailyLose': '💔 Challenge failed',
+  'result.dailyStreak': ({ n }) => `${n}-day streak!`,
+  'result.dailyReached': ({ wave, max }) => `Held out to wave ${wave} / ${max}`,
+  'info.noSell': '🔒 No selling',
+  'hud.luck': '⭐ Luck',
+  'luck.title': 'Try Your Luck',
+  'luck.help': 'Bet gold for a chance at a strong animal on an empty cell.',
+  'luck.oddAwaken': ({ p, stage }) => `${p}% ${stage} animal`,
+  'luck.oddAdult': ({ p, stage }) => `${p}% ${stage} animal`,
+  'luck.oddMiss': ({ p }) => `${p}% miss (gold is lost)`,
+  'luck.bet': ({ cost }) => `🪙 Bet ${cost}`,
+  'luck.jackpot': 'Jackpot!',
+  'luck.good': 'Nice!',
+  'luck.miss': 'So close!',
   'tut.trait': '⭐ The first time an animal of a kind awakens (stage 4), pick one of two traits for that kind. Your pick shows as a badge on its upgrade card.',
   'tut.mythic': '✨ Gather the right animals to create a mythic beast. Check the recipes with the Mythic button. Good luck!',
   'tut.skip': 'Skip',
@@ -559,6 +622,9 @@ export const traitDesc = (type, key) => (en() ? TRAITS[type][key].en[1] : TRAITS
 // 상점 판 도움·원판 무늬 이름 (data/shop.js)
 export const boostName = (id) => (en() ? SHOP.boosts[id].en[0] : SHOP.boosts[id].name);
 export const boostDesc = (id) => (en() ? SHOP.boosts[id].en[1] : SHOP.boosts[id].desc);
+// 오늘의 도전 규칙 이름·설명 (data/daily.js)
+export const ruleName = (id) => (en() ? DAILY_RULES[id].en[0] : DAILY_RULES[id].name);
+export const ruleDesc = (id) => (en() ? DAILY_RULES[id].en[1] : DAILY_RULES[id].desc);
 export const discName = (id) => (en() ? SHOP.discs[id].en : SHOP.discs[id].name);
 
 // 미션 목표와 진행 (예: '몬스터 34마리 처치 (0/34)')

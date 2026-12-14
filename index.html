@@ -37,6 +37,8 @@
         <div id="map-list" class="carousel" aria-label="맵 고르기" data-i18n-label="menu.maps"></div>
         <div id="map-dots" class="dots" aria-hidden="true"></div>
         <!-- 큰 버튼: 이어할 게임이 있으면 이어하기, 없으면 넘겨 본 맵(처음에는 ui/menuPlay.js가 고른 맵)을 시작 -->
+        <!-- 오늘의 도전(§81): 날마다 정해지는 맵·규칙 한 판 -->
+        <button id="daily-banner" class="daily-banner" type="button"></button>
         <button id="btn-play" class="continue-btn play-btn" type="button"></button>
         <button id="btn-continue" class="continue-btn play-btn" type="button" hidden></button>
         <p id="save-warning" class="warn" hidden data-i18n="menu.saveWarning">이 브라우저에서는 기록을 저장할 수 없어요. 게임은 그대로 할 수 있어요.</p>
@@ -49,6 +51,16 @@
         <button id="btn-settings" class="tab-btn" type="button"><span class="tab-ico">☰</span><span class="tab-name" data-i18n="tab.settings">설정</span></button>
       </nav>
       <div class="ad-slot" aria-hidden="true"></div>
+      <div id="daily-pop" class="pop-back" hidden role="dialog" aria-modal="true" aria-labelledby="daily-title">
+        <div class="pop daily-pop">
+          <h2 id="daily-title" class="ribbon" data-i18n="daily.tag">🎯 오늘의 도전</h2>
+          <button id="btn-close-daily" class="pop-x" type="button" aria-label="닫기" data-i18n-label="common.close">✕</button>
+          <p class="daily-date"></p>
+          <dl class="daily-rows"></dl>
+          <p class="daily-help" data-i18n="daily.help">하루 한 판, 오늘은 모두 같은 맵과 규칙이에요. 처음 깨면 엽전을 받아요.</p>
+          <button id="btn-daily-go" class="btn primary big-btn" type="button"></button>
+        </div>
+      </div>
       <div id="settings" class="pop-back" hidden role="dialog" aria-modal="true" aria-labelledby="settings-title">
         <div class="pop pause-pop">
           <h2 id="settings-title" class="ribbon" data-i18n="settings.title">설정</h2>
@@ -140,6 +152,7 @@
           </div>
         </div>
         <div id="mission" hidden><span class="m-goal"></span><span class="m-meta"></span></div>
+        <div id="rule-chip" hidden></div>
         <div id="boss-banner" hidden aria-live="assertive">
           <div class="boss-inner">
             <div class="boss-text" data-i18n="boss.title">보스</div>
@@ -228,6 +241,16 @@
           <button id="btn-menu" class="btn big-btn" type="button" data-i18n="pause.lobby">🚩 로비로 나가기</button>
         </div>
       </div><!-- /pause-pop -->
+      <!-- 운 시험(§81): 골드를 걸고 성체·각성 동물을 노린다 -->
+      <div id="luck-pop" class="pop-back" hidden role="dialog" aria-modal="true" aria-labelledby="luck-title">
+        <div class="pop luck-pop">
+          <h2 id="luck-title" class="ribbon" data-i18n="luck.title">운 시험</h2>
+          <button id="btn-close-luck" class="pop-x" type="button" aria-label="닫기" data-i18n-label="common.close">✕</button>
+          <p class="luck-help" data-i18n="luck.help">골드를 걸고 빈 칸에 센 동물을 노려요.</p>
+          <ul class="luck-odds"></ul>
+          <button id="btn-luck-bet" class="btn primary big-btn" type="button"></button>
+        </div>
+      </div>
     </section>
   </div>
   <!-- 게임 안 확인 창(§71): 브라우저 확인창 대신 -->

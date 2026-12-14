@@ -9,6 +9,7 @@ test('저장 키와 기본값', () => {
   assert.deepEqual(defaultSave(), {
     version: 1, unlocked: 1, records: {}, collection: {}, achievements: {}, totals: { kills: 0, golden: 0, mythicsUsed: [] },
     shop: { coins: 0, discs: ['hanji'], disc: 'hanji', boost: null, winDay: null },
+    daily: { last: null, streak: 0 },
   });
   assert.deepEqual(loadSave(fakeStore(null)), defaultSave());
 });

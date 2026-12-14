@@ -176,6 +176,21 @@ export function createEffects(rng = effectRng(Date.now())) {
       add({ kind: 'text', x: center.x, y: center.y, text, big: true, t: now, life: LIFE.text * 1.6 });
       shake(0.3, now);
     },
+    // 운 시험(§81): 대박이면 금빛 폭죽, 좋으면 고리, 꽝이면 맵 가운데에 회색 연기
+    // 글씨는 맵 가운데(center)에 띄운다: 맨 윗줄 칸에 나오면 글씨가 화면 밖으로 잘리기 때문
+    luck(result, x, y, text, center, now, sub = '') {
+      if (result === 'miss') {
+        burst(x, y, 14, ['#8a8078', '#b5aca2', '#5e5650'], 1.1, 0.1, now);
+        add({ kind: 'text', x: center.x, y: center.y, text, big: true, t: now, life: LIFE.text * 1.3 });
+        return;
+      }
+      const big = result === 'awaken';
+      add({ kind: 'ring', x, y, color: '#ffd23f', big: true, t: now, life: LIFE.ring * (big ? 1.6 : 1.2) });
+      burst(x, y, big ? 30 : 14, GOLD, big ? 3 : 1.8, big ? 0.11 : 0.08, now);
+      add({ kind: 'text', x: center.x, y: center.y, text, big: true, t: now, life: LIFE.text * (big ? 1.6 : 1.2) });
+      if (sub) add({ kind: 'text', x: center.x, y: center.y, dy: 0.75, text: sub, big: false, t: now, life: LIFE.text * (big ? 1.6 : 1.2) });
+      if (big) shake(0.5, now);
+    },
     summon(x, y, now) {
       add({ kind: 'ring', x, y, color: '#ffffff', big: false, t: now, life: LIFE.ring });
       burst(x, y, 6, ['#ffffff', '#fff3b0'], 1.2, 0.07, now);
