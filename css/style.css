@@ -1282,3 +1282,9 @@ html, body { background: #efe3c8; }
   #panel .dock-actions { gap: 8px; }
   .dock-actions .mythic-btn, .dock-actions .wave-btn { width: 58px; height: 58px; }
 }
+
+/* §86 맵 위에 뜨는 띠·카드는 터치를 막지 않는다. 손가락을 맵에 대고 있으면 흐려져 아래 칸이 보인다 */
+#enemy-intro { pointer-events: none; }
+#mission, #rule-chip, #enemy-intro { transition: opacity 0.2s; }
+#mission.dim { opacity: 0.55; }
+#stage.touching #mission, #stage.touching #rule-chip, #stage.touching #enemy-intro { opacity: 0.15; }

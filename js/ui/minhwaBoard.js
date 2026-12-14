@@ -52,23 +52,30 @@ const LOOK = {
   top: ['#ece4d2', '#ddd3bd'], side: '#8a8276', seam: 'stone',
 };
 
-function drawGround(x, map, cell, look) {
-  const W = map.cols * cell;
-  const H = map.rows * cell;
-  fillPaper(x, 0, 0, W, H);
+// 땅 결(한지 + 땅색 + 얼룩)을 (x0, y0)부터 W x H만큼 깐다. 판 안과 판 바깥 여백(§86)이 같은 땅으로 이어진다
+function groundTexture(x, x0, y0, W, H, cell, look, seed) {
+  fillPaper(x, x0, y0, W, H);
   x.save();
   x.globalAlpha = 0.82;
   x.fillStyle = look.ground[0];
-  x.fillRect(0, 0, W, H);
-  const r = seeded(9);
+  x.fillRect(x0, y0, W, H);
+  const r = seeded(seed);
   x.globalAlpha = 0.45;
-  for (let i = 0; i < map.cols * map.rows * 2; i++) {
+  const n = Math.round((W * H) / (cell * cell)) * 2;
+  for (let i = 0; i < n; i++) {
     x.fillStyle = i % 2 ? look.ground[1] : 'rgba(255,255,255,0.1)';
     x.beginPath();
-    x.ellipse(r() * W, r() * H, cell * (0.2 + r() * 0.5), cell * (0.1 + r() * 0.25), 0, 0, Math.PI * 2);
+    x.ellipse(x0 + r() * W, y0 + r() * H, cell * (0.2 + r() * 0.5), cell * (0.1 + r() * 0.25), 0, 0, Math.PI * 2);
     x.fill();
   }
   x.restore();
+  return r;
+}
+
+function drawGround(x, map, cell, look) {
+  const W = map.cols * cell;
+  const H = map.rows * cell;
+  const r = groundTexture(x, 0, 0, W, H, cell, look, 9);
   if (look.water) {
     x.strokeStyle = 'rgba(255,255,255,0.5)';
     x.lineWidth = Math.max(1.5, cell * 0.035);
@@ -287,6 +294,52 @@ function drawStatic(x, map, cell) {
   drawLane(x, map, cell, look);
   drawPlatforms(x, map, cell, look);
   drawEdgeProps(x, map, cell, look);
+}
+
+// 판 바깥 여백(§86): 휴대폰에서 판 양옆에 남는 줄을 한지 대신 같은 땅으로 채우고, 가장자리 소품을 드문드문 놓는다.
+// (x0, y0, W, H): 맵 좌표로 본 화면 전체. 판 안쪽은 drawMinhwaBoard가 덮는다
+const marginCache = { key: '', canvas: null };
+export function drawMinhwaMargins(ctx, map, cell, dpr, x0, y0, W, H) {
+  const key = `${map.id}#${map.layout ?? 0}:${cell}:${dpr}:${x0}:${y0}:${W}:${H}`;
+  if (marginCache.key !== key) {
+    const look = { ...LOOK, ...map.look };
+    const c = document.createElement('canvas');
+    c.width = Math.ceil(W * dpr);
+    c.height = Math.ceil(H * dpr);
+    const x = c.getContext('2d');
+    x.scale(dpr, dpr);
+    x.translate(-x0, -y0);
+    const rg = groundTexture(x, x0, y0, W, H, cell, look, 31);
+    if (look.water) {
+      x.strokeStyle = 'rgba(255,255,255,0.5)';
+      x.lineWidth = Math.max(1.5, cell * 0.035);
+      x.lineCap = 'round';
+      for (let i = 0; i < (W * H) / (cell * cell) * 0.6; i++) {
+        x.beginPath(); x.arc(x0 + rg() * W, y0 + rg() * H, cell * 0.14, Math.PI * 1.15, Math.PI * 1.85); x.stroke();
+      }
+    } else {
+      for (let i = 0; i < (W * H) / (cell * cell) * 1.3; i++) {
+        x.fillStyle = `rgba(90,70,40,${0.15 + rg() * 0.2})`;
+        x.beginPath(); x.arc(x0 + rg() * W, y0 + rg() * H, cell * (0.02 + rg() * 0.03), 0, Math.PI * 2); x.fill();
+      }
+    }
+    // 양옆 여백에 소품: 판 높이를 따라 두세 칸마다 하나씩
+    const bw = map.cols * cell;
+    for (const [lo, hi] of [[x0, 0], [bw, x0 + W]]) {
+      const w = hi - lo;
+      if (w < cell * 0.3) continue;
+      for (let py = cell * (0.8 + rg()); py < map.rows * cell; py += cell * (1.8 + rg() * 1.4)) {
+        const px = lo + w * (0.3 + rg() * 0.4);
+        const s = Math.min(w * 0.9, cell * 0.45);
+        if (look.props === 'pine') pine(x, px, py, s);
+        else if (look.props === 'reed') reed(x, px, py, s * 0.8);
+        else rock(x, px, py, s * 0.3, rg);
+      }
+    }
+    marginCache.key = key;
+    marginCache.canvas = c;
+  }
+  ctx.drawImage(marginCache.canvas, x0, y0, W, H);
 }
 
 const cache = { key: '', canvas: null };

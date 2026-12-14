@@ -248,11 +248,20 @@ export function createHud(root, handlers) {
   const rewardText = (r) => [
     r.gold && `🪙${r.gold}`, r.lives && `❤️+${r.lives}`, r.summons && t('mission.summons', { n: r.summons }), r.upgrade && t('mission.upgrade'),
   ].filter(Boolean).join(' ');
+  let missionDim = null;
   function renderMission(game) {
     const m = game.mission;
     el.mission.hidden = !m || game.status !== 'running';
     if (!m) return;
-    setText(missionGoal, `🎯 ${missionLabel(m)}`);
+    const goal = `🎯 ${missionLabel(m)}`;
+    // 새 미션은 또렷하게 보였다가 3초 뒤 반쯤 흐려져 아래 칸을 가리지 않는다 (§86)
+    if (missionGoal.dataset.goal !== goal) {
+      missionGoal.dataset.goal = goal;
+      el.mission.classList.remove('dim');
+      clearTimeout(missionDim);
+      missionDim = setTimeout(() => el.mission.classList.add('dim'), 3000);
+    }
+    setText(missionGoal, goal);
     const left = Math.max(1, m.deadline - Math.max(1, game.waveNumber) + 1);
     setText(missionMeta, t('mission.reward', { reward: rewardText(m.reward), left }));
   }

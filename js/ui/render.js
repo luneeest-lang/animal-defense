@@ -22,7 +22,7 @@ import { towerTrait } from '../core/game.js';
 import { towerMotion, walkMotion } from './motion.js';
 import { skyTint } from './atmosphere.js';
 import { fillRichText, iconCanvas } from './icons.js';
-import { drawMinhwaBoard, drawYokaiGate, drawInkHole, fillPaper } from './minhwaBoard.js';
+import { drawMinhwaBoard, drawMinhwaMargins, drawYokaiGate, drawInkHole } from './minhwaBoard.js';
 import { drawDiscPattern, DISC_TINT } from './discs.js';
 
 const HIT_FLASH_MS = 90;
@@ -335,7 +335,7 @@ export function createRenderer(canvas) {
   function drawMargins(map, cell, now) {
     // 민화 맵: 판 바깥도 한지로 채운다
     if (map.theme === 'minhwa') {
-      fillPaper(ctx, -board.x, -board.y, width, height);
+      drawMinhwaMargins(ctx, map, cell, window.devicePixelRatio || 1, -board.x, -board.y, width, height);
       return;
     }
     const sc = rotated ? map.rows : map.cols;

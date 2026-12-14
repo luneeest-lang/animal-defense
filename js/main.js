@@ -428,7 +428,16 @@ function enterGame(g) {
 }
 
 // 안내 카드를 누르면 바로 닫는다 (다음 안내가 있으면 그다음으로)
-document.getElementById('enemy-intro').addEventListener('pointerdown', () => { if (introUntil !== null) introUntil = 0; });
+// §86 맵 위 띠·카드는 터치를 통과시킨다. 맵을 누르면 새 몬스터 카드는 닫히고, 누르는 동안 띠들이 흐려진다
+{
+  const stageEl = document.getElementById('stage');
+  const boardEl = document.getElementById('board');
+  boardEl.addEventListener('pointerdown', () => {
+    if (introUntil !== null) introUntil = 0;
+    stageEl.classList.add('touching');
+  });
+  for (const ev of ['pointerup', 'pointercancel']) window.addEventListener(ev, () => stageEl.classList.remove('touching'));
+}
 
 function goMenu() {
   trackPlay(false);
