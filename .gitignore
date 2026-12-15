@@ -3,3 +3,4 @@ _site/
 undefined/
 promo/bg-*.png
 tools/art/out/
+__pycache__/
