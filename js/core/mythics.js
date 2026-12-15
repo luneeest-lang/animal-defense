@@ -84,11 +84,13 @@ function attack(game, tower, targets, stats) {
   if (tower.type === 'haetae') {
     const alive = targets.filter((e) => e.hp > 0);
     if (!alive.length) return false;
+    // spots: 맞은 적 자리마다 바위 가시가 솟는다(§88, 그림만)
+    const spots = alive.map((e) => positionAt(game.points, e.dist));
     for (const e of alive) {
       hitEnemy(game, e, stats.damage, stats, tower.type);
       applySlow(e, stats.slowFactor, stats.slowDuration);
     }
-    game.events.push({ type: 'quake', towerId: tower.id, ...from });
+    game.events.push({ type: 'quake', towerId: tower.id, ...from, spots });
     return true;
   }
   const near = inRange(game, tower, targets, stats.range);

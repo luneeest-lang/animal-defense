@@ -190,7 +190,11 @@ test('해태: 맵 어디에 있든 모든 적에게 피해를 주고 느리게 �
   step(g, 0.05);
   assert.ok(far.hp < 1e9 && start.hp < 1e9);
   assert.ok(far.slow && start.slow);
-  assert.ok(g.events.some((x) => x.type === 'quake'));
+  const quake = g.events.find((x) => x.type === 'quake');
+  assert.ok(quake);
+  // 맞은 적마다 바위 가시를 그릴 자리 (§88)
+  assert.equal(quake.spots.length, 2);
+  assert.ok(quake.spots.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y)));
 });
 
 test('기린: 보스에게 더 큰 피해, 기린이 잡은 적은 골드를 더 준다', () => {

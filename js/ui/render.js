@@ -992,6 +992,7 @@ export function createRenderer(canvas) {
   }
 
   const TOWER_LIFT = 0.17;
+  const FX_TAU = Math.PI * 2;
   function drawTower(tower, cell, selected, theme, stunned = false, trait = null) {
     const x = tower.col * cell;
     const y = tower.row * cell;
@@ -1247,6 +1248,14 @@ export function createRenderer(canvas) {
     for (const ev of game.events) {
       effects.fromEvent(ev, now, { x: game.map.cols / 2, y: game.map.rows / 2 });
       if (ev.type === 'waveClear') effects.waveClear(game.map.cols / 2, game.map.rows / 2, ev.bonus, now);
+      if (ev.type === 'mythicShot' && ev.mythic === 'cheonma') {
+        // 이 천마 근처(buffRange 칸 안)에서 빨라진 동물 (core/mythics.js cheonmaBuff와 같은 규칙)
+        const reach = MYTHICS.cheonma.base.buffRange ** 2;
+        const spots = game.towers
+          .filter((tw) => tw.id !== ev.towerId && (tw.col + 0.5 - ev.from.x) ** 2 + (tw.row + 0.5 - ev.from.y) ** 2 <= reach)
+          .map((tw) => ({ x: tw.col + 0.5, y: tw.row + 0.5 }));
+        effects.haste(spots, now);
+      }
       // 타워는 마지막으로 쏜 적 쪽을 바라본다
       if (ev.type === 'shot' || ev.type === 'mythicShot') {
         const side = screenSide(ev.to.x - ev.from.x, ev.to.y - ev.from.y);
@@ -1303,39 +1312,323 @@ export function createRenderer(canvas) {
       drawProjectileSprite(f.tower, p, angle, cell);
       return;
     }
+    const aim = Math.atan2(f.to.y - f.from.y, f.to.x - f.from.x);
+    const seed = f.seed ?? 0;
     if (f.tower === 'phoenix') {
-      // 불꽃 깃털: 꼬리가 긴 불덩이
-      for (let i = 4; i >= 0; i--) {
-        const q = at(Math.max(0, k - i * 0.08));
-        ctx.fillStyle = ['#fff3b0', '#ffd23f', '#ffae3b', '#ff7a1a', '#e8341c'][i];
-        ctx.globalAlpha = 1 - i * 0.15;
+      // 불꽃 깃털(§88): 빛나는 물방울 모양 불꽃이 불똥 꼬리를 끈다
+      for (let i = 1; i <= 8; i++) {
+        const q = at(Math.max(0, k - i * 0.045));
+        ctx.globalAlpha = Math.max(0, 0.8 - i * 0.09);
+        ctx.fillStyle = i < 4 ? '#ffd45a' : '#ff8a2a';
         ctx.beginPath();
-        ctx.arc(q.x, q.y, u * (2 - i * 0.3), 0, Math.PI * 2);
+        ctx.arc(q.x + (fxRand(seed, i) - 0.5) * u * 2, q.y + (fxRand(seed, i + 9) - 0.5) * u * 2, u * (0.9 - i * 0.07), 0, FX_TAU);
         ctx.fill();
       }
       ctx.globalAlpha = 1;
+      fxGlow(p.x, p.y, cell * 0.42, 'rgba(255, 140, 40, 0.55)');
+      fxFlame(p.x, p.y, aim, cell * 0.62, cell * 0.13, ['#d8301a', '#ff8a2a', '#ffd45a', '#fff8dc']);
     } else if (f.tower === 'gumiho') {
-      // 여우불: 푸른 불꽃이 살짝 흔들리며 날아간다
-      const wob = Math.sin(k * Math.PI * 3) * cell * 0.15;
-      ctx.fillStyle = 'rgba(79, 195, 255, 0.45)';
-      ctx.beginPath();
-      ctx.arc(p.x, p.y + wob, u * 2.2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#bff0ff';
-      ctx.beginPath();
-      ctx.arc(p.x, p.y + wob, u * 1.1, 0, Math.PI * 2);
-      ctx.fill();
+      // 여우불(§88): 푸른 불꽃이 흔들리며 날고 뒤로 푸른 김이 남는다
+      const wob = (t) => Math.sin(t * Math.PI * 3) * cell * 0.15;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 1; i <= 7; i++) {
+        const t = Math.max(0, k - i * 0.05);
+        const q = at(t);
+        ctx.fillStyle = `rgba(80, 170, 255, ${0.32 - i * 0.04})`;
+        ctx.beginPath();
+        ctx.arc(q.x, q.y + wob(t), u * (1.4 - i * 0.12), 0, FX_TAU);
+        ctx.fill();
+      }
+      ctx.restore();
+      fxGlow(p.x, p.y + wob(k), cell * 0.38, 'rgba(79, 195, 255, 0.55)');
+      fxFlame(p.x, p.y + wob(k), aim + Math.cos(k * Math.PI * 3) * 0.4, cell * 0.48, cell * 0.12, ['#1a5fd0', '#4fc3ff', '#bff0ff', '#ffffff']);
     } else if (f.tower === 'girin') {
-      const tail = at(Math.max(0, k - 0.5));
-      ctx.strokeStyle = '#7dffb0';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(tail.x, tail.y);
-      ctx.lineTo(p.x, p.y);
-      ctx.stroke();
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(p.x - u, p.y - u, u * 2, u * 2);
+      // 기린 번개(§88): 옥빛 지그재그 번개, 머리에 빛
+      fxBolt(at(Math.max(0, k - 0.5)), p, seed, cell, 1);
+      fxGlow(p.x, p.y, cell * 0.25, 'rgba(125, 255, 176, 0.7)');
     }
+  }
+
+  // ---- 신화 공격 효과 그림 도우미 (§88) ----
+  // 효과마다 고정된 seed로 뽑는 0~1 값 (그리는 동안 모양이 떨리지 않게)
+  function fxRand(seed, i) {
+    const v = Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453;
+    return v - Math.floor(v);
+  }
+
+  // 가운데가 밝은 둥근 빛 (더하기 섞기)
+  function fxGlow(x, y, r, color) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, color);
+    g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, FX_TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 머리가 둥글고 꼬리가 뾰족한 불꽃. cols는 바깥 → 안쪽 색
+  function fxFlame(x, y, angle, len, wid, cols) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    cols.forEach((col, i) => {
+      const s = 1 - i * 0.24;
+      const w = wid * s;
+      const l = len * s;
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(w * 1.1, 0);
+      ctx.bezierCurveTo(w * 1.1, -w * 1.2, -l * 0.35, -w * 0.55, -l, 0);
+      ctx.bezierCurveTo(-l * 0.35, w * 0.55, w * 1.1, w * 1.2, w * 1.1, 0);
+      ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  // a → b 지그재그 번개 (옥빛 테두리 + 흰 심지)
+  function fxBolt(a, b, seed, cell, w) {
+    const n = 6;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len;
+    const ny = dx / len;
+    const pts = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      const off = i && i < n ? (fxRand(seed, i) - 0.5) * cell * 0.4 * w : 0;
+      pts.push([a.x + dx * t + nx * off, a.y + dy * t + ny * off]);
+    }
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    for (const [lw, col] of [[cell * 0.2 * w, 'rgba(125, 255, 176, 0.3)'], [cell * 0.08 * w, '#7dffb0'], [cell * 0.03 * w, '#ffffff']]) {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = Math.max(1, lw);
+      ctx.beginPath();
+      pts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+      ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
+  }
+
+  // 천마 날개 바람(§88): 끝이 가는 휘어진 바람 줄기 셋, 소용돌이, 흰 깃털
+  function drawWind(f, k, cell) {
+    const fx0 = f.from.x * cell;
+    const fy0 = f.from.y * cell;
+    const L = Math.hypot(f.to.x - f.from.x, f.to.y - f.from.y) * cell;
+    const head = L * Math.min(1, k * 2.5 + 0.15);
+    const seed = f.seed ?? 0;
+    ctx.save();
+    ctx.translate(fx0, fy0);
+    ctx.rotate(Math.atan2(f.to.y - f.from.y, f.to.x - f.from.x));
+    ctx.globalAlpha = k > 0.5 ? (1 - k) / 0.5 : 1;
+    const bend = cell * 0.35;
+    for (const [off, wid, col] of [[-0.3, 0.16, 'rgba(170, 220, 255, 0.7)'], [0, 0.3, 'rgba(235, 248, 255, 0.95)'], [0.3, 0.16, 'rgba(170, 220, 255, 0.7)']]) {
+      const o = off * cell;
+      const w = wid * cell;
+      const g = ctx.createLinearGradient(0, 0, head, 0);
+      g.addColorStop(0, 'rgba(255, 255, 255, 0)');
+      g.addColorStop(0.55, col);
+      g.addColorStop(1, '#ffffff');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(head * 0.05, o);
+      ctx.quadraticCurveTo(head * 0.5, o - bend, head, o * 0.3);
+      ctx.quadraticCurveTo(head * 0.5, o - bend + w, head * 0.05, o + w * 0.2);
+      ctx.fill();
+    }
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.lineWidth = Math.max(1.5, cell * 0.04);
+    for (let i = 0; i < 3; i++) {
+      const cx = head * (0.3 + i * 0.24);
+      ctx.beginPath();
+      ctx.arc(cx, (i - 1) * cell * 0.3, cell * 0.14, Math.PI * 0.2 + k * 4, Math.PI * 1.6 + k * 4);
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+    for (let i = 0; i < 4; i++) {
+      ctx.save();
+      ctx.translate(head * (0.2 + i * 0.2), (fxRand(seed, i) - 0.5) * cell * 0.7);
+      ctx.rotate(0.6 + i + k * 3);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, cell * 0.11, cell * 0.04, 0, 0, FX_TAU);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  // 신화 공격이 닿은 자리의 터짐 (k: 0→1)
+  function drawImpact(f, k, cell) {
+    const x = f.x * cell;
+    const y = f.y * cell;
+    const seed = f.seed ?? 0;
+    const fade = 1 - k;
+    const ease = 1 - (1 - k) ** 2;
+    if (f.mythic === 'phoenix') {
+      fxGlow(x, y, cell * (0.5 + 0.5 * ease), `rgba(255, 170, 60, ${0.8 * fade})`);
+      ctx.globalAlpha = fade;
+      for (const [r, col, w] of [[0.75, '#ff7a1a', 0.08], [0.5, '#ffdc78', 0.05]]) {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = cell * w;
+        ctx.beginPath();
+        ctx.arc(x, y, cell * r * ease, 0, FX_TAU);
+        ctx.stroke();
+      }
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * FX_TAU + fxRand(seed, i) * 0.5;
+        const d = cell * (0.3 + 0.6 * ease) * (0.7 + fxRand(seed, i + 20) * 0.5);
+        ctx.fillStyle = ['#ff5a1f', '#ffb83b', '#fff1a8'][i % 3];
+        ctx.beginPath();
+        ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, cell * 0.05 * fade + 1, 0, FX_TAU);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      // 바닥에 남는 작은 불꽃 셋 (화면 위쪽으로 타오른다)
+      upright(x, y, (sx, sy) => {
+        ctx.globalAlpha = fade;
+        for (let i = -1; i <= 1; i++) {
+          const h = cell * (0.35 + 0.1 * Math.sin(k * 20 + i)) * (0.6 + 0.4 * fade);
+          fxFlame(sx + i * cell * 0.3, sy + cell * 0.3, -Math.PI / 2, h, cell * 0.08, ['#e8341c', '#ffae3b', '#fff3b0']);
+        }
+        ctx.globalAlpha = 1;
+      });
+    } else if (f.mythic === 'gumiho') {
+      fxGlow(x, y, cell * (0.45 + 0.4 * ease), `rgba(120, 200, 255, ${0.85 * fade})`);
+      ctx.globalAlpha = fade;
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * FX_TAU + fxRand(seed, i) * 0.4;
+        const d = cell * (0.15 + 0.5 * ease);
+        fxFlame(x + Math.cos(a) * d, y + Math.sin(a) * d, a, cell * 0.3, cell * 0.07, ['#1a5fd0', '#7fd6ff', '#ffffff']);
+      }
+      ctx.globalAlpha = 1;
+    } else if (f.mythic === 'girin') {
+      fxGlow(x, y, cell * (0.35 + 0.3 * ease), `rgba(150, 255, 190, ${0.85 * fade})`);
+      ctx.globalAlpha = fade;
+      for (let i = 0; i < 4; i++) {
+        const a = fxRand(seed, i + 5) * FX_TAU;
+        const r = cell * (0.25 + 0.3 * ease);
+        fxBolt({ x, y }, { x: x + Math.cos(a) * r, y: y + Math.sin(a) * r }, seed + i * 7, cell, 0.45);
+      }
+      ctx.globalAlpha = 1;
+    } else if (f.mythic === 'cheonma') {
+      // 바람 끝: 흰 바람 물결이 앞으로 퍼진다
+      const ang = Math.atan2(f.y - f.from.y, f.x - f.from.x);
+      ctx.globalAlpha = fade;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = Math.max(1.5, cell * 0.05);
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.arc(x, y, cell * (0.2 + i * 0.16 + 0.3 * ease), ang - 1.1, ang + 1.1);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  // 천마 바람을 받은 동물: 머리 위로 초록 화살표가 떠오르며 사라진다
+  function drawHaste(f, k, cell) {
+    upright(f.x * cell, f.y * cell, (sx, sy) => {
+      const ax = sx + cell * 0.3;
+      const ay = sy - cell * (0.45 + 0.35 * k);
+      const s = cell * 0.13;
+      ctx.globalAlpha = k > 0.5 ? (1 - k) / 0.5 : 1;
+      ctx.fillStyle = '#7dff9a';
+      ctx.strokeStyle = '#1e3a22';
+      ctx.lineWidth = Math.max(1.5, cell * 0.03);
+      ctx.beginPath();
+      ctx.moveTo(ax, ay - s);
+      ctx.lineTo(ax + s * 0.9, ay);
+      ctx.lineTo(ax + s * 0.35, ay);
+      ctx.lineTo(ax + s * 0.35, ay + s * 0.9);
+      ctx.lineTo(ax - s * 0.35, ay + s * 0.9);
+      ctx.lineTo(ax - s * 0.35, ay);
+      ctx.lineTo(ax - s * 0.9, ay);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    });
+  }
+
+  // 해태 땅울림(§88 B안): 적 발밑이 갈라지고 바위 가시가 솟았다가 가라앉는다. 가시는 화면 위쪽을 향한다
+  function drawSpike(f, k, cell) {
+    const seed = f.seed ?? 0;
+    upright(f.x * cell, f.y * cell, (sx, sy) => {
+      const by = sy + cell * 0.28;
+      const rise = k < 0.15 ? k / 0.15 : k > 0.7 ? Math.max(0, 1 - (k - 0.7) / 0.3) : 1;
+      ctx.globalAlpha = k > 0.75 ? (1 - k) / 0.25 : 1;
+      // 그림자와 갈라진 금
+      ctx.fillStyle = 'rgba(60, 35, 15, 0.4)';
+      ctx.beginPath();
+      ctx.ellipse(sx, by, cell * 0.42, cell * 0.13, 0, 0, FX_TAU);
+      ctx.fill();
+      ctx.strokeStyle = '#3a2414';
+      ctx.lineWidth = Math.max(1.5, cell * 0.04);
+      ctx.lineJoin = 'round';
+      for (let j = 0; j < 4; j++) {
+        let a = fxRand(seed, j) * FX_TAU;
+        let px = sx;
+        let py = by;
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        for (let s = 0; s < 3; s++) {
+          a += (fxRand(seed, j * 5 + s + 10) - 0.5) * 0.9;
+          px += Math.cos(a) * cell * 0.17;
+          py += Math.sin(a) * cell * 0.07;
+          ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+      // 바위 가시 셋 (왼쪽·오른쪽 크게, 가운데 앞에 작게)
+      for (const [ox, h, w] of [[-0.3, 0.62, 0.15], [0.3, 0.54, 0.14], [0.03, 0.36, 0.12]]) {
+        const bx = sx + ox * cell;
+        const hh = h * cell * rise;
+        const ww = w * cell;
+        const yy = by + (ox === 0.03 ? cell * 0.06 : 0);
+        ctx.fillStyle = '#7a5a3c';
+        ctx.strokeStyle = '#2e1e10';
+        ctx.lineWidth = Math.max(1.5, cell * 0.035);
+        ctx.beginPath();
+        ctx.moveTo(bx - ww, yy);
+        ctx.lineTo(bx - ww * 0.25, yy - hh);
+        ctx.lineTo(bx + ww * 0.15, yy - hh * 0.85);
+        ctx.lineTo(bx + ww, yy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#a8835a';
+        ctx.beginPath();
+        ctx.moveTo(bx - ww, yy);
+        ctx.lineTo(bx - ww * 0.25, yy - hh);
+        ctx.lineTo(bx - ww * 0.05, yy);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // 튀어 오르는 돌 부스러기와 흙먼지
+      const t = k * 0.8;
+      for (let i = 0; i < 6; i++) {
+        const vx = (fxRand(seed, i + 30) - 0.5) * 2.2;
+        const vy = -2.4 - fxRand(seed, i + 40) * 1.6;
+        const rx = sx + vx * t * cell;
+        const ry = by - cell * 0.2 + (vy * t + 6 * t * t) * cell;
+        const r = cell * (0.04 + fxRand(seed, i + 50) * 0.04);
+        ctx.fillStyle = '#8a6a48';
+        ctx.fillRect(Math.round(rx - r), Math.round(ry - r), Math.ceil(r * 2), Math.ceil(r * 2));
+      }
+      ctx.fillStyle = `rgba(225, 200, 160, ${0.55 * (1 - k)})`;
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.arc(sx + (i - 1) * cell * 0.25 * (1 + k), by - cell * 0.05, cell * (0.12 + 0.12 * k), 0, FX_TAU);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    });
   }
 
   // 블랙홀에 빨려 드는 몬스터: 블랙홀 주위를 돌며 비틀리고 작아지다 사라진다 (k: 0→1)
@@ -1391,18 +1684,13 @@ export function createRenderer(canvas) {
       } else if (f.kind === 'suck') {
         drawSucked(f, k, cell);
       } else if (f.kind === 'beam') {
-        // 천마의 날개 바람: 굵은 하얀 줄기가 빠르게 사라진다
-        ctx.globalAlpha = 1 - k;
-        ctx.lineCap = 'round';
-        for (const [w, c] of [[cell * 0.5, 'rgba(127, 200, 255, 0.5)'], [cell * 0.2, '#ffffff']]) {
-          ctx.strokeStyle = c;
-          ctx.lineWidth = w * (1 - k * 0.5);
-          ctx.beginPath();
-          ctx.moveTo(f.from.x * cell, f.from.y * cell);
-          ctx.lineTo(f.to.x * cell, f.to.y * cell);
-          ctx.stroke();
-        }
-        ctx.lineCap = 'butt';
+        drawWind(f, k, cell);
+      } else if (f.kind === 'impact') {
+        drawImpact(f, k, cell);
+      } else if (f.kind === 'spike') {
+        drawSpike(f, k, cell);
+      } else if (f.kind === 'haste') {
+        drawHaste(f, k, cell);
       } else if (f.kind === 'shock') {
         ctx.globalAlpha = 1 - k;
         ctx.strokeStyle = f.color ?? '#f3e3bf';

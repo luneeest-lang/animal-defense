@@ -153,8 +153,28 @@ test('신화 공격: 불사조·구미호·기린은 발사체, 천마는 바람
   const all = fx.active(0);
   assert.deepEqual(all.filter((f) => f.kind === 'projectile').map((f) => f.tower), ['phoenix', 'gumiho', 'girin']);
   assert.equal(all.filter((f) => f.kind === 'beam').length, 1);
-  assert.ok(all.some((f) => f.kind === 'ring' && f.reach >= 3));
   assert.ok(!all.some((f) => f.kind === 'text'), '기절 글자는 띄우지 않는다');
+});
+
+test('신화 맞은 자리 효과(§88): 발사체는 닿는 순간 터지고, 천마는 바람 끝에서 바로, 해태는 적마다 바위 가시', () => {
+  const fx = createEffects(fixed);
+  const from = { x: 1, y: 1 };
+  const to = { x: 3, y: 1 };
+  for (const mythic of ['phoenix', 'gumiho', 'girin', 'cheonma']) fx.fromEvent({ type: 'mythicShot', mythic, towerId: 1, from, to }, 0);
+  const now = fx.active(0).filter((f) => f.kind === 'impact');
+  assert.deepEqual(now.map((f) => f.mythic), ['cheonma']);
+  const later = fx.active(LIFE.projectile).filter((f) => f.kind === 'impact');
+  assert.deepEqual(later.map((f) => f.mythic).sort(), ['cheonma', 'girin', 'gumiho', 'phoenix']);
+  assert.ok(later.every((f) => f.x === 3 && f.y === 1));
+  fx.fromEvent({ type: 'quake', towerId: 2, x: 5, y: 5, spots: [{ x: 2, y: 3 }, { x: 6, y: 4 }] }, 0);
+  const spikes = fx.active(0).filter((f) => f.kind === 'spike');
+  assert.deepEqual(spikes.map((f) => [f.x, f.y]), [[2, 3], [6, 4]]);
+  assert.ok(fx.shake(0) > 0);
+  // 천마 바람이 불면 근처 동물 위로 초록 공속 화살표
+  fx.haste([{ x: 4, y: 4 }], 0);
+  assert.deepEqual(fx.active(0).filter((f) => f.kind === 'haste').map((f) => [f.x, f.y]), [[4, 4]]);
+  // 예전 저장 이벤트처럼 spots가 없어도 깨지지 않는다
+  fx.fromEvent({ type: 'quake', towerId: 2, x: 5, y: 5 }, 10);
 });
 
 test('몬스터가 블랙홀에 닿으면 빨려 들어가는 효과가 생기고, 블랙홀이 크게 꿀렁인다', () => {

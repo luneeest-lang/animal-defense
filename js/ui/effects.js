@@ -3,7 +3,7 @@
 
 export const EFFECT_LIMIT = 400;
 export const LIFE = {
-  projectile: 180, beam: 260, shock: 320, suck: 650, particle: 520, coin: 950, ring: 420, text: 1100, flash: 320, damage: 650,
+  projectile: 180, beam: 260, shock: 320, suck: 650, particle: 520, coin: 950, ring: 420, impact: 420, spike: 800, haste: 650, text: 1100, flash: 320, damage: 650,
 };
 export const SHAKE_MS = 450;
 
@@ -151,12 +151,22 @@ export function createEffects(rng = effectRng(Date.now())) {
         add({ kind: 'text', x: ev.x, y: ev.y, text: t('fx.mythic', { name: MYTHICS[ev.mythic] ? mythicName(ev.mythic) : '' }), big: true, t: now, life: LIFE.text * 1.6 });
         shake(0.7, now);
       } else if (ev.type === 'mythicShot') {
-        if (ev.mythic === 'cheonma') add({ kind: 'beam', from: ev.from, to: ev.to, t: now, life: LIFE.beam });
-        else add({ kind: 'projectile', tower: ev.mythic, from: ev.from, to: ev.to, t: now, life: LIFE.projectile });
-        if (ev.mythic === 'phoenix') add({ kind: 'ring', x: ev.to.x, y: ev.to.y, color: '#ff7a1a', big: false, reach: 0.8, t: now, life: LIFE.ring });
+        // §88: 날아가는 모양은 render.js가 그리고, 닿는 순간 신화마다 다른 터짐(impact)을 남긴다.
+        // seed: 번개 모양·불똥 자리를 효과마다 다르게 (그리는 동안은 고정)
+        const seed = Math.floor(rng() * 1e6);
+        if (ev.mythic === 'cheonma') {
+          add({ kind: 'beam', from: ev.from, to: ev.to, seed, t: now, life: LIFE.beam });
+          add({ kind: 'impact', mythic: 'cheonma', x: ev.to.x, y: ev.to.y, from: ev.from, seed, t: now, life: LIFE.impact });
+        } else {
+          add({ kind: 'projectile', tower: ev.mythic, from: ev.from, to: ev.to, seed, t: now, life: LIFE.projectile });
+          // 기린은 초당 다섯 번 쏘므로 터짐을 짧게
+          const life = ev.mythic === 'girin' ? LIFE.impact * 0.6 : LIFE.impact;
+          add({ kind: 'impact', mythic: ev.mythic, x: ev.to.x, y: ev.to.y, from: ev.from, seed, t: now + LIFE.projectile, life });
+        }
       } else if (ev.type === 'quake') {
-        add({ kind: 'ring', x: ev.x, y: ev.y, color: '#ffd23f', big: true, reach: 6, t: now, life: LIFE.ring * 2 });
-        shake(0.25, now);
+        // 해태 땅울림: 맞은 적 발밑마다 바위 가시가 솟는다 (B안)
+        for (const p of ev.spots ?? []) add({ kind: 'spike', x: p.x, y: p.y, seed: Math.floor(rng() * 1e6), t: now, life: LIFE.spike });
+        shake(0.3, now);
       } else if (ev.type === 'stun') {
         // 기절은 글자 대신 몬스터 머리 위에서 도는 별로 보여 준다(render.js). 맞는 순간 작은 별빛만
         burst(ev.x, ev.y, 4, ['#ffd23f', '#fff6c0'], 1.2, 0.05, now);
@@ -190,6 +200,10 @@ export function createEffects(rng = effectRng(Date.now())) {
       add({ kind: 'text', x: center.x, y: center.y, text, big: true, t: now, life: LIFE.text * (big ? 1.6 : 1.2) });
       if (sub) add({ kind: 'text', x: center.x, y: center.y, dy: 0.75, text: sub, big: false, t: now, life: LIFE.text * (big ? 1.6 : 1.2) });
       if (big) shake(0.5, now);
+    },
+    // 천마 바람(§88): 빨라진 동물 위로 초록 화살표가 떠오른다
+    haste(spots, now) {
+      for (const p of spots) add({ kind: 'haste', x: p.x, y: p.y, t: now, life: LIFE.haste });
     },
     summon(x, y, now) {
       add({ kind: 'ring', x, y, color: '#ffffff', big: false, t: now, life: LIFE.ring });
