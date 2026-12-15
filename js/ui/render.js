@@ -899,6 +899,14 @@ export function createRenderer(canvas) {
     ctx.fill();
     // 상점에서 고른 무늬 (일반 동물·신화 모두)
     drawDiscPattern(ctx, discStyle, cx, feetY, s * 0.38, s * 0.13);
+    // 무늬가 등급 색을 덮어도 등급이 보이게 테두리를 등급 색 띠로 두른다(§90)
+    if (grade >= 1) {
+      ctx.strokeStyle = GRADE_COLORS[grade];
+      ctx.lineWidth = Math.max(3, s * 0.075);
+      ctx.beginPath();
+      ctx.ellipse(cx, feetY, s * 0.38 - ctx.lineWidth / 2, s * 0.13 - ctx.lineWidth / 2, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     ctx.strokeStyle = '#2a2420';
     ctx.beginPath();
     ctx.ellipse(cx, feetY, s * 0.38, s * 0.13, 0, 0, Math.PI * 2);
