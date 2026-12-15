@@ -435,6 +435,46 @@ async function flow(b, label, viewport, locale, url) {
   }
   await pm.close();
 
+  // 신수 먹이기(§89): 정령을 신수 위로 끌어 놓으면 정령이 사라지고 신수의 별·경험치가 오른다
+  {
+    const fp = await b.newPage({ viewport: { width: 390, height: 844 }, locale: 'ko-KR' });
+    const ferr = [];
+    fp.on('pageerror', (e) => ferr.push(e.message));
+    await fp.goto(BASE); await fp.waitForTimeout(500);
+    const info = await fp.evaluate(async () => {
+      const { MAPS } = await import('./js/data/maps.js');
+      const { createGame, addTower, emptyCells } = await import('./js/core/game.js');
+      const { snapshotGame } = await import('./js/core/snapshot.js');
+      const g = createGame(MAPS[1]);
+      const cells = emptyCells(g);
+      const m = addTower(g, 'eagle', ...cells[4], 3);
+      Object.assign(m, { type: 'phoenix', level: 0, mythic: true, stars: 0, exp: 90 });
+      const sp = addTower(g, 'squirrel', ...cells[5], 1);
+      Object.assign(g, { gold: 500, waveNumber: 3, clearedWave: 3, countdown: 60 });
+      g.schedule = { golden: [], missions: [] };
+      localStorage.setItem('td-tutorial', 'done');
+      localStorage.setItem('td-run-v1', JSON.stringify(snapshotGame(g)));
+      return { cols: g.map.cols, rows: g.map.rows, m: [m.col, m.row], s: [sp.col, sp.row], id: m.id, sid: sp.id };
+    });
+    await fp.goto(BASE); await fp.waitForTimeout(600);
+    await fp.click('#btn-continue'); await fp.waitForTimeout(500);
+    const r = await fp.locator('#board').boundingBox();
+    const cell = Math.min((r.width - 12) / info.cols, (r.height - 12) / info.rows);
+    const x0 = r.x + (r.width - cell * info.cols) / 2;
+    const y0 = r.y + (r.height - cell * info.rows) / 2;
+    const at = ([c, rr]) => [x0 + (c + 0.5) * cell, y0 + (rr + 0.5) * cell];
+    const [sx, sy] = at(info.s);
+    const [mx, my] = at(info.m);
+    await fp.mouse.move(sx, sy); await fp.mouse.down();
+    await fp.mouse.move((sx + mx) / 2, (sy + my) / 2, { steps: 6 }); await fp.mouse.move(mx, my, { steps: 6 });
+    await fp.mouse.up(); await fp.waitForTimeout(400);
+    const saved = await fp.evaluate(() => JSON.parse(localStorage.getItem('td-run-v1') || 'null'));
+    const m = saved?.towers.find((t) => t.id === info.id);
+    const gone = saved && !saved.towers.some((t) => t.id === info.sid);
+    check('신수 먹이기: 정령을 신수에 끌어 놓으면 정령이 사라지고 별이 오른다, 오류 없음', !!m && m.stars === 1 && gone && ferr.length === 0, JSON.stringify({ stars: m?.stars, exp: m?.exp, gone, ferr: ferr.slice(0, 2) }));
+    await fp.close();
+  }
+
   const fail = results.filter((r) => !r.ok).length;
   console.log(`FAILED: ${fail}/${results.length}`);
   await b.close();

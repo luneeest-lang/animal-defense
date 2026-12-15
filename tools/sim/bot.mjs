@@ -3,7 +3,7 @@ import { MYTHICS } from '../../js/data/mythics.js';
 import {
   createGame, summonTower, summonCost, emptyCells, canMerge, mergeTowers, upgradeCost, upgradeAnimal, chooseCard, chooseTrait, step,
 } from '../../js/core/game.js';
-import { canCraft, craftMythic } from '../../js/core/mythics.js';
+import { canCraft, craftMythic, canFeed, feedMythic } from '../../js/core/mythics.js';
 
 function seeded(seed) {
   let s = seed >>> 0;
@@ -27,6 +27,16 @@ function mergeAll(g, rng) {
   }
 }
 
+// 신수 먹이기(§89): 칸이 꽉 차면(봇은 14마리까지만 둔다) 가장 낮은 단계 정령을 별이 덜 찬 신수에게 먹인다 (사람이 자리를 비우듯)
+function feedSpare(g) {
+  if (emptyCells(g).length > 0 && g.towers.length < 14) return false;
+  const mythic = g.towers.filter((t) => t.mythic).sort((a, b) => (a.stars ?? 0) - (b.stars ?? 0))[0];
+  if (!mythic) return false;
+  const spare = g.towers.filter((t) => !t.mythic && t.level < 3).sort((a, b) => a.level - b.level)[0];
+  if (!spare || !canFeed(g, spare.id, mythic.id)) return false;
+  return !!feedMythic(g, spare.id, mythic.id);
+}
+
 function act(g, rng) {
   if (g.cardChoices) chooseCard(g, g.cardChoices[Math.floor(rng() * g.cardChoices.length)]);
   while (g.traitChoice) chooseTrait(g, rng() < 0.5 ? 'a' : 'b');
@@ -39,6 +49,7 @@ function act(g, rng) {
       mergeAll(g, rng);
       continue;
     }
+    if (g.gold >= summonCost(g) && feedSpare(g)) continue;
     // 가장 많은 동물 종류를 강화
     const counts = {};
     for (const t of g.towers) if (!t.mythic) counts[t.type] = (counts[t.type] ?? 0) + 2 ** t.level;
@@ -60,6 +71,6 @@ export function play(map, seed, make = () => createGame(map)) {
     act(g, rng);
     for (let i = 0; i < 10 && g.status === 'running' && !g.cardChoices && !g.traitChoice; i++) { step(g, 0.05); t += 0.05; }
   }
-  return { won: g.status === 'won', wave: g.waveNumber, lives: g.lives, mythics: g.towers.filter((x) => x.mythic).length };
+  return { won: g.status === 'won', wave: g.waveNumber, lives: g.lives, mythics: g.towers.filter((x) => x.mythic).length, stars: g.towers.reduce((s, x) => s + (x.stars ?? 0), 0) };
 }
 

@@ -235,7 +235,7 @@ button { font: inherit; color: inherit; }
   background: rgba(20, 30, 20, 0.92); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
 }
 #ti-title { font-weight: 700; margin-bottom: 2px; }
-#ti-stats { font-size: 0.82rem; opacity: 0.85; margin-bottom: 8px; line-height: 1.4; }
+#ti-stats { font-size: 0.82rem; opacity: 0.85; margin-bottom: 8px; line-height: 1.4; white-space: pre-line; }
 .ti-buttons { display: flex; gap: 6px; }
 .ti-buttons .btn:first-child { flex: 1; }
 .ti-buttons .btn:nth-child(2) { flex: 1; }

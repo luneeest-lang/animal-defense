@@ -5,7 +5,7 @@ import {
 } from './core/game.js';
 import { createDailyGame, recordDaily, dailyCoins } from './core/daily.js';
 import { MYTHICS } from './data/mythics.js';
-import { craftMythic } from './core/mythics.js';
+import { craftMythic, canFeed, feedGain, feedMythic, snapFeedTarget } from './core/mythics.js';
 import { snapshotGame, restoreGame, isBetweenWaves } from './core/snapshot.js';
 import { resultStats } from './core/stats.js';
 import { clearRewards, addCards, dexLevels, mapIndexOf } from './core/dex.js';
@@ -347,7 +347,17 @@ attachInput(document.getElementById('board'), {
   onDrop(cell, map) {
     if (drag && game) {
       const target = snapMergeTarget(game, drag.towerId, map);
-      if (target && mergeTowers(game, drag.towerId, target.id)) {
+      // 합칠 짝이 없고 신수 위에 놓았으면 신수가 먹는다(§89)
+      const mythic = target ? null : snapFeedTarget(game, drag.towerId, map);
+      const mark = game.events.length;
+      const fed = mythic && feedMythic(game, drag.towerId, mythic.id);
+      if (fed) {
+        // 끌기는 게임 한 걸음 사이에 일어나 화면이 이 이벤트를 이미 지나쳤으므로 연출을 직접 부른다
+        renderer.celebrateEvents(game, game.events.slice(mark));
+        tutorialHoldUntil = performance.now() + 1500;
+        afterAction(game.events.some((e) => e.type === 'mythicStar' && e.towerId === mythic.id) ? 'starUp' : 'feed');
+        if (selectedTower === mythic) hud.showTowerInfo(mythic);
+      } else if (target && mergeTowers(game, drag.towerId, target.id)) {
         // 그 판의 첫 합성은 크게 축하한다 (합치면 세진다는 걸 바로 느끼게)
         renderer.celebrate('merge', target, !mergedThisGame);
         mergedThisGame = true;
@@ -549,12 +559,20 @@ function frame(ts) {
     const mergeTargets = drag
       ? new Set(game.towers.filter((t) => canMerge(game, drag.towerId, t.id)).map((t) => t.id))
       : new Set();
+    // 먹일 수 있는 신수와 지금 놓으면 먹을 신수, 그때 얻을 경험치(§89)
+    const feedTargets = drag
+      ? new Set(game.towers.filter((t) => canFeed(game, drag.towerId, t.id)).map((t) => t.id))
+      : new Set();
+    const snapMerge = drag ? snapMergeTarget(game, drag.towerId, drag.map) : null;
+    const feedTo = drag && !snapMerge ? snapFeedTarget(game, drag.towerId, drag.map) : null;
     renderer.draw(game, {
       selectedTowerId: selectedTower ? selectedTower.id : null,
       drag,
       mergeTargets,
       // 지금 놓으면 붙을 짝 (더 밝게 표시한다)
-      snapTargetId: drag ? snapMergeTarget(game, drag.towerId, drag.map)?.id ?? null : null,
+      snapTargetId: snapMerge?.id ?? null,
+      feedTargets,
+      feed: feedTo ? { id: feedTo.id, ...feedGain(game, drag.towerId, feedTo.id) } : null,
     });
     // 웨이브가 시작되면 처음 보는 몬스터를 하나씩 5초 동안 알려 준다
     if (game.waveNumber > lastIntroWave) {

@@ -11,6 +11,7 @@ import {
 } from './pixel.js';
 import { decorFor, marginDecor } from './decor.js';
 import { MYTHICS, GRADE_COLORS, gradeOf } from '../data/mythics.js';
+import { MAX_STARS, STAR_EXP, cheonmaReach } from '../core/mythics.js';
 import { MYTHIC_SIZE } from '../data/mythicSprites.js';
 import { PROJECTILES, PROJECTILE_SIZE } from '../data/projectiles.js';
 import { CASTLE_SIZE, CASTLE_GATE } from '../data/castle.js';
@@ -802,6 +803,65 @@ export function createRenderer(canvas) {
     ctx.strokeRect(x + 2.5, y + 2.5, cell - 5, cell - 5);
   }
 
+  // 신수 아래 별 3칸과 경험치 막대. preview: 지금 놓으면 얻을 { exp, stars }
+  function drawMythicStars(tower, cell, now, preview) {
+    const stars = tower.stars ?? 0;
+    const max = stars >= MAX_STARS;
+    upright((tower.col + 0.5) * cell, (tower.row + 0.5) * cell, (sx, sy) => {
+      const y = sy + cell * 0.38;
+      const r = Math.max(4, cell * 0.1);
+      const gap = r * 2.3;
+      for (let i = 0; i < MAX_STARS; i++) {
+        const cx = sx + (i - 1) * gap;
+        // 별 3개 신수: 별이 살짝 반짝인다
+        const tw = max ? 1 + 0.12 * Math.sin(now / 180 + i) : 1;
+        ctx.beginPath();
+        for (let j = 0; j < 10; j++) {
+          const rr = (j % 2 ? r * 0.45 : r) * tw;
+          const a = (j * Math.PI) / 5 - Math.PI / 2;
+          ctx.lineTo(cx + Math.cos(a) * rr, y + Math.sin(a) * rr);
+        }
+        ctx.closePath();
+        const lit = i < stars;
+        const next = preview && !lit && i < preview.stars;
+        ctx.fillStyle = lit ? '#ffd23f' : next ? `rgba(255, 210, 63, ${0.45 + 0.35 * Math.sin(now / 120)})` : 'rgba(60, 45, 30, 0.75)';
+        ctx.strokeStyle = '#2a1c10';
+        ctx.lineWidth = Math.max(1.2, r * 0.3);
+        ctx.fill();
+        ctx.stroke();
+      }
+      if (max) return;
+      // 경험치 막대 (미리 보기는 밝은 하늘색으로 덧칠)
+      const w = gap * 3;
+      const h = Math.max(3, cell * 0.06);
+      const by = y + r + h * 0.6;
+      const need = STAR_EXP[stars];
+      const k = Math.min(1, (tower.exp ?? 0) / need);
+      const add = preview ? (preview.stars > stars ? 1 - k : Math.min(1 - k, preview.exp / need)) : 0;
+      ctx.fillStyle = 'rgba(42, 28, 16, 0.85)';
+      ctx.fillRect(Math.round(sx - w / 2 - 1), Math.round(by - 1), Math.round(w + 2), Math.round(h + 2));
+      ctx.fillStyle = '#5fb8ff';
+      ctx.fillRect(Math.round(sx - w / 2), Math.round(by), Math.round(w * k), Math.round(h));
+      if (add > 0) {
+        ctx.fillStyle = `rgba(210, 244, 255, ${0.7 + 0.3 * Math.sin(now / 120)})`;
+        ctx.fillRect(Math.round(sx - w / 2 + w * k), Math.round(by), Math.round(w * add), Math.round(h));
+      }
+      if (preview) {
+        const size = Math.round(cell * 0.3);
+        ctx.font = `900 ${size}px system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = Math.max(3, size * 0.2);
+        ctx.strokeStyle = '#0b2a40';
+        const label = preview.stars > stars ? `+${preview.exp} ★` : `+${preview.exp}`;
+        const ty = sy - cell * 0.75;
+        ctx.strokeText(label, sx, ty);
+        ctx.fillStyle = preview.stars > stars ? '#ffe066' : '#bff0ff';
+        ctx.fillText(label, sx, ty);
+      }
+    });
+  }
+
   // 손가락(마우스)을 따라오는 타워. 손가락에 가리지 않게 조금 위에 그린다
   function drawDragged(tower, x, y, cell) {
     const dpr = window.devicePixelRatio || 1;
@@ -1250,7 +1310,8 @@ export function createRenderer(canvas) {
       if (ev.type === 'waveClear') effects.waveClear(game.map.cols / 2, game.map.rows / 2, ev.bonus, now);
       if (ev.type === 'mythicShot' && ev.mythic === 'cheonma') {
         // 이 천마 근처(buffRange 칸 안)에서 빨라진 동물 (core/mythics.js cheonmaBuff와 같은 규칙)
-        const reach = MYTHICS.cheonma.base.buffRange ** 2;
+        const shooter = game.towers.find((tw) => tw.id === ev.towerId);
+        const reach = (shooter ? cheonmaReach(shooter) : MYTHICS.cheonma.base.buffRange) ** 2;
         const spots = game.towers
           .filter((tw) => tw.id !== ev.towerId && (tw.col + 0.5 - ev.from.x) ** 2 + (tw.row + 0.5 - ev.from.y) ** 2 <= reach)
           .map((tw) => ({ x: tw.col + 0.5, y: tw.row + 0.5 }));
@@ -1666,9 +1727,9 @@ export function createRenderer(canvas) {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.lineWidth = Math.max(3, size * 0.16);
-      ctx.strokeStyle = f.poison ? '#0e2a10' : f.warn ? '#3a0000' : big ? '#5a0d00' : '#2a1c00';
+      ctx.strokeStyle = f.exp ? '#0b2a40' : f.poison ? '#0e2a10' : f.warn ? '#3a0000' : big ? '#5a0d00' : '#2a1c00';
       // 데미지는 노란색, 보상(+골드)은 주황빛 금색, 문구는 금색. 이모지는 도트 아이콘으로 그린다
-      ctx.fillStyle = damage && f.poison ? '#6dff5a' : damage && f.crit ? '#ff7a2a' : damage ? '#fff200' : f.kind === 'coin' ? '#ffb020' : f.stun ? '#ff8fd0' : f.warn ? '#ff5a3c' : big ? '#ffe066' : '#ffd23f';
+      ctx.fillStyle = f.exp ? '#bff0ff' : damage && f.poison ? '#6dff5a' : damage && f.crit ? '#ff7a2a' : damage ? '#fff200' : f.kind === 'coin' ? '#ffb020' : f.stun ? '#ff8fd0' : f.warn ? '#ff5a3c' : big ? '#ffe066' : '#ffd23f';
       // dy: 화면 아래쪽으로 몇 칸 내려 그릴지(세로 화면에서 맵이 돌아가도 늘 글자 아래 줄)
       fillRichText(ctx, f.text, sx, sy - cell * 0.35 - rise + (f.dy ?? 0) * cell, Math.round(size * pop));
     });
@@ -1680,15 +1741,30 @@ export function createRenderer(canvas) {
       const k = age / f.life;
       ctx.globalAlpha = 1;
       if (f.kind === 'projectile') {
+        // 별 3개 신수: 날아가는 머리에 금빛 후광을 더한다
+        if (f.big) {
+          const hx = (f.from.x + (f.to.x - f.from.x) * k) * cell;
+          const hy = (f.from.y + (f.to.y - f.from.y) * k) * cell;
+          fxGlow(hx, hy, cell * 0.6, 'rgba(255, 215, 90, 0.5)');
+        }
         drawProjectile(f, k, cell);
       } else if (f.kind === 'suck') {
         drawSucked(f, k, cell);
       } else if (f.kind === 'beam') {
         drawWind(f, k, cell);
-      } else if (f.kind === 'impact') {
-        drawImpact(f, k, cell);
-      } else if (f.kind === 'spike') {
-        drawSpike(f, k, cell);
+        if (f.big) drawWind({ ...f, seed: (f.seed ?? 0) + 1, from: { x: f.from.x + 0.02, y: f.from.y - 0.25 } }, Math.min(1, k * 1.1), cell);
+      } else if (f.kind === 'impact' || f.kind === 'spike') {
+        // 별 3개 신수(§89): 맞은 자리 효과를 1.35배로 크게
+        const sc = f.big ? 1.35 : 1;
+        ctx.save();
+        if (sc !== 1) {
+          ctx.translate(f.x * cell, f.y * cell);
+          ctx.scale(sc, sc);
+          ctx.translate(-f.x * cell, -f.y * cell);
+        }
+        if (f.kind === 'impact') drawImpact(f, k, cell);
+        else drawSpike(f, k, cell);
+        ctx.restore();
       } else if (f.kind === 'haste') {
         drawHaste(f, k, cell);
       } else if (f.kind === 'shock') {
@@ -1747,6 +1823,12 @@ export function createRenderer(canvas) {
     else effects.merge(x, y, tower.level, now, towerName(tower.type), first);
   }
 
+  // 게임 걸음 밖에서 생긴 이벤트(신수 먹이기 등)의 연출을 바로 띄운다
+  function celebrateEvents(game, events) {
+    const now = performance.now();
+    for (const ev of events) effects.fromEvent(ev, now, { x: game.map.cols / 2, y: game.map.rows / 2 });
+  }
+
   // 특성을 고른 순간: 그 종류 동물 모두 반짝이고 맵 가운데에 특성 이름이 뜬다
   function traitPicked(game, type) {
     const key = game.traits[type];
@@ -1793,11 +1875,14 @@ export function createRenderer(canvas) {
     drawZones(game, cell, now);
     for (const t of game.towers) {
       if (view.mergeTargets?.has(t.id)) drawMergeHint(t, cell, now, t.id === view.snapTargetId);
+      if (view.feedTargets?.has(t.id)) drawMergeHint(t, cell, now, t.id === view.feed?.id);
       // 끌고 있는 타워는 원래 자리에 흐리게 남긴다
       ctx.globalAlpha = view.drag?.towerId === t.id ? 0.35 : 1;
       drawTower(t, cell, t.id === view.selectedTowerId, game.map.theme, t.stunUntil > game.time, towerTrait(game, t));
       ctx.globalAlpha = 1;
     }
+    // 신수 별·경험치 막대(§89). 먹일 신수 위에는 얻을 경험치를 미리 보여 준다
+    for (const t of game.towers) if (t.mythic) drawMythicStars(t, cell, now, view.feed?.id === t.id ? view.feed : null);
     for (const e of game.enemies) drawEnemy(game, e, cell);
     drawAmbientHigh(game.map, cell, now, sky);
     for (const e of game.enemies) drawEnemyHp(game, e, cell);
@@ -1816,5 +1901,5 @@ export function createRenderer(canvas) {
   // 캔버스 안에서 실제 맵이 차지하는 자리(CSS 픽셀). 터치 좌표를 맵 칸으로 바꿀 때 쓴다
   const boardRect = () => ({ ...board });
   const setDisc = (id) => { discStyle = id; };
-  return { draw, resize, celebrate, traitPicked, luck, boardRect, setDisc };
+  return { draw, resize, celebrate, celebrateEvents, traitPicked, luck, boardRect, setDisc };
 }

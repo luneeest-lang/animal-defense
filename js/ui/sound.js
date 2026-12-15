@@ -150,6 +150,15 @@ export function createSound() {
       [523, 659, 784].forEach((f) => tone(f, 1.1, { type: 'triangle', vol: 0.05, at: 0.35 }));
     },
     upgrade: () => tone(440, 0.14, { slideTo: 880, type: 'triangle', vol: 0.08 }),
+    // 신수 먹이기(§89): 꿀꺽 + 반짝, 별이 오르면 신화 탄생보다 짧은 팡파르
+    feed: () => {
+      tone(260, 0.09, { slideTo: 520, type: 'sine', vol: 0.08 });
+      tone(1047, 0.12, { type: 'triangle', vol: 0.05, at: 0.08 });
+    },
+    starUp: () => {
+      arpeggio([659, 784, 1047, 1319], 0.06, { type: 'triangle', vol: 0.12 });
+      arpeggio([1568, 2093], 0.05, { type: 'sine', vol: 0.05, at: 0.26 });
+    },
     sell: () => arpeggio([784, 523], 0.06, { vol: 0.05 }),
     pop: () => {
       tone(320, 0.06, { slideTo: 140, vol: 0.035 });

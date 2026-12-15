@@ -38,6 +38,77 @@ export function craftMythic(game, id) {
   return main;
 }
 
+// ---- 신수 먹이기(§89): 남는 정령을 신수에게 먹여 경험치를 채우고 별을 올린다 ----
+// 정령 단계(아기·청년·성체·각성)별 경험치, 별 n개 → n+1개에 필요한 경험치
+export const FEED_EXP = [20, 50, 120, 300];
+export const STAR_EXP = [100, 200, 300];
+export const MAX_STARS = STAR_EXP.length;
+export const STAR_DAMAGE = 0.25; // 별마다 공격 +25%
+export const FEED_SNAP = 0.9; // 놓은 자리에서 이 칸 안의 신수에게 먹인다 (합성 자석보다 좁게: 실수로 먹이지 않게)
+const findTower = (game, id) => game.towers.find((t) => t.id === id);
+
+export function canFeed(game, fromId, toId) {
+  const from = findTower(game, fromId);
+  const to = findTower(game, toId);
+  return game.status === 'running' && !!from && !!to && !from.mythic && !!to.mythic && (to.stars ?? 0) < MAX_STARS;
+}
+
+// 먹이면 얻을 경험치와 그 뒤 별 개수 (끌 때 미리 보여 준다). 먹일 수 없으면 null
+export function feedGain(game, fromId, toId) {
+  if (!canFeed(game, fromId, toId)) return null;
+  const from = findTower(game, fromId);
+  const to = findTower(game, toId);
+  const exp = FEED_EXP[from.level];
+  let stars = to.stars ?? 0;
+  let left = (to.exp ?? 0) + exp;
+  while (stars < MAX_STARS && left >= STAR_EXP[stars]) { left -= STAR_EXP[stars]; stars += 1; }
+  return { exp, stars };
+}
+
+// from 정령을 to 신수에게 먹인다. 정령은 사라지고 투자액은 신수에 더해진다(팔 때 돌려받는 몫)
+export function feedMythic(game, fromId, toId) {
+  const gain = feedGain(game, fromId, toId);
+  if (!gain) return null;
+  const from = findTower(game, fromId);
+  const to = findTower(game, toId);
+  const before = to.stars ?? 0;
+  let stars = before;
+  let exp = (to.exp ?? 0) + gain.exp;
+  while (stars < MAX_STARS && exp >= STAR_EXP[stars]) {
+    exp -= STAR_EXP[stars];
+    stars += 1;
+    game.events.push({ type: 'mythicStar', mythic: to.type, towerId: to.id, stars, ...center(to) });
+  }
+  to.stars = stars;
+  to.exp = stars >= MAX_STARS ? 0 : exp;
+  to.invested += from.invested;
+  game.towers = game.towers.filter((t) => t !== from);
+  game.events.push({ type: 'feed', towerId: to.id, exp: gain.exp, starUp: stars > before, ...center(to) });
+  return { exp: gain.exp, stars };
+}
+
+// 자석 먹이기: 놓은 자리(칸 좌표) 가까이 먹일 수 있는 신수 중 가장 가까운 것
+export function snapFeedTarget(game, fromId, point, radius = FEED_SNAP) {
+  if (!point) return null;
+  let best = null;
+  let bestD = radius * radius;
+  for (const t of game.towers) {
+    if (!canFeed(game, fromId, t.id)) continue;
+    const d = (t.col + 0.5 - point.x) ** 2 + (t.row + 0.5 - point.y) ** 2;
+    if (d <= bestD) { best = t; bestD = d; }
+  }
+  return best;
+}
+
+// 별 3개 새 능력 (mythicStats가 능력치에 더한다)
+const STAR3 = {
+  phoenix: (s) => { s.burnRadius *= 2; },
+  gumiho: (s) => { s.shots += 2; },
+  cheonma: (s) => { s.buffRange += 1; s.buffSpeed = 1.4; },
+  haetae: (s) => { s.quakeStun = 0.5; },
+  girin: (s) => { s.chain = 0.5; s.chainRange = 1.5; },
+};
+
 // 주재료 동물의 강화·카드(공격력)와 공통 카드(공격 속도, 사거리, 보스 피해)를 반영한 능력치
 export function mythicStats(game, tower) {
   const def = MYTHICS[tower.type];
@@ -45,7 +116,9 @@ export function mythicStats(game, tower) {
   const { mods } = game;
   const stats = { ...def.base };
   // 도감 레벨은 신화 자신의 것 (주재료 동물의 도감과 따로)
-  const mult = (1 + UPGRADE_DAMAGE * game.upgrades[owner]) * mods.damage[owner] * dexDamage(game, tower.type);
+  const stars = tower.stars ?? 0;
+  const mult = (1 + UPGRADE_DAMAGE * game.upgrades[owner]) * mods.damage[owner] * dexDamage(game, tower.type) * (1 + STAR_DAMAGE * stars);
+  if (stars >= MAX_STARS) STAR3[tower.type]?.(stats);
   stats.damage *= mult;
   if (stats.burnDps !== undefined) stats.burnDps *= mult;
   stats.cooldown /= mods.attackSpeed;
@@ -55,10 +128,23 @@ export function mythicStats(game, tower) {
 }
 
 // 천마 근처(사거리 buffRange 안)의 일반 동물이 받는 공격 속도 배율
+// 별 3개 천마는 더 넓고 세다. 여러 천마가 닿으면 가장 센 것 하나만
 export function cheonmaBuff(game, tower) {
-  const { buffRange, buffSpeed } = MYTHICS.cheonma.base;
-  const near = game.towers.some((t) => t.type === 'cheonma' && t !== tower && dist2(center(t), center(tower)) <= buffRange ** 2);
-  return near ? buffSpeed : 1;
+  let best = 1;
+  for (const t of game.towers) {
+    if (t.type !== 'cheonma' || !t.mythic || t === tower) continue;
+    const s = { ...MYTHICS.cheonma.base };
+    if ((t.stars ?? 0) >= MAX_STARS) STAR3.cheonma(s);
+    if (dist2(center(t), center(tower)) <= s.buffRange ** 2) best = Math.max(best, s.buffSpeed);
+  }
+  return best;
+}
+
+// 천마 버프가 닿는 거리 (화면이 공속 화살표를 띄울 때 쓴다)
+export function cheonmaReach(tower) {
+  const s = { ...MYTHICS.cheonma.base };
+  if ((tower.stars ?? 0) >= MAX_STARS) STAR3.cheonma(s);
+  return s.buffRange;
 }
 
 function hitEnemy(game, e, amount, stats, by) {
@@ -80,7 +166,9 @@ function inRange(game, tower, targets, range) {
 // 신화 한 번 공격. 쏠 적이 없으면 false
 function attack(game, tower, targets, stats) {
   const from = center(tower);
-  const shot = (to, extra = {}) => game.events.push({ type: 'mythicShot', mythic: tower.type, towerId: tower.id, from, to, ...extra });
+  // stars: 별 3개 신수는 공격 효과를 더 크게 그린다(§89)
+  const stars = tower.stars ?? 0;
+  const shot = (to, extra = {}) => game.events.push({ type: 'mythicShot', mythic: tower.type, towerId: tower.id, from, to, stars, ...extra });
   if (tower.type === 'haetae') {
     const alive = targets.filter((e) => e.hp > 0);
     if (!alive.length) return false;
@@ -89,8 +177,10 @@ function attack(game, tower, targets, stats) {
     for (const e of alive) {
       hitEnemy(game, e, stats.damage, stats, tower.type);
       applySlow(e, stats.slowFactor, stats.slowDuration);
+      // 별 3개: 바위 가시에 잠깐 멈춘다 (보스는 아니다)
+      if (stats.quakeStun && e.hp > 0 && !isBoss(e.type)) e.stun = Math.max(e.stun ?? 0, stats.quakeStun);
     }
-    game.events.push({ type: 'quake', towerId: tower.id, ...from, spots });
+    game.events.push({ type: 'quake', towerId: tower.id, ...from, spots, stars });
     return true;
   }
   const near = inRange(game, tower, targets, stats.range);
@@ -128,6 +218,22 @@ function attack(game, tower, targets, stats) {
     hitEnemy(game, first, stats.damage, stats, tower.type);
     if (first.hp <= 0) first.bonusGold = stats.killGold;
     shot(at);
+    // 별 3개: 맞은 적 가까이의 다른 적에게 번개가 튄다 (피해 chain배)
+    if (stats.chain) {
+      let next = null;
+      let bestD = stats.chainRange ** 2;
+      for (const e of targets) {
+        if (e === first || e.hp <= 0) continue;
+        const d = dist2(at, positionAt(game.points, e.dist));
+        if (d <= bestD) { next = e; bestD = d; }
+      }
+      if (next) {
+        const p = positionAt(game.points, next.dist);
+        hitEnemy(game, next, stats.damage * stats.chain, stats, tower.type);
+        if (next.hp <= 0) next.bonusGold = stats.killGold;
+        game.events.push({ type: 'mythicShot', mythic: tower.type, towerId: tower.id, from: at, to: p, stars, chain: true });
+      }
+    }
   }
   return true;
 }

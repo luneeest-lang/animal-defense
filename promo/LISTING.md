@@ -40,6 +40,7 @@ Clear maps and complete achievements to earn collection cards that permanently p
 Features:
 - Random summon and merge: every merge is a little gamble
 - 5 animals, 4 growth stages and 5 mythic beasts to fuse
+- Feed spare spirits to your mythic beasts to earn up to 3 stars and unlock a new power
 - 3 maps, 8 yokai and 6 boss yokai with unique abilities
 - Quick tutorial and new-monster tips
 - Power-up cards, animal traits, golden monsters and in-run missions
@@ -59,6 +60,7 @@ Features:
 - Tap an animal to see its stats or sell it.
 - Tap an animal's portrait in the side panel to upgrade that animal type.
 - Open **Mythic** to fuse the required animals into a mythic beast.
+- Drag a spare spirit onto a mythic beast to feed it EXP; 3 stars unlock a new power.
 - Tap the gold **Luck** button to bet gold for a strong animal.
 - Tap the **Daily Challenge** banner in the lobby for today's run.
 - Keyboard: S = summon, Space = pause, M = mythic list, 1/2/3 = pick a card (1/2 = pick a trait), Esc = close.

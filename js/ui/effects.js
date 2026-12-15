@@ -6,10 +6,13 @@ export const LIFE = {
   projectile: 180, beam: 260, shock: 320, suck: 650, particle: 520, coin: 950, ring: 420, impact: 420, spike: 800, haste: 650, text: 1100, flash: 320, damage: 650,
 };
 export const SHAKE_MS = 450;
+// 맨 윗줄 칸에서 뜬 글자가 화면 밖으로 잘리지 않게 이 줄보다 위로는 올리지 않는다
+const TOP_TEXT_Y = 1.6;
 
 import { ENEMIES } from '../data/enemies.js';
 import { MYTHICS } from '../data/mythics.js';
 import { t, mythicName } from '../i18n.js';
+import { MAX_STARS } from '../core/mythics.js';
 
 // 처치 파편 색 (몬스터 도트의 주색)
 export const ENEMY_COLORS = {
@@ -149,23 +152,42 @@ export function createEffects(rng = effectRng(Date.now())) {
         add({ kind: 'ring', x: ev.x, y: ev.y, color: '#ff5ec4', big: true, reach: 2.2, t: now, life: LIFE.ring * 2 });
         burst(ev.x, ev.y, 30, RAINBOW, 3, 0.11, now);
         add({ kind: 'text', x: ev.x, y: ev.y, text: t('fx.mythic', { name: MYTHICS[ev.mythic] ? mythicName(ev.mythic) : '' }), big: true, t: now, life: LIFE.text * 1.6 });
+        // 먹이기 안내(§89): 신수가 생기면 정령을 먹일 수 있다고 한 줄 더
+        add({ kind: 'text', x: ev.x, y: ev.y, dy: 0.75, text: t('fx.feedHint'), big: false, t: now + 600, life: LIFE.text * 2 });
         shake(0.7, now);
+      } else if (ev.type === 'feed') {
+        // 신수 먹이기(§89): 빛가루가 모이고 하늘색 경험치 숫자
+        add({ kind: 'ring', x: ev.x, y: ev.y, color: '#bff0ff', big: false, reach: 0.5, t: now, life: LIFE.ring });
+        burst(ev.x, ev.y, 10, ['#fff3b0', '#bff0ff', '#ffffff'], 1.4, 0.06, now);
+        // 별이 오르면 별 문구가 대신 뜬다 (글자가 겹치지 않게)
+        if (!ev.starUp) add({ kind: 'text', x: ev.x, y: Math.max(ev.y, TOP_TEXT_Y), text: `+${ev.exp} EXP`, exp: true, big: false, t: now, life: LIFE.text });
+      } else if (ev.type === 'mythicStar') {
+        // 큰 글자가 판 왼쪽·오른쪽 끝에서 잘리지 않게 가운데 쪽으로 당긴다
+        const tx = Math.min(Math.max(ev.x, 2), center.x * 2 - 2);
+        // 별이 올랐다: 금빛 고리·폭죽과 "★2 불사조"
+        add({ kind: 'ring', x: ev.x, y: ev.y, color: '#ffd23f', big: true, reach: ev.stars >= MAX_STARS ? 2.2 : 1.5, t: now, life: LIFE.ring * 1.5 });
+        burst(ev.x, ev.y, ev.stars >= MAX_STARS ? 30 : 18, GOLD, 2.6, 0.1, now);
+        add({ kind: 'text', x: tx, y: Math.max(ev.y - 0.6, TOP_TEXT_Y), text: t('fx.starUp', { stars: ev.stars, name: mythicName(ev.mythic) }), big: true, t: now, life: LIFE.text * 1.4 });
+        if (ev.stars >= MAX_STARS) add({ kind: 'text', x: tx, y: Math.max(ev.y - 0.6, TOP_TEXT_Y), dy: 0.75, text: t('fx.newPower'), big: false, t: now + 400, life: LIFE.text * 1.4 });
+        shake(ev.stars >= MAX_STARS ? 0.5 : 0.3, now);
       } else if (ev.type === 'mythicShot') {
         // §88: 날아가는 모양은 render.js가 그리고, 닿는 순간 신화마다 다른 터짐(impact)을 남긴다.
         // seed: 번개 모양·불똥 자리를 효과마다 다르게 (그리는 동안은 고정)
         const seed = Math.floor(rng() * 1e6);
+        const big = (ev.stars ?? 0) >= MAX_STARS;
         if (ev.mythic === 'cheonma') {
-          add({ kind: 'beam', from: ev.from, to: ev.to, seed, t: now, life: LIFE.beam });
-          add({ kind: 'impact', mythic: 'cheonma', x: ev.to.x, y: ev.to.y, from: ev.from, seed, t: now, life: LIFE.impact });
+          add({ kind: 'beam', from: ev.from, to: ev.to, seed, big, t: now, life: LIFE.beam });
+          add({ kind: 'impact', mythic: 'cheonma', x: ev.to.x, y: ev.to.y, from: ev.from, seed, big, t: now, life: LIFE.impact });
         } else {
-          add({ kind: 'projectile', tower: ev.mythic, from: ev.from, to: ev.to, seed, t: now, life: LIFE.projectile });
+          add({ kind: 'projectile', tower: ev.mythic, from: ev.from, to: ev.to, seed, big, t: now, life: LIFE.projectile });
           // 기린은 초당 다섯 번 쏘므로 터짐을 짧게
           const life = ev.mythic === 'girin' ? LIFE.impact * 0.6 : LIFE.impact;
-          add({ kind: 'impact', mythic: ev.mythic, x: ev.to.x, y: ev.to.y, from: ev.from, seed, t: now + LIFE.projectile, life });
+          add({ kind: 'impact', mythic: ev.mythic, x: ev.to.x, y: ev.to.y, from: ev.from, seed, big, t: now + LIFE.projectile, life });
         }
       } else if (ev.type === 'quake') {
         // 해태 땅울림: 맞은 적 발밑마다 바위 가시가 솟는다 (B안)
-        for (const p of ev.spots ?? []) add({ kind: 'spike', x: p.x, y: p.y, seed: Math.floor(rng() * 1e6), t: now, life: LIFE.spike });
+        const big = (ev.stars ?? 0) >= MAX_STARS;
+        for (const p of ev.spots ?? []) add({ kind: 'spike', x: p.x, y: p.y, seed: Math.floor(rng() * 1e6), big, t: now, life: LIFE.spike });
         shake(0.3, now);
       } else if (ev.type === 'stun') {
         // 기절은 글자 대신 몬스터 머리 위에서 도는 별로 보여 준다(render.js). 맞는 순간 작은 별빛만

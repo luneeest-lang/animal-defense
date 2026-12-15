@@ -1,5 +1,6 @@
 import { MAPS } from '../data/maps.js';
 import { MYTHICS } from '../data/mythics.js';
+import { MAX_STARS, STAR_EXP } from './mythics.js';
 import { CARDS } from '../data/cards.js';
 import { TOWERS, MAX_LEVEL } from './towers.js';
 import { canBuild } from './path.js';
@@ -49,6 +50,7 @@ export function snapshotGame(game) {
     stats: JSON.parse(JSON.stringify(game.stats)),
     towers: game.towers.map((t) => ({
       id: t.id, type: t.type, level: t.level, col: t.col, row: t.row, invested: t.invested, mythic: !!t.mythic,
+      ...(t.mythic ? { stars: t.stars ?? 0, exp: t.exp ?? 0 } : {}),
     })),
   };
 }
@@ -65,6 +67,9 @@ function validTowers(map, towers) {
     const known = t.mythic ? MYTHICS[t.type] : TOWERS[t.type];
     if (!known || !int(t.level, 0, t.mythic ? 0 : MAX_LEVEL) || !num(t.invested) || t.invested < 0) return false;
     if (!int(t.id, 1, Number.MAX_SAFE_INTEGER) || ids.has(t.id)) return false;
+    // 신수 별·경험치(§89). 예전 저장에는 없다
+    if (t.stars !== undefined && (!t.mythic || !int(t.stars, 0, MAX_STARS))) return false;
+    if (t.exp !== undefined && (!t.mythic || !num(t.exp) || t.exp < 0 || t.exp >= STAR_EXP[MAX_STARS - 1])) return false;
     if (!canBuild(map, t.col, t.row, occupied)) return false;
     occupied.add(`${t.col},${t.row}`);
     ids.add(t.id);
@@ -129,7 +134,7 @@ export function restoreGame(snap, { dex = {} } = {}) {
   game.cardChoices = cardChoices ? [...cardChoices] : null;
   game.towers = snap.towers.map((t) => ({
     id: t.id, type: t.type, level: t.level, col: t.col, row: t.row, invested: t.invested, cooldown: 0,
-    ...(t.mythic ? { mythic: true } : {}),
+    ...(t.mythic ? { mythic: true, stars: t.stars ?? 0, exp: t.exp ?? 0 } : {}),
   }));
   game.nextId = Math.max(num(snap.nextId) ? snap.nextId : 1, ...game.towers.map((t) => t.id + 1), 1);
   // 카운트다운은 처음부터 다시 센다. 카드를 고르는 중이면 고른 뒤에 시작된다

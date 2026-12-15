@@ -12,7 +12,7 @@ import { ENEMIES } from '../data/enemies.js';
 import { bakeAnimals, bakeMythics, bakeSprites, isSmooth } from './pixel.js';
 import { ENEMY_LOOK } from '../data/sprites.js';
 import { MYTHICS, gradeOf } from '../data/mythics.js';
-import { findMaterials, canCraft, RECIPE_LEVELS } from '../core/mythics.js';
+import { findMaterials, canCraft, RECIPE_LEVELS, MAX_STARS, STAR_EXP, STAR_DAMAGE } from '../core/mythics.js';
 import {
   t, lang, towerName, enemyTip, mythicName, mythicDesc, unitName, enemyName, bossSkill, mapName, mapPlace, cardName, cardDesc,
   stageName, gradeName, missionLabel, traitName, traitDesc, boostName, boostDesc, discName, ruleName, ruleDesc,
@@ -419,6 +419,17 @@ export function createHud(root, handlers) {
     return parts.join(' · ');
   }
 
+  // 신수 별·경험치·별 3개 능력 (§89)
+  function starLine(tw) {
+    const stars = tw.stars ?? 0;
+    const need = stars < MAX_STARS ? STAR_EXP[stars] : 0;
+    const parts = [t('info.stars', { stars, exp: Math.floor(tw.exp ?? 0), need })];
+    if (stars) parts.push(t('info.starDamage', { pct: Math.round(stars * STAR_DAMAGE * 100) }));
+    parts.push(`${stars >= MAX_STARS ? '✨' : '🔒'} ${t('info.power', { text: t(`power.${tw.type}`) })}`);
+    if (stars < MAX_STARS) parts.push(t('info.feedTip'));
+    return `\n${parts.join(' · ')}`;
+  }
+
   function refreshInfo(game) {
     if (!shownTower || !game.towers.includes(shownTower)) {
       shownTower = null;
@@ -432,7 +443,7 @@ export function createHud(root, handlers) {
       : t('info.animal', { name: towerName(tw.type), stage: stageName(tw.level), grade: gradeName(gradeOf(tw)) }));
     const trait = !tw.mythic && game.traits[tw.type];
     const traitLine = trait ? ` · ${TRAITS[tw.type][trait].icon} ${t('info.trait', { name: traitName(tw.type, trait) })}` : '';
-    setText(el.infoStats, tw.mythic ? `${mythicDesc(tw.type)}. ${statsLine(game, tw)}` : statsLine(game, tw) + traitLine);
+    setText(el.infoStats, tw.mythic ? `${mythicDesc(tw.type)}. ${statsLine(game, tw)}${starLine(tw)}` : statsLine(game, tw) + traitLine);
     const noSell = !!ruleOf(game).noSell;
     el.btnSell.disabled = noSell;
     setText(el.btnSell, noSell ? t('info.noSell') : t('info.sell', { gold: Math.floor(tw.invested * CONFIG.sellRate + 1e-9) }));
