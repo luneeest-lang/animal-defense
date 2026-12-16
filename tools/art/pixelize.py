@@ -39,6 +39,32 @@ def cut_background(img, tol=222, chroma=24):
     return img
 
 
+def cut_holes(img, tol=225, chroma=30, min_area=8):
+    """몸 안에 갇힌 흰 바탕(꼬리와 목 사이 틈 등)도 투명하게 한다(§96).
+    바깥과 이어지지 않은 바탕색 덩어리 중 min_area칸 이상인 것만 지운다. 눈빛 같은 아주 작은 흰 점은 남고, 크림색 가슴 털은 채도가 있어 바탕으로 보지 않는다.
+    지운 구멍 둘레에는 to_sprite가 바깥처럼 먹선을 두른다."""
+    w, h = img.size
+    px = img.load()
+    seen = [[False] * w for _ in range(h)]
+    for sy in range(h):
+        for sx in range(w):
+            if seen[sy][sx] or px[sx, sy][3] == 0 or not _is_paper(px[sx, sy], tol, chroma):
+                continue
+            blob, q = [], deque([(sx, sy)])
+            seen[sy][sx] = True
+            while q:
+                x, y = q.popleft()
+                blob.append((x, y))
+                for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                    if 0 <= nx < w and 0 <= ny < h and not seen[ny][nx] and px[nx, ny][3] and _is_paper(px[nx, ny], tol, chroma):
+                        seen[ny][nx] = True
+                        q.append((nx, ny))
+            if len(blob) >= min_area:
+                for x, y in blob:
+                    px[x, y] = (0, 0, 0, 0)
+    return img
+
+
 def defringe(img, tol=228, passes=3):
     """바깥 가장자리에 남은 하얀 테(압축 번짐)를 벗긴다. 투명한 곳에 닿은 거의 흰 점만 지우고 passes번 되풀이한다
     (몸 안쪽의 흰 털은 가장자리에 닿지 않아 남는다)."""

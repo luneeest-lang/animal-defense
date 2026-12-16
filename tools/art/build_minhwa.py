@@ -7,7 +7,7 @@ from pathlib import Path
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
-from pixelize import cut_background, defringe, split_columns, to_sprite, to_rows, bob  # noqa: E402
+from pixelize import cut_background, cut_holes, defringe, split_columns, to_sprite, to_rows, bob  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / 'tools/art/src'
@@ -40,7 +40,7 @@ SHEETS = [
     ('haetae.jpg', 1, PLAIN, [('mythic', 'haetae', 38)]),
     # 거의 순백만 바탕으로 지우고 가장자리 흰 테를 벗긴다. 이 시트의 구미호는 꼬리 아홉이
     # 40칸에서 흰 털 뭉치로 보여 쓰지 않고, 꼬리 셋짜리로 다시 만든 gumiho.jpg를 쓴다
-    ('mythics-phoenix-gumiho.jpg', 2, {'tol': 247, 'chroma': 12, 'fringe': True}, [('mythic', 'phoenix', 38), ('skip', 'gumiho-old', 0)]),
+    ('mythics-phoenix-gumiho.jpg', 2, {'tol': 247, 'chroma': 12, 'fringe': True, 'holes': True}, [('mythic', 'phoenix', 38), ('skip', 'gumiho-old', 0)]),
     ('gumiho.jpg', 1, PLAIN, [('mythic', 'gumiho', 38)]),
     ('mythics-cheonma-girin.jpg', 2, PLAIN, [('mythic', 'cheonma', 38), ('mythic', 'girin', 38)]),
     ('dokkaebi.jpg', 1, PLAIN, [('enemy', 'soldier', 30)]),
@@ -121,7 +121,11 @@ def build():
     for src, count, cut, items in SHEETS:
         opts = dict(cut)
         fringe = opts.pop('fringe', False)
+        holes = opts.pop('holes', False)
         sheet = cut_background(Image.open(SRC / src), **opts)
+        if holes:
+            # 불사조 꼬리와 목 사이에 갇힌 흰 바탕도 뺀다(§96)
+            sheet = cut_holes(sheet)
         if fringe:
             sheet = defringe(sheet)
         # 한 마리짜리도 나눠서 가장 큰 조각만 쓴다(옆에 떠 있는 도깨비불·구름 조각은 버린다)
