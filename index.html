@@ -21,24 +21,35 @@
   <div id="rotate" aria-live="polite"><div class="rotate-phone"></div><p data-i18n="rotate.text">휴대폰을 세로로 돌려 주세요</p></div>
   <div id="app">
     <section id="screen-menu" class="screen">
-      <!-- 로비(§71): 스크롤 없는 한 화면. 위 배지 → 그림·제목 → 맵 카드 넘기기 → 큰 플레이 → 아래 탭 막대 -->
+      <!-- 로비(§93 무대형): 화면 가득 산수 무대에 대표 신수가 받침돌 위에 서고, 양옆에 동그란 아이콘,
+           아래 맵 한 줄 → 큰 플레이 → 탭 막대. 맵 카드 넘기기는 맵 고르기 창 안에 있다 -->
       <div class="lobby-top">
-        <span id="badge-dex" class="stat badge"></span>
+        <button id="btn-prof" class="prof" type="button" aria-label="대표 신수" data-i18n-label="lobby.leadTag"><canvas class="prof-av" width="96" height="96" aria-hidden="true"></canvas></button>
         <span id="badge-stars" class="stat badge"></span>
+        <span id="badge-dex" class="stat badge"></span>
         <span id="badge-coins" class="stat badge coins"></span>
       </div>
-      <div class="lobby-hero">
-        <!-- 첫 화면 그림: 신수 다섯과 아기 동물 (ui/menuHero.js) -->
-        <canvas id="menu-hero" width="520" height="230" aria-hidden="true"></canvas>
+      <div id="lobby-stage" class="lobby-stage">
+        <!-- 무대 그림: 해·먼 산·언덕·받침돌, 대표 신수와 나머지 신수, 아기 동물 (ui/menuHero.js) -->
+        <canvas id="menu-hero" aria-hidden="true"></canvas>
         <h1 class="logo" data-i18n="menu.title">쪼꼬미 신수단</h1>
         <p class="subtitle" data-i18n="menu.subtitle">합쳐서 지키는 동물 디펜스</p>
+        <div id="rail-left" class="rail left">
+          <!-- 오늘의 도전(§81): 날마다 정해지는 맵·규칙 한 판. 자정까지 남은 시간 -->
+          <button id="daily-banner" class="rail-btn daily-banner" type="button"></button>
+          <button id="btn-endless" class="rail-btn endless-btn" type="button"></button>
+        </div>
+        <div id="rail-right" class="rail right">
+          <button id="btn-ach-reward" class="rail-btn" type="button"><span class="rail-ico">🎁</span><span class="rail-name" data-i18n="lobby.achReward">업적 보상</span><span class="rail-tag" hidden></span></button>
+          <button id="btn-lead" class="rail-btn" type="button"><span class="rail-ico">🐎</span><span class="rail-name" data-i18n="lobby.lead">신수 바꾸기</span></button>
+        </div>
+        <button id="lead-name" class="lead-name" type="button"></button>
       </div>
       <div class="lobby-main">
-        <div id="map-list" class="carousel" aria-label="맵 고르기" data-i18n-label="menu.maps"></div>
-        <div id="map-dots" class="dots" aria-hidden="true"></div>
-        <!-- 큰 버튼: 이어할 게임이 있으면 이어하기, 없으면 넘겨 본 맵(처음에는 ui/menuPlay.js가 고른 맵)을 시작 -->
-        <!-- 오늘의 도전(§81): 날마다 정해지는 맵·규칙 한 판 -->
-        <button id="daily-banner" class="daily-banner" type="button"></button>
+        <div id="stage-pick" class="stage-pick">
+          <button id="btn-maps" class="stage-btn" type="button"></button>
+        </div>
+        <!-- 큰 버튼: 이어할 게임이 있으면 이어하기, 없으면 고른 맵(처음에는 ui/menuPlay.js가 고른 맵)을 시작 -->
         <button id="btn-play" class="continue-btn play-btn" type="button"></button>
         <button id="btn-continue" class="continue-btn play-btn" type="button" hidden></button>
         <p id="save-warning" class="warn" hidden data-i18n="menu.saveWarning">이 브라우저에서는 기록을 저장할 수 없어요. 게임은 그대로 할 수 있어요.</p>
@@ -50,6 +61,24 @@
         <button id="btn-shop" class="tab-btn" type="button"><span class="tab-ico">🔘</span><span class="tab-name" data-i18n="tab.shop">상점</span></button>
         <button id="btn-settings" class="tab-btn" type="button"><span class="tab-ico">☰</span><span class="tab-name" data-i18n="tab.settings">설정</span></button>
       </nav>
+      <!-- 맵 고르기 창: 맵 카드를 옆으로 넘기면 아래 맵 줄과 플레이 버튼이 그 맵으로, 카드를 누르면 바로 시작 -->
+      <div id="map-pop" class="pop-back" hidden role="dialog" aria-modal="true" aria-labelledby="map-pop-title">
+        <div class="pop map-pop">
+          <h2 id="map-pop-title" class="ribbon" data-i18n="lobby.maps">맵 고르기</h2>
+          <button id="btn-close-maps" class="pop-x" type="button" aria-label="닫기" data-i18n-label="common.close">✕</button>
+          <div id="map-list" class="carousel" aria-label="맵 고르기" data-i18n-label="menu.maps"></div>
+          <div id="map-dots" class="dots" aria-hidden="true"></div>
+          <button id="btn-map-ok" class="btn primary big-btn" type="button" data-i18n="lobby.mapOk">이 맵으로</button>
+        </div>
+      </div>
+      <!-- 대표 신수 고르기 창 -->
+      <div id="lead-pop" class="pop-back" hidden role="dialog" aria-modal="true" aria-labelledby="lead-pop-title">
+        <div class="pop lead-pop">
+          <h2 id="lead-pop-title" class="ribbon" data-i18n="lobby.leadTitle">대표 신수 고르기</h2>
+          <button id="btn-close-lead" class="pop-x" type="button" aria-label="닫기" data-i18n-label="common.close">✕</button>
+          <div id="lead-list" class="lead-list"></div>
+        </div>
+      </div>
       <div class="ad-slot" aria-hidden="true"></div>
       <div id="daily-pop" class="pop-back" hidden role="dialog" aria-modal="true" aria-labelledby="daily-title">
         <div class="pop daily-pop">

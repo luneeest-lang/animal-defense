@@ -63,7 +63,7 @@ Features:
 - Open **Mythic** to fuse the required animals into a mythic beast.
 - Drag a spare spirit onto a mythic beast to feed it EXP; 3 stars unlock a new power.
 - Tap the gold **Luck** button to bet gold for a strong animal.
-- Tap the **Daily Challenge** banner in the lobby for today's run.
+- Tap the **Daily Challenge** icon on the lobby stage for today's run. Pick your **leader** mythic to stand on the title screen.
 - Keyboard: S = summon, Space = pause, M = mythic list, 1/2/3 = pick a card (1/2 = pick a trait), Esc = close.
 
 ## 장르·태그 (Category / Tags)

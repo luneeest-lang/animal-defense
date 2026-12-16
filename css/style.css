@@ -985,19 +985,96 @@ html, body { background: #efe3c8; }
   #panel .dock-actions .summon-btn .label { font-size: 1.45rem; }
 }
 
-/* ── 모바일 게임 UI 3단계: 로비 (§71) ── */
-/* 스크롤 없는 한 화면: 위 배지 · 그림과 제목 · 맵 카드 넘기기 · 큰 플레이 · 탭 막대 */
+/* ── 로비 (§71 → §93 무대형) ── */
+/* 화면 가득 산수 무대: 위 프로필·배지 · 무대(제목, 양옆 동그란 아이콘, 받침돌 위 대표 신수) · 맵 한 줄 · 큰 플레이 · 탭 막대 */
 #screen-menu {
   position: relative; display: flex; flex-direction: column; max-width: 560px; height: 100vh; height: 100dvh;
   margin: 0 auto; padding: max(10px, env(safe-area-inset-top)) 0 0; overflow: hidden; text-align: center;
+  background: linear-gradient(#f7e9c9 0%, #f2dfb6 42%, #cfd9a6 66%, #a9c07e 100%);
 }
 #screen-menu[hidden] { display: none; }
-.lobby-top { display: flex; gap: 22px; align-items: center; padding: 4px 16px 6px 26px; flex: none; }
-.lobby-hero { position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 14px; }
-#menu-hero { flex: 1 1 auto; min-height: 60px; width: auto; max-width: 100%; height: auto; max-height: 230px; object-fit: contain; border-radius: 18px; }
-#screen-menu h1.logo { margin: 4px 0 0; flex: none; font-size: clamp(2.6rem, 12vw, 3.6rem); text-shadow: 3px 3px 0 #fff4e0, -2px -2px 0 #fff4e0, 2px -2px 0 #fff4e0, -2px 2px 0 #fff4e0, 4px 5px 0 rgba(184, 50, 42, 0.3); }
-#screen-menu .subtitle { margin: 0 0 6px; flex: none; }
-.lobby-main { flex: none; display: flex; flex-direction: column; align-items: stretch; padding: 0 0 12px; }
+.lobby-top { position: relative; z-index: 3; display: flex; gap: 20px; align-items: center; padding: 2px 12px 4px 8px; flex: none; }
+.lobby-top .stat.badge:first-of-type { margin-left: auto; }
+.prof {
+  flex: none; width: 50px; height: 50px; margin-right: 4px; padding: 0; border: 3px solid var(--gold); border-radius: 50%; overflow: hidden;
+  background: var(--hanji); box-shadow: 0 0 0 2.5px var(--ink), 0 3px 0 2.5px var(--ink); cursor: pointer; touch-action: manipulation;
+}
+.prof .prof-av { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.prof:active { transform: translateY(2px); }
+.lobby-stage { position: relative; flex: 1 1 auto; min-height: 0; }
+#menu-hero { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; aspect-ratio: auto; margin: 0; z-index: 0; border-radius: 0; box-shadow: none; }
+#screen-menu h1.logo {
+  position: relative; z-index: 1; margin: 2px 0 0; font-size: clamp(2.4rem, 11vw, 3.4rem);
+  text-shadow: 3px 3px 0 #fff4e0, -2px -2px 0 #fff4e0, 2px -2px 0 #fff4e0, -2px 2px 0 #fff4e0, 4px 5px 0 rgba(184, 50, 42, 0.3);
+}
+#screen-menu .subtitle { position: relative; z-index: 1; margin: -2px 0 0; font-size: 0.85rem; }
+/* 양옆 동그란 아이콘 */
+.rail { position: absolute; z-index: 2; top: clamp(86px, 13dvh, 120px); display: flex; flex-direction: column; gap: 10px; }
+.rail.left { left: 4px; }
+.rail.right { right: 4px; }
+.rail-btn {
+  position: relative; display: flex; flex-direction: column; align-items: center; width: 74px; padding: 0; border: 0; background: none;
+  color: var(--ink); font: inherit; cursor: pointer; touch-action: manipulation;
+}
+.rail-btn .rail-ico {
+  display: grid; place-items: center; width: 56px; height: 56px; border-radius: 17px; background: linear-gradient(#fff9ea, #ead9b4);
+  box-shadow: 0 0 0 2.5px var(--ink), 0 4px 0 2.5px var(--ink);
+}
+.rail-btn .rail-ico .px-icon { width: 34px; height: 34px; }
+.rail-btn .rail-ico canvas { width: 46px; height: 46px; image-rendering: pixelated; }
+.rail-btn:active:not(:disabled) .rail-ico { transform: translateY(3px); box-shadow: 0 0 0 2.5px var(--ink), 0 1px 0 2.5px var(--ink); }
+.rail-btn .rail-name {
+  margin-top: 7px; padding: 1px 6px; border-radius: 8px; background: var(--ink); color: #fff4e0;
+  font-size: 0.72rem; font-weight: 900; line-height: 1.2; white-space: nowrap;
+}
+.rail-btn .rail-sub { margin-top: 1px; font-size: 0.66rem; font-weight: 800; white-space: nowrap; color: var(--ink); background: rgba(255, 249, 234, 0.85); border-radius: 6px; padding: 0 4px; }
+.rail-btn .rail-time {
+  position: absolute; top: 42px; padding: 0 5px; border-radius: 6px; background: var(--ink); color: var(--gold);
+  font-size: 0.66rem; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.rail-btn .rail-time.done { color: #9fe0a0; }
+.rail-btn .rail-dot, .rail-btn .rail-tag { position: absolute; top: -4px; right: 2px; }
+.rail-btn .rail-dot { width: 15px; height: 15px; border-radius: 50%; background: #e0242b; box-shadow: 0 0 0 2px #fff; }
+.rail-btn .rail-tag { min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #e0242b; color: #fff; font-size: 0.75rem; font-weight: 900; line-height: 20px; box-shadow: 0 0 0 2px #fff; }
+.rail-btn .rail-tag[hidden] { display: none; }
+.rail-btn:disabled { cursor: default; }
+.rail-btn:disabled .rail-ico { background: #d8ccb2; }
+.rail-btn:disabled .rail-ico .px-icon { opacity: 0.7; }
+/* 무한 도전 아이콘은 옛 무한 버튼 모양을 쓰지 않는다 */
+#screen-menu .rail-btn.endless-btn, #screen-menu .rail-btn.endless-btn:active { gap: 0; padding: 0; border-radius: 0; background: none; color: var(--ink); text-shadow: none; box-shadow: none; transform: none; }
+/* 받침돌 아래 이름표: 누르면 대표 신수 고르기 */
+.lead-name {
+  position: absolute; z-index: 2; left: 50%; bottom: 4px; transform: translateX(-50%); display: flex; align-items: baseline; gap: 6px;
+  padding: 4px 12px; border: 0; border-radius: 11px; background: var(--ink); color: var(--gold); font: inherit; white-space: nowrap; cursor: pointer;
+}
+.lead-name b { font-size: 0.92rem; font-weight: 900; }
+.lead-name small { font-size: 0.72rem; font-weight: 700; color: #fff4e0; }
+.lobby-main { position: relative; z-index: 2; flex: none; display: flex; flex-direction: column; align-items: stretch; padding: 8px 14px 16px; }
+/* 맵 한 줄: 누르면 맵 고르기 창 */
+.stage-btn {
+  display: flex; align-items: center; gap: 8px; width: 100%; margin: 0 0 14px; padding: 6px 8px; text-align: left; font: inherit; color: var(--ink);
+  background: rgba(255, 250, 238, 0.96); border: 0; border-radius: 16px; box-shadow: 0 0 0 2.5px var(--ink), 0 4px 0 2.5px var(--ink); cursor: pointer; touch-action: manipulation;
+}
+.stage-btn:active { transform: translateY(3px); box-shadow: 0 0 0 2.5px var(--ink), 0 1px 0 2.5px var(--ink); }
+.stage-btn .sp-thumb { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 10px; background-size: cover; background-position: center 35%; box-shadow: 0 0 0 2px var(--ink); }
+.stage-btn .sp-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.stage-btn .sp-text b { font-size: 0.98rem; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stage-btn .sp-text small { font-size: 0.76rem; font-weight: 700; color: #5c5045; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stage-btn .sp-stars { flex: none; white-space: nowrap; }
+.stage-btn .sp-stars .px-icon { width: 18px; height: 18px; }
+.stage-btn .sp-chip { flex: none; padding: 6px 10px; border-radius: 10px; background: var(--ink); color: #fff4e0; font-size: 0.8rem; font-weight: 900; white-space: nowrap; }
+/* 맵 고르기 창 */
+.pop.map-pop { position: relative; padding: 42px 0 16px; width: min(100%, 420px); min-width: 0; }
+.map-pop #map-list { position: relative; width: 100%; max-width: 100%; }
+.pop.map-pop .big-btn { width: calc(100% - 36px); margin: 0 18px; }
+.lead-pop { position: relative; padding-top: 42px; }
+.lead-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.lead-opt {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px 8px; border: 0; border-radius: 14px; font: inherit; font-weight: 900; font-size: 0.85rem;
+  background: #fff4e0; color: var(--ink); box-shadow: 0 0 0 2px var(--ink), 0 3px 0 2px var(--ink); cursor: pointer;
+}
+.lead-opt canvas { width: 72px; height: 72px; image-rendering: pixelated; }
+.lead-opt.on { background: #ffe39a; box-shadow: 0 0 0 3px var(--seal), 0 3px 0 3px var(--seal); }
 
 /* 맵 카드 넘기기: 가운데 카드가 크게, 옆 카드는 살짝 보인다 */
 .carousel {
@@ -1033,14 +1110,14 @@ html, body { background: #efe3c8; }
 .dots { display: flex; justify-content: center; gap: 7px; height: 9px; margin: 0 0 12px; }
 .dots i { width: 9px; height: 9px; border-radius: 5px; background: #c9b48a; transition: width 0.2s; }
 .dots i.on { width: 24px; background: var(--seal); }
-/* 큰 플레이 버튼 */
-#screen-menu .play-btn { width: auto; margin: 0 34px; min-height: 78px; padding: 6px 16px 8px; border-radius: 24px;
-  background: linear-gradient(#d0473e, var(--seal));
-  box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.3), inset 0 -5px 0 var(--seal-dark), 0 0 0 3px var(--ink), 0 7px 0 3px var(--ink); }
+/* 큰 플레이 버튼: 금빛 */
+#screen-menu .play-btn { width: auto; margin: 0; min-height: 76px; padding: 6px 16px 8px; border-radius: 22px;
+  background: linear-gradient(#ffd257, #f0a91b); color: #3a2300;
+  box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.45), inset 0 -5px 0 #c98a0e, 0 0 0 3px var(--ink), 0 7px 0 3px var(--ink); }
 #screen-menu .play-btn .c-title { font-size: 2.5rem; line-height: 1; }
 #screen-menu .play-btn .c-sub { font-size: 0.85rem; font-weight: 800; opacity: 0.92; }
-#screen-menu .play-btn:active:not(:disabled) { transform: translateY(5px); box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.2), 0 0 0 3px var(--ink), 0 2px 0 3px var(--ink); }
-#screen-menu .play-btn:disabled { background: #8f6a62; }
+#screen-menu .play-btn:active:not(:disabled) { transform: translateY(5px); box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.3), 0 0 0 3px var(--ink), 0 2px 0 3px var(--ink); }
+#screen-menu .play-btn:disabled { background: #b5a27c; }
 #save-warning { margin: 8px 16px 0; }
 
 /* 아래 탭 막대: 먹색, 가운데 전투 탭이 솟아 있다 */
@@ -1063,27 +1140,17 @@ html, body { background: #efe3c8; }
 .ad-slot { display: none; }
 #settings .btn.big-btn { margin-bottom: 0; }
 
-/* 낮은 화면(작은 휴대폰): 그림을 줄인다 */
+/* 낮은 화면(작은 휴대폰): 제목을 줄이고 부제는 숨긴다 */
 @media (max-height: 700px) {
-  #screen-menu h1.logo { font-size: 2.4rem; }
+  #screen-menu h1.logo { font-size: 2.2rem; }
   #screen-menu .subtitle { display: none; }
-  #screen-menu .play-btn { min-height: 66px; }
+  .rail { top: 64px; gap: 6px; }
+  .rail-btn .rail-ico { width: 48px; height: 48px; border-radius: 14px; }
+  .rail-btn .rail-ico .px-icon { width: 28px; height: 28px; }
+  .rail-btn .rail-time { top: 35px; }
+  .stage-btn { margin-bottom: 10px; }
+  #screen-menu .play-btn { min-height: 64px; }
   #screen-menu .play-btn .c-title { font-size: 2.1rem; }
-}
-/* 가로 화면: 왼쪽 그림·제목, 오른쪽 카드·플레이, 아래 탭 */
-@media (orientation: landscape) and (max-height: 560px) {
-  #screen-menu { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
-  .lobby-top { grid-column: 1 / 3; }
-  .lobby-hero { grid-column: 1; grid-row: 2; justify-content: center; min-height: 0; overflow: hidden; padding-bottom: 6px; }
-  #menu-hero { flex: 0 1 auto; height: calc(100% - 64px); max-height: none; }
-  #screen-menu h1.logo { font-size: 2.3rem; }
-  .lobby-main { grid-column: 2; grid-row: 2; justify-content: center; padding-bottom: 6px; }
-  #tabs { grid-column: 1 / 3; grid-row: 3; padding-top: 4px; }
-  .tab-btn .tab-ico { height: 28px; } .tab-btn .px-icon { width: 26px; height: 26px; }
-  .tab-btn.on { margin-top: -18px; } .tab-btn.on .tab-ico { width: 50px; height: 50px; }
-  #screen-menu .play-btn { min-height: 60px; } #screen-menu .play-btn .c-title { font-size: 1.9rem; }
-  .map-card .thumb { height: 64px; }
-  .dots { margin-bottom: 8px; }
 }
 
 /* ── 모바일 게임 UI 4단계: 화면 전환 (§71) ── */
@@ -1236,22 +1303,7 @@ html, body { background: #efe3c8; }
 .trait-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px 4px 5px; border-radius: 999px; background: #efe3c8; color: var(--ink); box-shadow: inset 0 0 0 1.5px rgba(42, 36, 32, 0.35); font-size: 0.82rem; word-break: keep-all; }
 .trait-chip .px-icon { width: 20px; height: 20px; }
 
-/* 오늘의 도전(§81): 로비 띠 — 한지 바탕, 주홍 테두리. 누르면 도전 창 */
-.daily-banner {
-  display: grid; grid-template-columns: 1fr auto; grid-template-areas: "tag side" "main side"; align-items: center; gap: 0 8px;
-  width: 100%; margin: 0 0 10px; padding: 7px 12px; text-align: left; cursor: pointer; touch-action: manipulation;
-  background: var(--hanji); color: var(--ink); border: 3px solid var(--seal); border-radius: 14px; box-shadow: 0 3px 0 var(--ink);
-  font: inherit;
-}
-.daily-banner:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
-.daily-banner .db-tag { grid-area: tag; font-size: 0.78rem; font-weight: 900; color: var(--seal); }
-.daily-banner .db-main { grid-area: main; font-size: 0.92rem; font-weight: 800; line-height: 1.3; }
-.daily-banner .db-side { grid-area: side; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
-.daily-banner .db-chip { padding: 2px 8px; border-radius: 10px; background: var(--gold); color: var(--ink); font-size: 0.82rem; font-weight: 900; box-shadow: 0 0 0 2px var(--ink); white-space: nowrap; }
-.daily-banner .db-done { font-size: 0.8rem; font-weight: 900; color: #2f6b3a; white-space: nowrap; }
-.daily-banner .db-streak { font-size: 0.7rem; font-weight: 800; color: #6b5f55; white-space: nowrap; }
-.daily-banner .px-icon { width: 16px; height: 16px; vertical-align: -3px; }
-.daily-banner.done { border-color: #6b5f55; }
+/* 오늘의 도전(§81) 창. 로비 입구는 왼쪽 동그란 아이콘(§93) */
 .daily-pop { position: relative; padding-top: 40px; }
 .daily-pop .daily-date { margin: 0 0 8px; font-size: 0.85rem; color: #6b5f55; }
 .daily-rows { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; margin: 0 0 10px; text-align: left; }

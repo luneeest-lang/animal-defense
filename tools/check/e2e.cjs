@@ -169,10 +169,31 @@ async function flow(b, label, viewport, locale, url) {
   await m.reload(); await m.waitForTimeout(800);
   check('로비: 새 업적 빨간 점, 업적 창을 보면 사라진다', dotBefore && !(await m.isVisible('#btn-ach .new-dot')));
   const playBefore = await m.textContent('#btn-play');
-  await m.evaluate(() => document.querySelector('.map-slide[data-map="meadow"]').scrollIntoView({ inline: 'center', behavior: 'instant' }));
+  await m.click('#btn-maps'); await m.waitForTimeout(300);
+  await m.evaluate(() => { const l = document.getElementById('map-list'); const c = l.querySelector('.map-slide[data-map="meadow"]'); l.scrollLeft = c.offsetLeft - (l.clientWidth - c.offsetWidth) / 2; });
   await m.waitForTimeout(400);
   const playAfter = await m.textContent('#btn-play');
-  check('로비: 맵 카드를 넘기면 플레이 버튼이 그 맵으로', playBefore !== playAfter && /돌산/.test(playAfter), `${playBefore} → ${playAfter}`);
+  const pickAfter = await m.textContent('#btn-maps');
+  const pageShift = await m.evaluate(() => scrollX || document.scrollingElement.scrollLeft);
+  await m.click('#btn-map-ok'); await m.waitForTimeout(200);
+  check('로비: 맵 고르기 창에서 카드를 넘기면 맵 줄·플레이 버튼이 그 맵으로, 화면은 안 밀림', playBefore !== playAfter && /돌산/.test(playAfter) && /돌산/.test(pickAfter) && !pageShift && !(await m.isVisible('#map-pop')), `${playBefore} → ${playAfter} / ${pageShift}`);
+  // §93 무대형 로비: 무한 도전 아이콘(깬 맵), 대표 신수 고르기는 저장된다, 업적 보상 숫자
+  const endlessOn = await m.isEnabled('#btn-endless');
+  const achTag = await m.textContent('#btn-ach-reward .rail-tag');
+  await m.click('#lead-name'); await m.waitForTimeout(250);
+  const opts = await m.locator('.lead-opt').count();
+  await m.click('.lead-opt >> nth=0'); await m.waitForTimeout(200);
+  const leadSaved = await m.evaluate(() => localStorage.getItem('td-hero-lead'));
+  await m.reload(); await m.waitForTimeout(800);
+  const leadShown = await m.textContent('#lead-name');
+  check('무대형 로비: 무한 도전 열림·대표 신수 5마리 중 고르면 다시 열어도 그대로', endlessOn && opts === 5 && leadSaved === 'phoenix' && /불사조/.test(leadShown), JSON.stringify({ endlessOn, achTag, opts, leadSaved, leadShown }));
+  const rail = await m.evaluate(() => {
+    const r = (id) => document.getElementById(id).getBoundingClientRect();
+    const d = r('daily-banner'); const e = r('btn-endless'); const a = r('btn-ach-reward'); const l = r('btn-lead'); const pick = r('btn-maps'); const play = r('btn-play'); const tabs = document.getElementById('tabs').getBoundingClientRect();
+    const time = document.querySelector('#daily-banner .rail-time')?.textContent ?? '';
+    return { big: [d, e, a, l].every((x) => x.width >= 44 && x.height >= 44), order: pick.bottom <= play.top && play.bottom <= tabs.top + 1, time };
+  });
+  check('무대형 로비: 옆 아이콘 손가락 크기·맵 줄→플레이→탭 순서·남은 시간 글자', rail.big && rail.order && /^\d\d:\d\d:\d\d$/.test(rail.time), JSON.stringify(rail));
   await m.close();
 
   // 점검 고침(§73): 무한 모드 딱지는 손가락 크기, 다음 웨이브 보너스 글씨는 12px·대비 4.5 이상, 태블릿 로비는 위가 비지 않는다
@@ -184,7 +205,7 @@ async function flow(b, label, viewport, locale, url) {
     });
     await q.goto(BASE); await q.waitForTimeout(800);
     const look = await q.evaluate(() => {
-      const e = document.querySelector('.endless-btn').getBoundingClientRect();
+      const e = document.querySelector('#btn-endless').getBoundingClientRect();
       const top = document.querySelector('.lobby-top').getBoundingClientRect().bottom;
       const hero = document.getElementById('menu-hero').getBoundingClientRect();
       return { endlessH: e.height, endlessW: e.width, gap: hero.top - top, heroW: hero.width, scroll: document.documentElement.scrollHeight > innerHeight + 1 };
@@ -227,6 +248,7 @@ async function flow(b, label, viewport, locale, url) {
   for (const id of ['meadow', 'forest', 'canyon']) {
     await pm.goto(BASE); await pm.waitForTimeout(700);
     const card = pm.locator('.map-card').nth(['meadow', 'forest', 'canyon'].indexOf(id));
+    await pm.click('#btn-maps'); await pm.waitForTimeout(250);
     await card.click(); await pm.waitForTimeout(400);
     if (id === 'forest') {
       const asked = await pm.isVisible('#confirm');
@@ -379,7 +401,7 @@ async function flow(b, label, viewport, locale, url) {
     const han = async () => (loc === 'en-US' ? hangulIn(dp) : []);
     const bannerBad = [...(await lowContrast(dp, '#daily-banner')), ...(await han())];
     const bannerFits = await dp.evaluate(() => { const e = document.querySelector('#daily-banner'); return e.offsetParent && e.scrollWidth <= e.clientWidth + 1; });
-    check(`도전 ${label}: 로비 띠가 보이고 글자가 읽힌다`, bannerFits && bannerBad.length === 0, bannerBad.slice(0, 3).join(', '));
+    check(`도전 ${label}: 로비 아이콘이 보이고 글자가 읽힌다·안 넘친다`, bannerFits && bannerBad.length === 0, bannerBad.slice(0, 3).join(', '));
     await dp.click('#daily-banner'); await dp.waitForTimeout(300);
     const popBad = [...(await lowContrast(dp, '#daily-pop')), ...(await han())];
     check(`도전 ${label}: 도전 창(맵·규칙·보상) 글자가 읽힌다`, (await dp.isVisible('#daily-pop')) && (await dp.locator('.daily-rows dt').count()) === 5 && popBad.length === 0, popBad.slice(0, 3).join(', '));

@@ -21,9 +21,9 @@ import { DEX_IDS, DEX_MAX, DEX_BONUS, dexProgress } from '../core/dex.js';
 import { setRich, iconize, iconHTML, richText } from './icons.js';
 import { ACHIEVEMENTS, progressOf } from '../core/achievements.js';
 import { playTarget } from './menuPlay.js';
-import { createMenuHero } from './menuHero.js';
+import { createMenuHero, paintMythic } from './menuHero.js';
 import { waveButton } from './battleHud.js';
-import { lobbyBadges, hasNewAch, achDoneCount, focusTarget } from './lobby.js';
+import { lobbyBadges, hasNewAch, achDoneCount, focusTarget, newAchCount, timeLeft, leadMythic } from './lobby.js';
 import { drawMinhwaBoard } from './minhwaBoard.js';
 
 const stars = (n) => '⭐'.repeat(n) + '☆'.repeat(3 - n);
@@ -53,6 +53,10 @@ export function createHud(root, handlers) {
     dailyBanner: $('daily-banner'), dailyPop: $('daily-pop'), dailyDate: root.querySelector('.daily-date'), dailyRows: root.querySelector('.daily-rows'),
     btnDailyGo: $('btn-daily-go'), btnCloseDaily: $('btn-close-daily'), ruleChip: $('rule-chip'),
     luckPop: $('luck-pop'), luckOdds: root.querySelector('.luck-odds'), btnLuckBet: $('btn-luck-bet'), btnCloseLuck: $('btn-close-luck'),
+    btnMaps: $('btn-maps'), mapPop: $('map-pop'), btnCloseMaps: $('btn-close-maps'), btnMapOk: $('btn-map-ok'),
+    leadPop: $('lead-pop'), leadList: $('lead-list'), btnCloseLead: $('btn-close-lead'), btnLead: $('btn-lead'), btnProf: $('btn-prof'),
+    leadName: $('lead-name'), profAv: root.querySelector('#btn-prof .prof-av'), btnEndless: $('btn-endless'), btnAchReward: $('btn-ach-reward'),
+    achTag: root.querySelector('#btn-ach-reward .rail-tag'),
     btnDex: $('btn-dex'), dex: $('dex'), dexList: $('dex-list'), btnCloseDex: $('btn-close-dex'), btnRetry: $('btn-retry'), btnResultMenu: $('btn-result-menu'),
   };
   let shownTower = null;
@@ -308,7 +312,8 @@ export function createHud(root, handlers) {
       const on = c.dataset.map === id;
       c.classList.toggle('focus', on);
       el.dots.children[i]?.classList.toggle('on', on);
-      if (on && scroll) c.scrollIntoView?.({ block: 'nearest', inline: 'center', behavior: 'instant' });
+      // scrollIntoView는 화면 전체까지 밀어 버리므로 맵 줄만 옮긴다
+      if (on && scroll) el.maps.scrollLeft = c.offsetLeft - (el.maps.clientWidth - c.offsetWidth) / 2;
     });
     const target = focusTarget(lobbySave, id);
     el.btnPlay.disabled = !target;
@@ -316,7 +321,22 @@ export function createHud(root, handlers) {
     el.btnPlay.innerHTML = iconize(target
       ? `<span class="c-title">${t('menu.play')}</span><span class="c-sub">${mapName(id)} · ${mapPlace(id)}</span>`
       : `<span class="c-title">🔒</span><span class="c-sub">${t('menu.lockedShort')}</span>`);
+    focused = id;
+    // 아래 맵 한 줄: 그림·이름·기록·별, 오른쪽 '맵 ▸'
+    const map = MAPS.find((m) => m.id === id);
+    const rec = lobbySave?.records?.[id];
+    el.btnMaps.innerHTML = iconize(`<span class="sp-thumb" style="background-image:url(${mapThumb(map)})">${target ? '' : '🔒'}</span>`
+      + `<span class="sp-text"><b>${mapName(id)} · ${mapPlace(id)}</b><small>${!target ? t('menu.lockedShort') : rec ? t('menu.best', { wave: rec.bestWave, max: WAVE_COUNT }) : t('menu.new')}</small></span>`
+      + `<span class="sp-stars">${target ? stars(rec?.stars ?? 0) : ''}</span><span class="sp-chip">${t('lobby.mapBtn')} ▸</span>`);
+    el.btnMaps.setAttribute('aria-label', `${t('lobby.maps')}: ${mapName(id)} · ${mapPlace(id)}`);
+    // 왼쪽 무한 도전: 고른 맵을 한 번 깨서 별이 있어야 열린다
+    const open = Boolean(target && rec?.stars);
+    el.btnEndless.disabled = !open;
+    el.btnEndless.dataset.map = open ? id : '';
+    el.btnEndless.innerHTML = iconize(`<span class="rail-ico">${open ? '♾️' : '🔒'}</span><span class="rail-name">${t('lobby.endless')}</span>`
+      + `<span class="rail-sub">${open ? (rec.endlessBest ? t('menu.endlessBest', { best: rec.endlessBest }) : t('menu.endlessNew')) : t('lobby.endlessLocked')}</span>`);
   }
+  let focused = null;
   let scrollTimer = 0;
   el.maps.addEventListener('scroll', () => {
     clearTimeout(scrollTimer);
@@ -341,6 +361,58 @@ export function createHud(root, handlers) {
   el.btnCloseDaily.addEventListener('click', () => { el.dailyPop.hidden = true; });
   el.dailyPop.addEventListener('click', (e) => { if (e.target === el.dailyPop) el.dailyPop.hidden = true; });
   el.btnDailyGo.addEventListener('click', () => { el.dailyPop.hidden = true; handlers.onStartDaily(); });
+  // §93 무대형 로비: 맵 고르기 창, 대표 신수 고르기 창, 옆 아이콘
+  el.btnMaps.addEventListener('click', () => {
+    el.mapPop.hidden = false;
+    requestAnimationFrame(() => focusMap(focused, true));
+  });
+  const closeMaps = () => { el.mapPop.hidden = true; };
+  el.btnCloseMaps.addEventListener('click', closeMaps);
+  el.btnMapOk.addEventListener('click', closeMaps);
+  el.mapPop.addEventListener('click', (e) => { if (e.target === el.mapPop) closeMaps(); });
+  el.btnEndless.addEventListener('click', () => { if (el.btnEndless.dataset.map) handlers.onStartEndless(el.btnEndless.dataset.map); });
+  el.btnAchReward.addEventListener('click', () => { el.btnAch.click(); el.achTag.hidden = true; });
+  let lead = 'cheonma';
+  function paintLead() {
+    hero.setLead(lead);
+    paintMythic(el.profAv, lead);
+    el.leadName.innerHTML = `<b>${mythicName(lead)}</b><small>${t('lobby.leadTag')} ✎</small>`;
+    el.btnLead.querySelector('.rail-ico').innerHTML = `<canvas width="64" height="64" aria-hidden="true"></canvas>`;
+    paintMythic(el.btnLead.querySelector('canvas'), lead);
+  }
+  function openLead() {
+    el.leadList.replaceChildren(...Object.keys(MYTHICS).map((id) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `lead-opt${id === lead ? ' on' : ''}`;
+      b.setAttribute('aria-pressed', String(id === lead));
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      paintMythic(c, id);
+      const n = document.createElement('span');
+      n.textContent = mythicName(id);
+      b.append(c, n);
+      b.addEventListener('click', () => {
+        lead = id;
+        handlers.onLead?.(id);
+        paintLead();
+        el.leadPop.hidden = true;
+      });
+      return b;
+    }));
+    el.leadPop.hidden = false;
+  }
+  for (const b of [el.btnLead, el.btnProf, el.leadName]) b.addEventListener('click', openLead);
+  el.btnAchReward.querySelector('.rail-ico').innerHTML = iconHTML('gift');
+  el.btnCloseLead.addEventListener('click', () => { el.leadPop.hidden = true; });
+  el.leadPop.addEventListener('click', (e) => { if (e.target === el.leadPop) el.leadPop.hidden = true; });
+  // 오늘의 도전 남은 시간: 로비가 보일 때만 1초마다
+  let clock = 0;
+  const tick = () => {
+    const tm = el.dailyBanner.querySelector('.rail-time');
+    if (tm) tm.textContent = timeLeft();
+  };
+
   // 운 시험 창
   el.btnCloseLuck.addEventListener('click', () => handlers.onCloseLuck());
   el.luckPop.addEventListener('click', (e) => { if (e.target === el.luckPop) handlers.onCloseLuck(); });
@@ -357,10 +429,10 @@ export function createHud(root, handlers) {
     const done = save.daily?.last === today;
     const streak = dailyStreak(save, today);
     el.dailyBanner.classList.toggle('done', done);
-    el.dailyBanner.innerHTML = iconize(`<span class="db-tag">${t('daily.tag')}</span>`
-      + `<span class="db-main">${mapPlace(map.id)} · ${rule.icon} ${ruleName(d.rule)} · ${t('daily.waves', { n: DAILY_WAVES })}</span>`
-      + `<span class="db-side">${done ? `<span class="db-done">${t('daily.done')}</span>` : `<span class="db-chip">🔘 ${DAILY_REWARD}</span>`}`
-      + `${streak ? `<span class="db-streak">${t('daily.streak', { n: streak })}</span>` : ''}</span>`);
+    // 왼쪽 동그란 아이콘: 과녁, 자정까지 남은 시간(다 했으면 완료), 이름, 안 했으면 빨간 점
+    el.dailyBanner.innerHTML = iconize(`<span class="rail-ico">🎯</span>`
+      + `<span class="rail-time${done ? ' done' : ''}">${done ? t('lobby.dailyDone') : timeLeft()}</span>`
+      + `<span class="rail-name">${t('lobby.daily')}</span>${done ? '' : '<span class="rail-dot"></span>'}`);
     el.dailyBanner.setAttribute('aria-label', `${t('daily.tag')}: ${mapName(map.id)}, ${ruleName(d.rule)}`.replace(/[^\p{L}\p{N}\s:,.+%-]/gu, '').trim());
     setText(el.dailyDate, today);
     const row = (k, v) => `<dt>${t(k)}</dt><dd>${v}</dd>`;
@@ -753,7 +825,7 @@ export function createHud(root, handlers) {
   return {
     // run: 이어할 게임 { name, place, wave } (없으면 null)
     // achSeen: 업적 창을 마지막으로 열었을 때 이룬 업적 수(빨간 점)
-    showMenu(save, run = null, { achSeen = Infinity, ui = null, today = new Date().toLocaleDateString('sv-SE') } = {}) {
+    showMenu(save, run = null, { achSeen = Infinity, ui = null, today = new Date().toLocaleDateString('sv-SE'), lead: savedLead = null } = {}) {
       dexCollection = save.collection ?? {};
       achSave = save;
       lobbySave = save;
@@ -769,6 +841,12 @@ export function createHud(root, handlers) {
       el.badgeCoins.setAttribute('aria-label', `${t('lobby.coins')} ${save.shop.coins}`);
       el.shop.hidden = true;
       el.achDot.hidden = !hasNewAch(save, achSeen);
+      const fresh = newAchCount(save, achSeen === Infinity ? achDoneCount(save) : achSeen);
+      el.achTag.hidden = !fresh;
+      el.achTag.textContent = String(fresh);
+      el.mapPop.hidden = true;
+      el.leadPop.hidden = true;
+      lead = leadMythic(savedLead);
       if (ui) paintSound(ui);
       el.ach.hidden = true;
       el.dex.hidden = true;
@@ -780,6 +858,9 @@ export function createHud(root, handlers) {
       el.btnContinue.hidden = !run;
       el.btnPlay.hidden = !!run;
       hero.start();
+      paintLead();
+      clearInterval(clock);
+      clock = setInterval(tick, 1000);
       if (run) {
         const vars = { name: mapName(run.mapId), place: mapPlace(run.mapId), wave: run.wave, max: run.daily ? DAILY_WAVES : WAVE_COUNT };
         const sub = run.daily ? `${t('daily.tag')} · 🚩 ${run.wave}/${DAILY_WAVES}` : t(run.endless ? 'menu.runEndless' : 'menu.runNormal', vars);
@@ -822,6 +903,7 @@ export function createHud(root, handlers) {
     showSound(ui) { paintSound(ui); },
     showGame() {
       hero.stop();
+      clearInterval(clock);
       el.menu.hidden = true;
       el.game.hidden = false;
       el.result.hidden = true;

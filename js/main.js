@@ -27,7 +27,7 @@ import { mapToScreen } from './ui/input.js';
 import { newEnemies, loadSeen, saveSeen } from './ui/enemyIntro.js';
 import { initPlatform, sdkStore, createPlayTracker, watchMute } from './platform.js';
 import { createConfirm } from './ui/confirm.js';
-import { ACH_SEEN_KEY } from './ui/lobby.js';
+import { ACH_SEEN_KEY, LEAD_KEY } from './ui/lobby.js';
 import { runCoins, addCoins, buyCard, buyBoost, buyDisc, selectDisc, takeBoost, applyBoost } from './core/shop.js';
 
 const MAX_FRAME_DT = 0.25;
@@ -235,6 +235,7 @@ const hud = createHud(document.getElementById('app'), {
     else startMap(id, true);
   },
   onContinue: continueRun,
+  onLead: (id) => { try { store.setItem(LEAD_KEY, id); } catch { /* 저장이 안 되면 다음에 천마로 */ } },
   onAchSeen: (n) => { try { store.setItem(ACH_SEEN_KEY, String(n)); } catch { /* 저장이 안 되면 다음에 다시 점이 뜬다 */ } },
   onSound: () => toggleSound('sfx'),
   onMusic: () => toggleSound('music'),
@@ -265,7 +266,9 @@ function afterAction(soundName) {
 function showMenu(s, r) {
   let achSeen = 0;
   try { achSeen = Number(store.getItem(ACH_SEEN_KEY) ?? 0); } catch { /* 저장이 안 되면 0 */ }
-  hud.showMenu(s, r, { achSeen, ui });
+  let lead = null;
+  try { lead = store.getItem(LEAD_KEY); } catch { /* 저장이 안 되면 천마 */ }
+  hud.showMenu(s, r, { achSeen, ui, lead });
 }
 
 function autosave() {

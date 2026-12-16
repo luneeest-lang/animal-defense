@@ -41,3 +41,42 @@ test('로비 구성: 탭 막대(도감·업적·전투·상점·설정), 기록 
   assert.match(settings.slice(0, 2000), /id="btn-transfer"/);
   assert.doesNotMatch(tabs, /id="btn-transfer"/);
 });
+
+// §93 무대형 로비: 대표 신수, 오늘의 도전 남은 시간, 업적 보상 숫자
+import { newAchCount, timeLeft, leadMythic, stageLineup } from '../js/ui/lobby.js';
+import { MYTHICS } from '../js/data/mythics.js';
+
+test('업적 보상 숫자: 이룬 업적 - 본 업적 (0 아래로 안 내려감)', () => {
+  const s = save({ achievements: { [ACHIEVEMENTS[0].id]: true, [ACHIEVEMENTS[1].id]: true } });
+  assert.equal(newAchCount(s, 0), 2);
+  assert.equal(newAchCount(s, 1), 1);
+  assert.equal(newAchCount(s, 5), 0);
+  assert.equal(newAchCount(s, 'x'), 2);
+});
+
+test('오늘의 도전 남은 시간: 다음 자정까지 HH:MM:SS', () => {
+  assert.equal(timeLeft(new Date(2026, 11, 16, 18, 47, 20)), '05:12:40');
+  assert.equal(timeLeft(new Date(2026, 11, 16, 0, 0, 0)), '24:00:00');
+  assert.equal(timeLeft(new Date(2026, 11, 16, 23, 59, 59)), '00:00:01');
+});
+
+test('대표 신수: 저장된 값이 신화면 그대로, 아니면 천마', () => {
+  assert.equal(leadMythic('phoenix'), 'phoenix');
+  assert.equal(leadMythic(null), 'cheonma');
+  assert.equal(leadMythic('squirrel'), 'cheonma');
+  for (const id of Object.keys(MYTHICS)) assert.equal(leadMythic(id), id);
+});
+
+test('무대 줄: 대표 신수가 맨 앞, 나머지는 한 번씩', () => {
+  const line = stageLineup('gumiho');
+  assert.equal(line[0], 'gumiho');
+  assert.equal(new Set(line).size, line.length);
+  assert.deepEqual([...line].sort(), Object.keys(MYTHICS).sort());
+});
+
+test('무대형 로비 구성: 무대 그림·옆 아이콘·맵 고르기 창·신수 고르기 창', () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  for (const id of ['lobby-stage', 'rail-left', 'rail-right', 'btn-endless', 'btn-ach-reward', 'btn-lead', 'stage-pick', 'btn-maps', 'map-pop', 'lead-pop', 'lead-name']) assert.match(html, new RegExp(`id="${id}"`), id);
+  const pop = html.slice(html.indexOf('id="map-pop"'));
+  assert.match(pop.slice(0, 1500), /id="map-list"/, '맵 넘기기는 맵 고르기 창 안');
+});
