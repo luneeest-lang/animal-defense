@@ -28,11 +28,12 @@ test('넘겨 본 맵: 열린 맵이면 그 맵, 잠긴 맵이면 null', () => {
   assert.equal(focusTarget(save({ unlocked: 1 }), MAPS[2].id), null);
 });
 
-test('로비 구성: 탭 막대(도감·업적·전투·상점·설정), 기록 옮기기는 설정 창 안, 옛 안내 문구와 아래 링크 없음', () => {
+test('로비 구성: 탭 막대(도감·업적·상점·설정, 의미 없는 전투 탭은 없음 §94), 기록 옮기기는 설정 창 안, 옛 안내 문구와 아래 링크 없음', () => {
   const html = fs.readFileSync('index.html', 'utf8');
   const tabs = html.slice(html.indexOf('<nav id="tabs"'), html.indexOf('</nav>', html.indexOf('<nav id="tabs"')));
   assert.ok(tabs.length > 0, '탭 막대가 없다');
-  for (const id of ['btn-dex', 'btn-ach', 'tab-battle', 'btn-shop', 'btn-settings']) assert.match(tabs, new RegExp(`id="${id}"`));
+  for (const id of ['btn-dex', 'btn-ach', 'btn-shop', 'btn-settings']) assert.match(tabs, new RegExp(`id="${id}"`));
+  assert.doesNotMatch(tabs, /id="tab-battle"/);
   assert.ok(!html.includes('data-i18n="menu.hint"'), '가로 화면 안내 문구가 남아 있다');
   assert.ok(!html.includes('class="menu-small"'), '아래 작은 링크 줄이 남아 있다');
   assert.match(html, /id="settings"/);

@@ -1122,7 +1122,7 @@ html, body { background: #efe3c8; }
 
 /* 아래 탭 막대: 먹색, 가운데 전투 탭이 솟아 있다 */
 #tabs {
-  flex: none; position: relative; display: grid; grid-template-columns: repeat(5, 1fr); align-items: start;
+  flex: none; position: relative; display: grid; grid-template-columns: repeat(4, 1fr); align-items: start;
   padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); background: var(--ink); border-top: 3px solid #000;
 }
 .tab-btn {

@@ -5,8 +5,23 @@
 import { bakeMythics, bakeAnimals, isSmooth } from './pixel.js';
 import { MYTHICS } from '../data/mythics.js';
 import { stageLineup } from './lobby.js';
+import { scale2x, crispSize } from './scale2x.js';
 
 const BABIES = ['squirrel', 'penguin'];
+
+// 무대 신수는 크게 보이므로 Scale2x를 두 번 해서 계단을 다듬은 그림을 쓴다(§94). 한 번 만들면 다시 쓴다
+const smooth = {};
+function hdMythic(id) {
+  if (smooth[id]) return smooth[id];
+  const src = bakeMythics()[id];
+  const img = src.getContext('2d').getImageData(0, 0, src.width, src.height);
+  const big = scale2x(scale2x({ data: img.data, w: src.width, h: src.height }));
+  const c = document.createElement('canvas');
+  c.width = big.w; c.height = big.h;
+  c.getContext('2d').putImageData(new ImageData(big.data, big.w, big.h), 0, 0);
+  c.art = src.width;
+  return (smooth[id] = c);
+}
 
 function grain(seed = 7) {
   const out = [];
@@ -18,7 +33,7 @@ function grain(seed = 7) {
 
 // 무대 칸 크기에서 신수 자리 계산 (받침 위 대표 + 뒤 둘 + 앞 둘)
 export function stageSpots(W, H) {
-  const lead = Math.round(Math.min(W * 0.5, H * 0.46));
+  const lead = Math.round(Math.min(W * 0.56, H * 0.46));
   const ped = H - Math.max(34, H * 0.08); // 받침돌 가운데 높이 (아래에 이름표 자리)
   const side = Math.round(lead * 0.52);
   return {
@@ -86,7 +101,6 @@ export function createMenuHero(canvas, reduceMotion = false) {
     hill(ped - big * 0.18, 8, 'rgba(120,150,85,0.55)', 0.4);
     hill(ped + big * 0.02, 6, 'rgba(96,128,68,0.7)', 2.1);
 
-    const mythics = bakeMythics();
     const animals = bakeAnimals();
     const line = stageLineup(lead);
     // 대표 신수 뒤 후광
@@ -106,8 +120,14 @@ export function createMenuHero(canvas, reduceMotion = false) {
       ctx.beginPath();
       ctx.ellipse(sp.x, sp.foot - 2, sp.s * 0.32, sp.s * 0.06, 0, 0, Math.PI * 2);
       ctx.fill();
+      // 화면 점 좌표에서 그려 칸 크기를 고르게 한다(원본 한 칸 = 정수 개 화면 점)
+      const art = hdMythic(id);
+      const dev = crispSize(sp.s, dpr, art.art);
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(mythics[id], Math.round(sp.x - sp.s / 2), Math.round(sp.foot - sp.s + bob), Math.round(sp.s), Math.round(sp.s));
+      ctx.drawImage(art, Math.round(sp.x * dpr - dev / 2), Math.round((sp.foot + bob) * dpr - dev), dev, dev);
+      ctx.restore();
     };
     // 낮은 무대(작은 휴대폰)에서는 뒤 둘을 빼서 옆 아이콘과 겹치지 않게 한다
     if (H >= 380) {
