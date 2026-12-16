@@ -39,7 +39,8 @@ export function stageSpots(W, H) {
   return {
     lead, ped,
     spots: [
-      { x: W * 0.5, foot: ped + lead * 0.06, s: lead },
+      // 대표 신수는 무대 기준 크기의 85% (§95: 너무 커 보여 15% 줄임). 받침·옆 신수는 기준 크기를 따른다
+      { x: W * 0.5, foot: ped + lead * 0.06, s: Math.round(lead * 0.85) },
       { x: W * 0.2, foot: ped - lead * 0.3, s: side },
       { x: W * 0.8, foot: ped - lead * 0.3, s: side },
       { x: W * 0.13, foot: ped + lead * 0.1, s: side * 0.95 },

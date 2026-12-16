@@ -76,6 +76,45 @@ def brighten_cheonma(img):
     return img
 
 
+def clean_white_edge(img, rounds=2, light=200):
+    """불사조(§95): 먹선 바로 안쪽에 남은 흰 바탕 찌꺼기 칸을 옆 칸의 불꽃 색으로 바꾼다.
+    밝은 칸(흰색, 또는 바탕이 섞인 잿빛 베이지)이 투명·먹선 칸과 닿아 있으면, 둘레 2칸 안에서 흰색·먹선이 아닌 가장 흔한 색을 쓴다.
+    가슴의 흰 깃털처럼 안쪽에 있는 흰색은 먹선에 닿지 않아 그대로 남는다."""
+    img = img.convert('RGBA')
+    W, H = img.size
+    lum = lambda c: (c[0] + c[1] + c[2]) / 3
+    # 흰색, 또는 바탕이 섞인 잿빛 베이지(채도 낮고 중간 이상 밝기)를 찌꺼기로 본다
+    pale = lambda c: lum(c) > light or (lum(c) > 140 and max(c[:3]) - min(c[:3]) < 70)
+    for _ in range(rounds):
+        px = img.load()
+        changes = []
+        for y in range(H):
+            for x in range(W):
+                c = px[x, y]
+                if c[3] < 128 or not pale(c):
+                    continue
+                def edge(nx, ny):
+                    if not (0 <= nx < W and 0 <= ny < H):
+                        return True
+                    n = px[nx, ny]
+                    return n[3] < 128 or lum(n) < 70
+                if not any(edge(x + a, y + b) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                    continue
+                count = {}
+                for b in range(-2, 3):
+                    for a in range(-2, 3):
+                        nx, ny = x + a, y + b
+                        if 0 <= nx < W and 0 <= ny < H:
+                            n = px[nx, ny]
+                            if n[3] >= 128 and lum(n) >= 70 and not pale(n):
+                                count[n] = count.get(n, 0) + 1
+                if count:
+                    changes.append((x, y, max(count, key=count.get)))
+        for x, y, c in changes:
+            px[x, y] = c
+    return img
+
+
 def build():
     data = {'animals': {}, 'enemies': {}, 'mythics': {}}
     previews = []
@@ -109,6 +148,8 @@ def build():
                 if name == 'cheonma':
                     part = brighten_cheonma(part)
                 img = to_sprite(part, MYTHIC_PX, round(height * MYTHIC_PX / 40), 28, INK)
+                if name == 'phoenix':
+                    img = clean_white_edge(img)
                 pal, rows = to_rows([img], INK)
                 data['mythics'][name] = {'palette': pal, 'rows': rows[0]}
             else:
