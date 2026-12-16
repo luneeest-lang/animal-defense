@@ -12,7 +12,7 @@ import { ENEMIES } from '../data/enemies.js';
 import { bakeAnimals, bakeMythics, bakeSprites, isSmooth } from './pixel.js';
 import { ENEMY_LOOK } from '../data/sprites.js';
 import { MYTHICS, gradeOf } from '../data/mythics.js';
-import { findMaterials, canCraft, RECIPE_LEVELS, MAX_STARS, STAR_EXP, STAR_DAMAGE } from '../core/mythics.js';
+import { findMaterials, canCraft, RECIPE_LEVELS, MAX_STARS, STAR_EXP, STAR_DAMAGE, ownerOf, upgradeBonus, boostedMythics } from '../core/mythics.js';
 import {
   t, lang, towerName, enemyTip, mythicName, mythicDesc, unitName, enemyName, bossSkill, mapName, mapPlace, cardName, cardDesc,
   stageName, gradeName, missionLabel, traitName, traitDesc, boostName, boostDesc, discName, ruleName, ruleDesc,
@@ -41,7 +41,7 @@ export function createHud(root, handlers) {
     resultTraits: $('result-traits'), cardPick: $('card-pick'), cardList: $('card-list'), traitPick: $('trait-pick'), traitHead: $('trait-head'), traitList: $('trait-list'), mission: $('mission'),
     mythicPick: $('mythic-pick'), mythicList: $('mythic-list'), btnCloseMythic: $('btn-close-mythic'),
     bossSub: root.querySelector('.boss-sub'), bossSkill: root.querySelector('.boss-skill'),
-    info: $('tower-info'), infoTitle: $('ti-title'), infoStats: $('ti-stats'),
+    info: $('tower-info'), infoTitle: $('ti-title'), infoStats: $('ti-stats'), infoLink: $('ti-link'),
     btnSell: $('btn-sell'), btnCloseInfo: $('btn-close-info'),
     result: $('result'), resultTitle: $('result-title'), resultStars: $('result-stars'),
     resultDetail: $('result-detail'), resultStats: $('result-stats'), resultRewards: $('result-rewards'), resultAch: $('result-ach'),
@@ -128,11 +128,11 @@ export function createHud(root, handlers) {
     b.dataset.type = id;
     b.title = t('hud.upgrade', { name: towerName(id) });
     // 그림 중심 카드(§60): 큰 동물 그림 위에 레벨 딱지, 아래(옆)에 비용. 이름은 넓은 화면에서만 작게
-    b.innerHTML = `<span class="up-art"><span class="icon" style="background-image:url(${icons[id][2].toDataURL()})${smoothCss(icons[id][2])}"></span><span class="up-level"></span><span class="up-trait" hidden></span></span>`
+    b.innerHTML = `<span class="up-art"><span class="icon" style="background-image:url(${icons[id][2].toDataURL()})${smoothCss(icons[id][2])}"></span><span class="up-level"></span><span class="up-trait" hidden></span><span class="up-mythic" hidden></span></span>`
       + `<span class="up-text"><span class="up-name">${towerName(id)}</span><span class="up-cost"></span></span>`;
     b.addEventListener('click', () => handlers.onUpgradeAnimal(id));
     upgrades.appendChild(b);
-    upgradeButtons[id] = { button: b, level: b.querySelector('.up-level'), cost: b.querySelector('.up-cost'), trait: b.querySelector('.up-trait'), shownTrait: '' };
+    upgradeButtons[id] = { button: b, level: b.querySelector('.up-level'), cost: b.querySelector('.up-cost'), trait: b.querySelector('.up-trait'), shownTrait: '', mythic: b.querySelector('.up-mythic'), shownMythic: '' };
   }
   const hint = document.createElement('p');
   hint.className = 'hint';
@@ -444,6 +444,15 @@ export function createHud(root, handlers) {
     const trait = !tw.mythic && game.traits[tw.type];
     const traitLine = trait ? ` · ${TRAITS[tw.type][trait].icon} ${t('info.trait', { name: traitName(tw.type, trait) })}` : '';
     setText(el.infoStats, tw.mythic ? `${mythicDesc(tw.type)}. ${statsLine(game, tw)}${starLine(tw)}` : statsLine(game, tw) + traitLine);
+    // §92: 신수는 주재료 동물 강화를 받는다는 것을 노란 줄로
+    if (tw.mythic) {
+      const owner = ownerOf(tw.type);
+      const level = game.upgrades[owner] ?? 0;
+      const can = upgradeCost(game, owner) !== null;
+      setText(el.infoLink, t('info.upgradeLink', { name: towerName(owner), level, mythic: mythicName(tw.type), pct: Math.round(upgradeBonus(game, owner) * 100) })
+        + (can ? ` · ${t('info.upgradeTip', { name: towerName(owner) })}` : ''));
+    }
+    el.infoLink.hidden = !tw.mythic;
     const noSell = !!ruleOf(game).noSell;
     el.btnSell.disabled = noSell;
     setText(el.btnSell, noSell ? t('info.noSell') : t('info.sell', { gold: Math.floor(tw.invested * CONFIG.sellRate + 1e-9) }));
@@ -943,6 +952,18 @@ export function createHud(root, handlers) {
           ui2.shownTrait = tr;
           ui2.trait.hidden = !tr;
           if (tr) { setText(ui2.trait, TRAITS[id][tr].icon); ui2.trait.title = traitName(id, tr); }
+        }
+        // §92: 이 동물 강화를 받는 신수가 판에 있으면 그 신수 얼굴 딱지(왼쪽 아래)
+        const boosted = [...new Set(boostedMythics(game, id).map((m) => m.type))];
+        const key = boosted.join(',');
+        if (key !== ui2.shownMythic) {
+          ui2.shownMythic = key;
+          ui2.mythic.hidden = !key;
+          ui2.button.classList.toggle('boosts-mythic', !!key);
+          if (key) {
+            ui2.mythic.style.backgroundImage = `url(${mythicIcons[boosted[0]].toDataURL()})`;
+            ui2.button.title = `${t('hud.upgrade', { name: towerName(id) })} · ${t('hud.upgradeBoosts', { names: boosted.map(mythicName).join(', ') })}`;
+          } else ui2.button.title = t('hud.upgrade', { name: towerName(id) });
         }
         ui2.button.disabled = !running || next === null || next > game.gold;
         // 살 수 있는 강화는 금빛 테두리로 눈에 띄게

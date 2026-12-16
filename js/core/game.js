@@ -4,7 +4,7 @@ import { createEnemy, stepEnemy, damageEnemy, applySlow, applyPoison, isBoss } f
 import { TOWERS, MAX_LEVEL, towerStats, findTarget, fire } from './towers.js';
 import { TRAIT_POWER, isTraitKey } from '../data/traits.js';
 import { ruleOf } from '../data/daily.js';
-import { mythicStats, fireMythic, updateZones, cheonmaBuff } from './mythics.js';
+import { mythicStats, fireMythic, updateZones, cheonmaBuff, boostedMythics } from './mythics.js';
 import { emptyStats, credit, creditKill } from './stats.js';
 import { dexDamage } from './dex.js';
 import {
@@ -29,6 +29,8 @@ export const CONFIG = {
   luckMult: 2,
   luckAwaken: 0.1,
   luckAdult: 0.3,
+  // §92: 강화한 동물은 강화 단계마다 이 확률로 청년이 되어 소환된다 (Lv.5면 20%)
+  upgradeYoung: 0.04,
 };
 
 // dex: 도감 레벨 { 동물·신화 id: 레벨 } (core/dex.js). 레벨당 그 동물의 피해 +3%
@@ -197,6 +199,12 @@ export function summonTower(game, rng = Math.random, type = undefined) {
   tower.invested = cost;
   game.gold -= cost;
   game.summons += 1;
+  // 강화한 동물은 가끔 청년으로 나온다(§92). 강화 안 한 동물은 무작위를 더 쓰지 않는다
+  const up = game.upgrades[tower.type] ?? 0;
+  if (up > 0 && rng() < CONFIG.upgradeYoung * up) {
+    tower.level = 1;
+    game.events.push({ type: 'youngSummon', towerId: tower.id, animal: tower.type, x: tower.col + 0.5, y: tower.row + 0.5 });
+  }
   return tower;
 }
 
@@ -304,6 +312,9 @@ export function upgradeAnimal(game, typeId) {
   game.gold -= cost;
   game.upgrades[typeId] += 1;
   game.counters.upgrades += 1;
+  // 이 동물 강화를 받는 신수 자리(§92): 화면이 신수 위에 "+20%"를 띄운다
+  const boosts = boostedMythics(game, typeId).map((t) => ({ id: t.id, mythic: t.type, x: t.col + 0.5, y: t.row + 0.5 }));
+  game.events.push({ type: 'upgrade', animal: typeId, level: game.upgrades[typeId], boosts });
   return true;
 }
 

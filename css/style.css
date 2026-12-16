@@ -1148,6 +1148,18 @@ html, body { background: #efe3c8; }
   border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 2px var(--ink); font-size: 12px; line-height: 1;
 }
 .upgrade-btn .up-trait[hidden] { display: none; }
+/* §92: 이 동물 강화를 받는 신수 얼굴 딱지 (카드 오른쪽 아래, 비용 위) */
+.upgrade-btn .up-mythic {
+  position: absolute; right: 2px; bottom: 26px; width: 24px; height: 24px; border-radius: 50%;
+  background: #fff8e6 center / 22px no-repeat; image-rendering: pixelated;
+  box-shadow: 0 0 0 2px #ff5ec4, 0 0 6px #ff5ec4;
+}
+.upgrade-btn .up-mythic[hidden] { display: none; }
+#ti-link {
+  margin: -2px 0 8px; padding: 5px 8px; border-radius: 8px; background: #fff1c9; border: 2px solid #e0a82e;
+  font-size: 0.82rem; font-weight: 800; color: #5a3a10; line-height: 1.35; word-break: keep-all;
+}
+#ti-link[hidden] { display: none; }
 .upgrade-btn .up-trait .px-icon { width: 13px; height: 13px; }
 .card-desc, .card-name { word-break: keep-all; }
 

@@ -153,6 +153,16 @@ export function createEffects(rng = effectRng(Date.now())) {
         add({ kind: 'ring', x: ev.x, y: ev.y, color: icy ? '#7fd0ff' : roar ? '#ff3b30' : '#ff9f43', big: roar, reach: roar ? 2.5 : 0.8, t: now, life: LIFE.ring });
         if (icy) burst(ev.x, ev.y, roar ? 26 : 12, ['#ffffff', '#bff0ff', '#7fd0ff'], roar ? 3 : 1.8, 0.08, now);
         if (roar) shake(0.6, now);
+      } else if (ev.type === 'upgrade') {
+        // §92: 강화한 동물을 따르는 신수 위에 금빛 고리와 "불사조 +20%!"
+        for (const b of ev.boosts ?? []) {
+          add({ kind: 'ring', x: b.x, y: b.y, color: '#ffd23f', big: false, reach: 0.7, t: now, life: LIFE.ring });
+          burst(b.x, b.y, 12, GOLD, 1.8, 0.07, now);
+          add({ kind: 'text', x: Math.min(Math.max(b.x, 1.8), center.x * 2 - 1.8), y: Math.max(b.y - 0.5, TOP_TEXT_Y), text: t('fx.upgradeBoost', { name: mythicName(b.mythic), pct: 20 }), big: false, t: now, life: LIFE.text * 1.3 });
+        }
+      } else if (ev.type === 'youngSummon') {
+        burst(ev.x, ev.y, 10, ['#ffffff', '#bff0ff', '#ffd23f'], 1.6, 0.06, now);
+        add({ kind: 'text', x: Math.min(Math.max(ev.x, 1.5), center.x * 2 - 1.5), y: Math.max(ev.y - 0.4, TOP_TEXT_Y), text: t('fx.young'), big: false, t: now, life: LIFE.text });
       } else if (ev.type === 'chill') {
         // 서리 귀신이 쓰러지며 뿜는 찬바람(§91)
         add({ kind: 'ring', x: ev.x, y: ev.y, color: '#bff0ff', big: false, reach: ev.r, t: now, life: LIFE.ring });

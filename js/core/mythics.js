@@ -7,6 +7,14 @@ import { credit } from './stats.js';
 import { dexDamage } from './dex.js';
 
 const UPGRADE_DAMAGE = 0.2;
+
+// §92: 신수는 재료 첫째 동물(주재료)의 골드 강화를 그대로 받는다
+export const ownerOf = (mythicId) => MYTHICS[mythicId].recipe[0];
+// 그 동물 강화가 주는 공격 보너스 (0.2 = +20%)
+export const upgradeBonus = (game, animal) => UPGRADE_DAMAGE * (game.upgrades[animal] ?? 0);
+// 판 위 신수 중 이 동물 강화를 받는 신수들
+export const boostedMythics = (game, animal) => game.towers.filter((t) => t.mythic && ownerOf(t.type) === animal);
+
 const center = (t) => ({ x: t.col + 0.5, y: t.row + 0.5 });
 const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 

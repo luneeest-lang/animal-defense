@@ -157,7 +157,12 @@ const tutorialView = createTutorialView(document, {
 const hud = createHud(document.getElementById('app'), {
   onSummon: summon,
   onUpgradeAnimal: (id) => {
-    if (game && upgradeAnimal(game, id)) afterAction('upgrade');
+    const mark = game?.events.length ?? 0;
+    if (game && upgradeAnimal(game, id)) {
+      // 이 동물 강화를 받는 신수 위에 "+20%"(§92)
+      renderer.celebrateEvents(game, game.events.slice(mark));
+      afterAction('upgrade');
+    }
   },
   onPickCard: (id) => {
     // 카드 고르는 동안과 고를 때는 효과음을 내지 않는다 (저장만 한다)
@@ -278,11 +283,14 @@ function menuRunInfo() {
 }
 
 function summon() {
+  const mark = game?.events.length ?? 0;
   // 튜토리얼 두 번째 소환은 첫 동물과 같은 종류로, 그 바로 옆에 놓는다
   const tower = game && summonTower(game, Math.random, tutorial?.step === 'summon' ? tutorial.firstType : undefined);
   if (tower && tutorial) advanceTutorial(tutorial, game, tower);
   if (tower) {
     renderer.celebrate('summon', tower);
+    // 강화한 동물이 청년으로 나오면(§92) 반짝 글자
+    renderer.celebrateEvents(game, game.events.slice(mark));
     afterAction('summon');
   }
 }
