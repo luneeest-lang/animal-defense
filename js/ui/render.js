@@ -4,7 +4,7 @@ import { positionAt, pathCells } from '../core/path.js';
 import { isBoss } from '../core/enemies.js';
 import { fitBoard } from './layout.js';
 import { reliefCells } from './relief.js';
-import { ENEMY_LOOK } from '../data/sprites.js';
+import { ENEMY_LOOK, enemyLook } from '../data/sprites.js';
 import { ENEMIES } from '../data/enemies.js';
 import {
   bakeSprites, bakeTiles, bakeAnimals, bakeSilhouettes, bakeMythics, bakeDecor, bakeProjectiles, bakeCastle, ART_SIZE, ART_SCALE, isSmooth,
@@ -485,6 +485,7 @@ export function createRenderer(canvas) {
       }
       if (map.theme === 'forest') drawLeavesAndFireflies(t, x0, y0, W, H, u, cell, sky);
       else if (map.theme === 'mountain') drawDust(t, x0, y0, W, H, u, cell);
+      if (map.look?.snow) drawSnowfall(t, x0, y0, W, H, u, cell);
       if (map.theme === 'forest') {
         const colors = ['#ffffff', '#ffd23f', '#ff9fd0', '#9fe0ff'];
         for (let k = 0; k < 4; k++) {
@@ -555,6 +556,26 @@ export function createRenderer(canvas) {
       ctx.globalAlpha = 0.6 + 0.4 * glow;
       ctx.fillStyle = '#f6ffb0';
       ctx.fillRect(x - u, y - u, u * 2, u * 2);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // 설산(§91): 천천히 흔들리며 내리는 눈송이. 크고 작은 송이가 섞여 깊이가 느껴진다
+  function drawSnowfall(t, x0, y0, W, H, u, cell) {
+    for (let k = 0; k < 36; k++) {
+      const far = k % 3 === 0;
+      const period = (far ? 14 : 9) + (k % 5);
+      const life = ((t + k * 1.37) % period) / period;
+      const round = Math.floor((t + k * 1.37) / period);
+      const h = cellHash(k * 31 + round, 41);
+      const x = Math.round(x0 + ((h % 997) / 997) * W + Math.sin(life * 9 + k) * cell * 0.35);
+      const y = Math.round(y0 - cell * 0.3 + life * (H + cell * 0.6));
+      const size = u * (far ? 1 : 2 + (k % 2));
+      ctx.globalAlpha = (far ? 0.55 : 0.9) * (life > 0.9 ? (1 - life) / 0.1 : 1);
+      ctx.fillStyle = '#9fb8d0';
+      ctx.fillRect(x - u / 2, y + u / 2, size, size);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(x - u, y, size, size);
     }
     ctx.globalAlpha = 1;
   }
@@ -1142,7 +1163,7 @@ export function createRenderer(canvas) {
   }
 
   function drawEnemy(game, e, cell) {
-    const look = ENEMY_LOOK[e.type];
+    const look = enemyLook(e);
     const p = positionAt(game.points, e.dist);
     const prev = positionAt(game.points, Math.max(0, e.dist - 0.08));
     const side = screenSide(p.x - prev.x, p.y - prev.y);
@@ -1227,6 +1248,74 @@ export function createRenderer(canvas) {
     }
     ctx.restore();
     if (e.slow) drawSnowflakes(e, cx, cy - s * 0.12, s, unit);
+    if (e.shield > 0) drawIceShell(e, cx, cy - s * 0.12, s);
+  }
+
+  // 창귀의 얼음 껍질(§91): 몸을 감싼 반투명 얼음 알. 막이 줄수록 옅어진다
+  function drawIceShell(e, cx, cy, s) {
+    const left = Math.min(1, e.shield / (e.maxHp * 0.1));
+    const now = performance.now();
+    ctx.save();
+    ctx.globalAlpha = 0.35 + 0.4 * left;
+    const g = ctx.createRadialGradient(cx - s * 0.12, cy - s * 0.15, s * 0.05, cx, cy, s * 0.55);
+    g.addColorStop(0, 'rgba(255,255,255,0.55)');
+    g.addColorStop(0.7, 'rgba(150,215,255,0.25)');
+    g.addColorStop(1, 'rgba(90,170,240,0.5)');
+    ctx.fillStyle = g;
+    ctx.strokeStyle = '#bff0ff';
+    ctx.lineWidth = Math.max(2, s * 0.035);
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, s * 0.46, s * 0.52, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // 얼음 금: 막이 깎이면 금이 보인다
+    if (left < 0.99) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+      ctx.lineWidth = Math.max(1, s * 0.02);
+      ctx.beginPath();
+      ctx.moveTo(cx - s * 0.2, cy - s * 0.3); ctx.lineTo(cx - s * 0.05, cy - s * 0.1); ctx.lineTo(cx - s * 0.15, cy + s * 0.1);
+      ctx.moveTo(cx - s * 0.05, cy - s * 0.1); ctx.lineTo(cx + s * 0.18, cy - s * 0.02);
+      ctx.stroke();
+    }
+    // 반짝임
+    const k = (now / 900 + e.id * 0.3) % 1;
+    ctx.globalAlpha = (1 - k) * 0.9;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(cx + s * 0.25 - 2, cy - s * 0.35 + k * s * 0.1 - 2, 4, 4);
+    ctx.restore();
+  }
+
+  // 얼어서 공격이 느려진 동물(§91): 발밑에 하늘색 얼음판과 머리 위 눈송이
+  function drawChill(tower, cell, now) {
+    const cx = (tower.col + 0.5) * cell;
+    const cy = (tower.row + 0.5) * cell;
+    upright(cx, cy, (px, py) => {
+      ctx.save();
+      ctx.globalAlpha = 0.45;
+      ctx.fillStyle = '#bfe6ff';
+      ctx.beginPath();
+      ctx.ellipse(px, py + cell * 0.3, cell * 0.4, cell * 0.14, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 0.9;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = Math.max(1.5, cell * 0.035);
+      const r = cell * 0.1;
+      const fx = px + cell * 0.28;
+      const fy = py - cell * 0.32 + Math.sin(now / 300 + tower.id) * cell * 0.03;
+      ctx.beginPath();
+      for (let i = 0; i < 3; i++) {
+        const a = (i * Math.PI) / 3 + now / 1500;
+        ctx.moveTo(fx - Math.cos(a) * r, fy - Math.sin(a) * r);
+        ctx.lineTo(fx + Math.cos(a) * r, fy + Math.sin(a) * r);
+      }
+      ctx.strokeStyle = '#5fb0e0';
+      ctx.lineWidth = Math.max(2.5, cell * 0.06);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = Math.max(1.5, cell * 0.03);
+      ctx.stroke();
+      ctx.restore();
+    });
   }
 
   // 얼음빛 실루엣 (몬스터 그림 모양 그대로 하늘색으로 칠한 것). 처음 쓸 때 만들어 둔다
@@ -1283,7 +1372,7 @@ export function createRenderer(canvas) {
   // 체력바는 몬스터 그림을 모두 그린 뒤에 그려서 다른 몬스터 그림에 가려지지 않게 한다
   function drawEnemyHp(game, e, cell) {
     const p = positionAt(game.points, e.dist);
-    upright(p.x * cell, p.y * cell, (px, py) => drawHpBarAt(e, ENEMY_LOOK[e.type], px, py, cell));
+    upright(p.x * cell, p.y * cell, (px, py) => drawHpBarAt(e, enemyLook(e), px, py, cell));
   }
 
   function drawHpBarAt(e, look, px, py, cell) {
@@ -1887,6 +1976,7 @@ export function createRenderer(canvas) {
       // 끌고 있는 타워는 원래 자리에 흐리게 남긴다
       ctx.globalAlpha = view.drag?.towerId === t.id ? 0.35 : 1;
       drawTower(t, cell, t.id === view.selectedTowerId, game.map.theme, t.stunUntil > game.time, towerTrait(game, t));
+      if (t.chillUntil > game.time) drawChill(t, cell, now);
       ctx.globalAlpha = 1;
     }
     // 신수 별·경험치 막대(§89). 먹일 신수 위에는 얻을 경험치를 미리 보여 준다

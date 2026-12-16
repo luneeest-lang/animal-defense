@@ -5,6 +5,7 @@ export const RULES = {
   meadow: { len: [30, 38], turns: 8, endEdge: true },
   forest: { len: [24, 32], turns: 7, endEdge: true },
   canyon: { len: [24, 34], turns: 6, endEdge: false },
+  snow: { len: [22, 30], turns: 6, endEdge: false },
 };
 const COLS = 7, ROWS = 10;
 const MAX_STRAIGHT = 5; // 한 방향으로 5칸 넘게 곧게 가지 않는다

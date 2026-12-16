@@ -17,8 +17,8 @@ const withBoss = (map, type, dist = 3) => {
   return { g, boss };
 };
 
-test('보스 능력은 중급·고급에서만 켜진다', () => {
-  assert.deepEqual(MAPS.map((m) => !!m.bossAbilities), [false, true, true]);
+test('보스 능력은 중급·고급·최상급에서만 켜진다', () => {
+  assert.deepEqual(MAPS.map((m) => !!m.bossAbilities), [false, true, true, true]);
 });
 
 test('모든 보스는 이름과 능력 설명이 있다', () => {

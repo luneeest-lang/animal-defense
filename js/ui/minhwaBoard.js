@@ -246,13 +246,15 @@ function drawEdgeProps(x, map, cell, look) {
       const px = (c + lo + (hi - lo) * ((k + 0.3 + rg() * 0.4) / n)) * cell;
       const py = (r + 0.45 + rg() * 0.3) * cell;
       if (look.props === 'pine') pine(x, px, py, cell * (0.42 + rg() * 0.12));
+      else if (look.props === 'snowPine') pine(x, px, py, cell * (0.42 + rg() * 0.12), true);
       else if (look.props === 'reed') reed(x, px, py, cell * (0.34 + rg() * 0.1));
       else rock(x, px, py, cell * (0.13 + rg() * 0.06), rg);
     }
   }
 }
 
-function pine(x, px, py, s) {
+// snow: 설산(§91)은 가지마다 눈이 얹힌 소나무
+function pine(x, px, py, s, snow = false) {
   x.fillStyle = 'rgba(42,36,32,0.25)';
   x.beginPath(); x.ellipse(px, py + s * 0.45, s * 0.45, s * 0.14, 0, 0, Math.PI * 2); x.fill();
   x.fillStyle = '#5a3a22';
@@ -263,6 +265,13 @@ function pine(x, px, py, s) {
     x.fillStyle = col;
     x.beginPath(); x.moveTo(px - s * ww, py + s * dy); x.lineTo(px + s * ww, py + s * dy); x.lineTo(px, py + s * (dy - 0.45)); x.closePath();
     x.fill(); x.stroke();
+    if (snow) {
+      x.fillStyle = '#ffffff';
+      x.beginPath();
+      x.moveTo(px - s * ww * 0.55, py + s * (dy - 0.2)); x.lineTo(px, py + s * (dy - 0.45)); x.lineTo(px + s * ww * 0.55, py + s * (dy - 0.2));
+      x.quadraticCurveTo(px, py + s * (dy - 0.1), px - s * ww * 0.55, py + s * (dy - 0.2));
+      x.fill();
+    }
   }
 }
 

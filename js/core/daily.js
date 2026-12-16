@@ -21,11 +21,15 @@ function hash(s) {
 }
 
 // 그날의 판. 규칙은 8일마다 한 바퀴 돌며(이틀 연속 같은 규칙 없음) 바퀴마다 순서가 밀린다. 맵도 날마다 돈다
+const DAILY_MAPS = 3;
+
 export function dailyFor(date) {
   const d = dayNumber(date);
   const n = DAILY_RULE_IDS.length;
   const rule = DAILY_RULE_IDS[(((d * 5 + Math.floor(d / n)) % n) + n) % n];
-  const mapIndex = (((d * 2 + Math.floor(d / MAPS.length)) % MAPS.length) + MAPS.length) % MAPS.length;
+  // 오늘의 도전은 처음 세 맵에서만 (설산(§91)을 넣어도 날짜별 맵이 바뀌지 않게)
+  const m = DAILY_MAPS;
+  const mapIndex = (((d * 2 + Math.floor(d / m)) % m) + m) % m;
   const layout = hash(date) % MAPS[mapIndex].layouts.length;
   return { date, mapIndex, layout, rule };
 }
@@ -38,7 +42,7 @@ export function createDailyGame(date, opts = {}) {
 // 정해진 맵·길 모양·규칙으로 도전 판을 만든다 (균형 시뮬레이션도 쓴다)
 export function createChallengeGame(d, { dex = {}, rng = Math.random } = {}) {
   const date = d.date;
-  const waves = buildWaves().slice(0, DAILY_WAVES);
+  const waves = buildWaves(MAPS[d.mapIndex]).slice(0, DAILY_WAVES);
   const game = createGame(withLayout(MAPS[d.mapIndex], d.layout), waves, { dex });
   game.schedule = rollSchedule(rng, waves);
   game.daily = { date, rule: d.rule };

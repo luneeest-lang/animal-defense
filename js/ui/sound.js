@@ -36,7 +36,8 @@ export function soundsFor(events) {
   for (const ev of events) {
     if (ev.type === 'death') out.push(ev.enemy === 'golden' ? 'jackpot' : BOSSES.has(ev.enemy) ? 'bossDeath' : 'pop');
     else if (ev.type === 'leak') out.push('suck');
-    else if (ev.type === 'bossSkill') out.push(ev.skill === 'roar' ? 'roar' : 'skill');
+    else if (ev.type === 'bossSkill') out.push(ev.skill === 'roar' || ev.skill === 'blizzard' ? 'roar' : 'skill');
+    else if (ev.type === 'chill') out.push('stun');
     else if (ev.type === 'quake') out.push('quake');
     else if (ev.type === 'stun') out.push('stun');
     else if (ev.type === 'goldenSpawn') out.push('golden');
@@ -47,7 +48,7 @@ export function soundsFor(events) {
   }
   return out;
 }
-const BOSSES = new Set(['boss', 'slimeKing', 'lich', 'lavaGolem', 'shadowWolf', 'dragon']);
+const BOSSES = new Set(['boss', 'slimeKing', 'lich', 'lavaGolem', 'shadowWolf', 'dragon', 'changgwi', 'jangsanbeom']);
 
 // 같은 소리가 너무 촘촘히 겹치지 않게 하는 최소 간격(초)
 const GAP = { pop: 0.05, hurt: 0.12, suck: 0.12, quake: 0.5, stun: 0.15, skill: 0.3 };

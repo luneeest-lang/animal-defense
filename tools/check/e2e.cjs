@@ -475,6 +475,37 @@ async function flow(b, label, viewport, locale, url) {
     await fp.close();
   }
 
+  // 설산(§91): 바다를 깨면 열리고, 30웨이브 장산범 판에서 눈보라·분신이 오류 없이 돌아간다
+  for (const locale of ['ko-KR', 'en-US']) {
+    const sp = await b.newPage({ viewport: { width: 390, height: 844 }, locale });
+    const serr = [];
+    sp.on('pageerror', (e) => serr.push(e.message));
+    await sp.goto(BASE); await sp.waitForTimeout(400);
+    await sp.evaluate(async () => {
+      const { MAPS } = await import('./js/data/maps.js');
+      const { withLayout } = await import('./js/core/layouts.js');
+      const { createGame, addTower, emptyCells } = await import('./js/core/game.js');
+      const { snapshotGame } = await import('./js/core/snapshot.js');
+      const g = createGame(withLayout(MAPS[3], 0));
+      for (const [c, r] of emptyCells(g).slice(0, 10)) addTower(g, 'penguin', c, r, 2);
+      Object.assign(g, { gold: 500, waveNumber: 29, clearedWave: 29, countdown: 1 });
+      g.schedule = { golden: [], missions: [] };
+      localStorage.setItem('td-tutorial', 'done');
+      localStorage.setItem('td-seen-enemies', JSON.stringify(['runner', 'splitter', 'tank', 'shield', 'bat', 'healer', 'snowball', 'frost']));
+      localStorage.setItem('td-save-v1', JSON.stringify({ version: 1, unlocked: 4, records: { canyon: { bestWave: 30, stars: 1 } } }));
+      localStorage.setItem('td-run-v1', JSON.stringify(snapshotGame(g)));
+    });
+    await sp.goto(BASE); await sp.waitForTimeout(500);
+    const card = await sp.evaluate(() => [...document.querySelectorAll('#map-list *')].some((n) => /설산|Snow Peak/.test(n.textContent) && !n.querySelector('*')));
+    await sp.click('#btn-continue'); await sp.waitForTimeout(300);
+    await sp.click('#btn-wave');
+    // 장산범이 걸어 나오고 7초 뒤 눈보라를 쓸 때까지 (2배속)
+    await sp.waitForTimeout(6000);
+    const bad = locale === 'en-US' ? await hangulIn(sp) : [];
+    check(`설산 ${locale}: 로비에 설산 카드, 장산범 판이 오류 없이 돌아간다`, card && serr.length === 0 && bad.length === 0, JSON.stringify({ card, serr: serr.slice(0, 2), bad: bad.slice(0, 2) }));
+    await sp.close();
+  }
+
   const fail = results.filter((r) => !r.ok).length;
   console.log(`FAILED: ${fail}/${results.length}`);
   await b.close();

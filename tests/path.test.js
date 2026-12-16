@@ -10,8 +10,8 @@ import { LEGACY_MEADOW } from './fixtures.js';
 const meadow = LEGACY_MEADOW;
 const key = (c, r) => `${c},${r}`;
 
-test('맵은 3개이고 id 순서가 정해져 있다', () => {
-  assert.deepEqual(MAPS.map((m) => m.id), ['meadow', 'forest', 'canyon']);
+test('맵은 4개이고 id 순서가 정해져 있다', () => {
+  assert.deepEqual(MAPS.map((m) => m.id), ['meadow', 'forest', 'canyon', 'snow']);
   for (const m of MAPS) {
     assert.equal(m.cols, 7);
     assert.equal(m.rows, 10);

@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import { MAPS } from '../js/data/maps.js';
 import { TILES } from '../js/data/tiles.js';
 
-test('맵은 초급(돌산), 중급(숲), 고급(바다) 순서이고 id는 그대로다 (세로 민화 맵, 발판 재질은 돌·풀밭·나무 부두, 바다는 물길)', () => {
-  assert.deepEqual(MAPS.map((m) => m.theme), ['minhwa', 'minhwa', 'minhwa']);
-  assert.deepEqual(MAPS.map((m) => m.look.seam), ['stone', 'earth', 'plank']);
-  assert.deepEqual(MAPS.map((m) => !!m.look.water), [false, false, true]);
-  assert.deepEqual(MAPS.map((m) => m.name), ['초급', '중급', '고급']);
-  assert.deepEqual(MAPS.map((m) => m.place), ['돌산', '숲', '바다']);
-  assert.deepEqual(MAPS.map((m) => m.id), ['meadow', 'forest', 'canyon']);
+test('맵은 초급(돌산), 중급(숲), 고급(바다), 최상급(설산) 순서이고 id는 그대로다 (세로 민화 맵, 발판 재질은 돌·풀밭·나무 부두·눈 덮인 돌, 바다는 물길)', () => {
+  assert.deepEqual(MAPS.map((m) => m.theme), ['minhwa', 'minhwa', 'minhwa', 'minhwa']);
+  assert.deepEqual(MAPS.map((m) => m.look.seam), ['stone', 'earth', 'plank', 'stone']);
+  assert.deepEqual(MAPS.map((m) => !!m.look.water), [false, false, true, false]);
+  assert.deepEqual(MAPS.map((m) => !!m.look.snow), [false, false, false, true]);
+  assert.deepEqual(MAPS.map((m) => m.name), ['초급', '중급', '고급', '최상급']);
+  assert.deepEqual(MAPS.map((m) => m.place), ['돌산', '숲', '바다', '설산']);
+  assert.deepEqual(MAPS.map((m) => m.id), ['meadow', 'forest', 'canyon', 'snow']);
 });
 
 test('돌산, 숲, 바다 테마에 필요한 타일이 모두 있다', () => {

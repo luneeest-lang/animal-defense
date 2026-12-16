@@ -76,6 +76,34 @@ export const MAPS = [
     ],
     look: { ground: ['#86b6cf', '#79a9c3'], lane: 'rgba(255,255,255,0.2)', water: true, top: ['#deb27a', '#cf9f66'], side: '#7a5530', seam: 'plank', props: 'reed' },
   },
+  // 최상급 설산(§91): 고급을 깨면 열린다. 눈 덮인 땅, 설산 전용 몬스터·보스(core/waves.js map.waves)
+  {
+    id: 'snow',
+    name: '최상급',
+    place: '설산',
+    theme: 'minhwa',
+    bossAbilities: true,
+    cols: 7,
+    rows: 10,
+    blocked: [],
+    // 길 모양 8개 (tools/maps/gen.mjs snow, 씨앗 91·7). 체력 배율은 tools/maps/calibrate.mjs snow 30 (균형 봇 승률 약 35%)
+    layouts: [
+      { waypoints: [[1, 0], [1, 2], [3, 2], [3, 6], [0, 6], [0, 9], [5, 9], [5, 5]], hpMult: 2.5 },
+      { waypoints: [[6, 0], [2, 0], [2, 4], [0, 4], [0, 7], [3, 7], [3, 9], [0, 9]], hpMult: 1.9 },
+      { waypoints: [[3, 0], [3, 4], [1, 4], [1, 8], [4, 8], [4, 6], [6, 6], [6, 2]], hpMult: 2.45 },
+      { waypoints: [[3, 0], [6, 0], [6, 3], [2, 3], [2, 5], [6, 5], [6, 9], [4, 9]], hpMult: 1.95 },
+      { waypoints: [[2, 0], [5, 0], [5, 5], [0, 5], [0, 9], [3, 9], [3, 7], [5, 7]], hpMult: 2.4 },
+      { waypoints: [[6, 0], [6, 3], [2, 3], [2, 7], [4, 7], [4, 9], [0, 9], [0, 6]], hpMult: 2.2 },
+      { waypoints: [[4, 0], [0, 0], [0, 3], [5, 3], [5, 8], [0, 8], [0, 5], [2, 5]], hpMult: 3.2 },
+      { waypoints: [[1, 0], [5, 0], [5, 4], [2, 4], [2, 6], [0, 6], [0, 8], [4, 8]], hpMult: 2.3 },
+    ],
+    // 15웨이브 창귀, 30웨이브 장산범. 눈덩이 요괴 3웨이브부터 3마리, 서리 귀신 8웨이브부터 3마리
+    waves: {
+      bosses: ['boss', 'slimeKing', 'changgwi', 'lavaGolem', 'shadowWolf', 'jangsanbeom'],
+      swaps: [{ type: 'snowball', from: 3, count: 3 }, { type: 'frost', from: 8, count: 3 }],
+    },
+    look: { ground: ['#e8eef3', '#dce5ed'], lane: 'rgba(110,140,185,0.28)', top: ['#f8fafc', '#e3ebf2'], side: '#7d8ea3', seam: 'stone', props: 'snowPine', snow: true },
+  },
 ];
 
 // 0번 길 모양을 기본으로 깔아 둔다 (판을 시작할 때는 core/layouts.js withLayout으로 바꿔 입힌다)

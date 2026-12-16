@@ -25,6 +25,8 @@ export const ACHIEVEMENTS = [
   { id: 'kills1000', icon: '⚔️', goal: 1000, reward: { common: 6 }, have: (s) => s.totals?.kills ?? 0 },
   { id: 'golden10', icon: '🪙', goal: 10, reward: { mythic: 1 }, have: (s) => s.totals?.golden ?? 0 },
   { id: 'dexMax', icon: '📖', goal: 10, reward: { mythic: 2 }, have: (s) => maxDexLevel(s) },
+  // 설산(§91) 첫 승리
+  { id: 'snowClear', icon: '❄️', goal: 1, reward: { mythic: 2 }, have: (s) => (s.records?.snow?.stars > 0 ? 1 : 0) },
 ];
 export const ACHIEVEMENT_IDS = ACHIEVEMENTS.map((a) => a.id);
 const byId = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));

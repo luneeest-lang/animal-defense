@@ -159,6 +159,8 @@ export const KO = {
   'ach.golden10.desc': '금두꺼비를 모두 10마리 잡아요',
   'ach.dexMax': '도감 박사',
   'ach.dexMax.desc': '도감 하나를 최고 레벨(10)로 올려요',
+  'ach.snowClear': '설산 정복',
+  'ach.snowClear.desc': '최상급 설산에서 이겨요',
   'ach.button': '🏆 업적',
   'ach.count': ({ have, total }) => `${have}/${total} 달성`,
   'ach.title': '🏆 업적',
@@ -286,6 +288,10 @@ export const KO = {
   'fx.summon': '소환!',
   'fx.dash': '질주!',
   'fx.roar': '포효!',
+  'fx.iceShell': '얼음 껍질!',
+  'fx.blizzard': '눈보라!',
+  'fx.clones': '분신!',
+  'fx.chill': '꽁꽁!',
 };
 
 const pct = (x) => Math.round(x * 100);
@@ -419,6 +425,8 @@ export const EN = {
   'ach.golden10.desc': 'Catch 10 golden toads in total',
   'ach.dexMax': 'Collection Expert',
   'ach.dexMax.desc': 'Raise one collection entry to max level (10)',
+  'ach.snowClear': 'Snow Peak Conqueror',
+  'ach.snowClear.desc': 'Win on the Master Snow Peak map',
   'ach.button': '🏆 Achievements',
   'ach.count': ({ have, total }) => `${have}/${total} done`,
   'ach.title': '🏆 Achievements',
@@ -546,6 +554,10 @@ export const EN = {
   'fx.summon': 'Summon!',
   'fx.dash': 'Dash!',
   'fx.roar': 'Roar!',
+  'fx.iceShell': 'Ice Shell!',
+  'fx.blizzard': 'Blizzard!',
+  'fx.clones': 'Clones!',
+  'fx.chill': 'Chilled!',
 };
 
 // 사전에 없는 문장은 키를 그대로 보여 준다(빠진 번역이 눈에 띄게)
@@ -574,11 +586,14 @@ const EN_ENEMIES = {
   lavaGolem: { name: 'Bulgasari', skill: 'Tough — its iron body takes 30% less damage' },
   shadowWolf: { name: 'Eodukshini', skill: 'Dash — 3x faster for 1.5 seconds every 6 seconds' },
   dragon: { name: 'Imugi', skill: 'Roar — stuns nearby animals for 2 seconds every 8 seconds' },
+  changgwi: { name: 'Changgwi', skill: 'Ice Shell — every 6 seconds, an ice shell blocks damage equal to 10% of its health' },
+  jangsanbeom: { name: 'Jangsanbeom', skill: 'Blizzard — every 7 seconds nearby animals attack at half speed for 3 seconds · splits into 2 clones at half health' },
 };
 const EN_MAPS = {
   meadow: { name: 'Easy', place: 'Rocky Hill' },
   forest: { name: 'Normal', place: 'Forest' },
   canyon: { name: 'Hard', place: 'Sea' },
+  snow: { name: 'Master', place: 'Snow Peak' },
 };
 const EN_CARDS = {
   haste: { name: 'Swift Claws', desc: () => `All animals attack ${pct(CARD_POWER.haste)}% faster` },
@@ -618,6 +633,9 @@ const BASIC_ENEMIES = {
   shield: { ko: ['귀신 병졸', '장승 방패로 직접 공격을 반쯤 막아요. 독은 그대로 들어가요.'], en: ['Ghost Soldier', 'Its jangseung shield blocks about half of direct damage. Poison still works.'] },
   bat: { ko: ['박쥐 요괴', '날아다녀서 돌거북·여우불은 공격하지 못해요. 도토리새·물방울룡·구름병아리로 잡아요.'], en: ['Bat Yokai', "It flies, so Stone Turtles and Foxfires can't hit it. Use Acorn Birds, Dewdrakes or Cloud Chicks."] },
   healer: { ko: ['산삼 정령', '3초마다 주변 요괴를 회복시켜요. 먼저 잡아요!'], en: ['Ginseng Spirit', 'Heals nearby monsters every 3 seconds. Take it out first!'] },
+  snowball: { ko: ['눈덩이 요괴', '굴러가면서 점점 커지고 튼튼해져요. 빨리 잡아요!'], en: ['Snowball Yokai', 'Grows bigger and tougher as it rolls. Catch it fast!'] },
+  frost: { ko: ['서리 귀신', '쓰러질 때 찬바람을 뿜어 옆 동물의 공격을 잠깐 느리게 해요.'], en: ['Frost Ghost', 'When defeated, it blows a cold wind that briefly slows nearby animals.'] },
+  snowClone: { ko: ['장산범 분신', '장산범에게서 갈라져 나온 하얀 분신이에요.'], en: ['Jangsanbeom Clone', 'A white clone split from Jangsanbeom.'] },
 };
 export const enemyName = (id) => (BASIC_ENEMIES[id] ? BASIC_ENEMIES[id][en() ? 'en' : 'ko'][0] : en() ? EN_ENEMIES[id].name : ENEMIES[id].name);
 export const enemyTip = (id) => BASIC_ENEMIES[id]?.[en() ? 'en' : 'ko'][1] ?? '';

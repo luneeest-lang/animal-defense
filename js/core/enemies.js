@@ -40,7 +40,14 @@ const markMult = (e) => (e.mark > 0 ? 1 + TRAIT_POWER.mark : 1);
 
 export function damageEnemy(e, amount, kind) {
   const mult = kind === 'direct' ? e.directMult ?? 1 : 1;
-  e.hp -= amount * mult * (e.armor ?? 1) * markMult(e);
+  let dmg = amount * mult * (e.armor ?? 1) * markMult(e);
+  // 얼음 껍질(창귀): 막이 남아 있으면 피해를 먼저 받는다
+  if (e.shield > 0) {
+    const absorb = Math.min(e.shield, dmg);
+    e.shield -= absorb;
+    dmg -= absorb;
+  }
+  e.hp -= dmg;
 }
 
 export function applySlow(e, factor, duration) {

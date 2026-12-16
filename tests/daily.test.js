@@ -23,7 +23,7 @@ test('날짜마다 맵·길 모양·규칙이 정해진다. 같은 날은 늘 �
   assert.ok(DAILY_RULES[a.rule]);
   const days = Array.from({ length: 30 }, (_, i) => dailyFor(`2027-01-${String(i + 1).padStart(2, '0')}`));
   assert.ok(new Set(days.map((d) => d.rule)).size >= 5, '한 달이면 여러 규칙이 나온다');
-  assert.ok(new Set(days.map((d) => d.mapIndex)).size === MAPS.length, '맵도 골고루');
+  assert.ok(new Set(days.map((d) => d.mapIndex)).size === 3, '맵도 골고루 (오늘의 도전은 처음 세 맵)');
   for (let i = 1; i < days.length; i++) assert.notEqual(days[i].rule, days[i - 1].rule, '이틀 연속 같은 규칙은 없다');
 });
 

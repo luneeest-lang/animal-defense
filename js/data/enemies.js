@@ -21,4 +21,17 @@ export const ENEMIES = {
   lavaGolem: { name: '불가사리', skill: '단단함 — 쇠로 된 몸이라 받는 피해 30% 감소', boss: true, hp: 2000, speed: 0.4, reward: 200, leak: 5 },
   shadowWolf: { name: '어둑시니', skill: '질주 — 6초마다 1.5초 동안 3배 빠르다', boss: true, hp: 1200, speed: 0.7, reward: 200, leak: 5 },
   dragon: { name: '이무기', skill: '포효 — 8초마다 주변 동물을 2초 기절', boss: true, hp: 3500, speed: 0.45, reward: 300, leak: 5 },
+  // 설산(§91) 전용. 눈덩이 요괴: 굴러가며 초마다 grow.rate씩 커져 최대 체력이 (1 + grow.max)배까지 는다
+  snowball: { hp: 90, speed: 0.8, reward: 9, leak: 1, grow: { rate: 0.03, max: 0.5 } },
+  // 서리 귀신: 쓰러질 때 chill.radius칸 안 동물의 공격을 chill.time초 동안 절반으로 늦춘다
+  frost: { hp: 55, speed: 1.2, reward: 8, leak: 1, chill: { radius: 1.5, time: 1.5 } },
+  // 설산 15웨이브 보스. 얼음 껍질: every초마다 최대 체력의 pct만큼 피해를 먼저 막는 막(겹치지 않음)
+  changgwi: { name: '창귀', skill: '얼음 껍질 — 6초마다 최대 체력 10%만큼 피해를 막는 얼음막', boss: true, hp: 1700, speed: 0.5, reward: 200, leak: 5, iceShell: { every: 6, pct: 0.1 } },
+  // 설산 30웨이브 보스. 눈보라: every초마다 radius칸 안 동물을 time초 얼림(공격 절반). 분신: 체력 절반에 snowClone 2마리
+  jangsanbeom: { name: '장산범', skill: '눈보라 — 7초마다 주변 동물 공격이 3초 동안 절반 · 체력 절반에 분신 2마리', boss: true, hp: 4000, speed: 0.45, reward: 300, leak: 5, blizzard: { every: 7, radius: 2.5, time: 3 }, clones: 2 },
+  // 장산범의 하얀 분신 (웨이브에는 나오지 않고 장산범에게서 갈라져 나온다)
+  snowClone: { hp: 600, speed: 0.8, reward: 20, leak: 2 },
 };
+
+// 얼어 있는 동물의 공격 속도 배율 (서리 귀신·장산범 눈보라)
+export const CHILL_RATE = 0.5;

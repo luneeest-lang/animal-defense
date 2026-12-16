@@ -22,7 +22,7 @@ test('깨지거나 엉뚱한 저장 데이터는 기본값으로 시작한다', 
 
 test('범위를 벗어난 값은 보정한다', () => {
   const save = loadSave(fakeStore('{"version":1,"unlocked":99,"records":{"meadow":{"bestWave":999,"stars":9},"nope":{"bestWave":3,"stars":1}}}'));
-  assert.equal(save.unlocked, 3);
+  assert.equal(save.unlocked, 4);
   assert.deepEqual(save.records, { meadow: { bestWave: 30, stars: 3 } });
   assert.equal(loadSave(fakeStore('{"version":1,"unlocked":-4,"records":{}}')).unlocked, 1);
 });
@@ -55,7 +55,8 @@ test('승리하면 기록하고 다음 맵을 연다', () => {
   const second = recordResult(lost, 'forest', { wave: 15, lives: 5, won: true });
   const third = recordResult(second, 'canyon', { wave: 15, lives: 5, won: true });
   assert.equal(second.unlocked, 3);
-  assert.equal(third.unlocked, 3);
+  assert.equal(third.unlocked, 4, '바다를 깨면 설산이 열린다');
+  assert.equal(recordResult(third, 'snow', { wave: 30, lives: 5, won: true }).unlocked, 4);
 });
 
 test('패배만 해도 최고 웨이브는 기록하지만 맵은 열리지 않고, 원본은 바뀌지 않는다', () => {

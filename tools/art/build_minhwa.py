@@ -49,6 +49,8 @@ SHEETS = [
     ('yokai-bat-healer-golden.jpg', 3, PLAIN, [('enemy', 'bat', 26), ('enemy', 'healer', 30), ('enemy', 'golden', 26)]),
     ('boss-redchief-waterking-reaper.jpg', 3, PLAIN, [('enemy', 'boss', 32), ('enemy', 'slimeKing', 32), ('enemy', 'lich', 32)]),
     ('boss-bulgasari-shadow-imugi.jpg', 3, PLAIN, [('enemy', 'lavaGolem', 30), ('enemy', 'shadowWolf', 32), ('enemy', 'dragon', 32)]),
+    # 설산(§91): 눈덩이 요괴·서리 귀신·창귀·장산범
+    ('snow-yokai.jpg', 4, PLAIN, [('enemy', 'snowball', 24), ('enemy', 'frost', 28), ('enemy', 'changgwi', 32), ('enemy', 'jangsanbeom', 30)]),
 ]
 
 

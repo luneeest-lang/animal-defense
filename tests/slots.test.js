@@ -47,9 +47,9 @@ test('소환은 늘 단 위에 놓인다', () => {
   }
 });
 
-test('맵 3개(초급 돌산·중급 숲·고급 바다): 단은 길과 겹치지 않고, 모든 단 칸에 놓을 수 있다', () => {
+test('맵 4개(초급 돌산·중급 숲·고급 바다·최상급 설산): 단은 길과 겹치지 않고, 모든 단 칸에 놓을 수 있다', () => {
   const list = MAPS;
-  assert.deepEqual(list.map((m) => m.place), ['돌산', '숲', '바다']);
+  assert.deepEqual(list.map((m) => m.place), ['돌산', '숲', '바다', '설산']);
   for (const m of list) {
     assert.equal(m.cols, 7);
     assert.equal(m.rows, 10);

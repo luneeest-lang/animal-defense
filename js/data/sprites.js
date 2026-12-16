@@ -21,7 +21,19 @@ export const ENEMY_LOOK = {
   dragon: { sprite: 'dragon', size: 2.0 },
   bat: { sprite: 'bat', size: 0.85 },
   healer: { sprite: 'healer', size: 0.95 },
+  // 설산(§91). 눈덩이 요괴는 커지는 만큼 화면에서도 커진다(render.js, e.grown)
+  snowball: { sprite: 'snowball', size: 0.85 },
+  frost: { sprite: 'frost', size: 0.9 },
+  changgwi: { sprite: 'changgwi', size: 1.5 },
+  jangsanbeom: { sprite: 'jangsanbeom', size: 2.0 },
+  snowClone: { sprite: 'jangsanbeom', size: 1.0 },
 };
+
+// 몬스터 한 마리의 화면 모양: 눈덩이 요괴(§91)는 굴러가며 커진 만큼(e.grown, 최대 0.5) 그림도 커진다
+export function enemyLook(e) {
+  const look = ENEMY_LOOK[e.type];
+  return e.grown > 0 ? { ...look, size: look.size * (1 + e.grown * 0.7) } : look;
+}
 
 export const SPRITES = {
   soldier: {

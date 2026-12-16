@@ -1,13 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ENEMIES } from '../js/data/enemies.js';
-import { SPRITES, SPRITE_SIZE, ENEMY_LOOK } from '../js/data/sprites.js';
+import { SPRITES, SPRITE_SIZE, ENEMY_LOOK, enemyLook } from '../js/data/sprites.js';
+import { MINHWA_SPRITES } from '../js/data/minhwaSprites.js';
 
 test('모든 적 종류에 그림과 크기가 정해져 있다', () => {
   for (const type of Object.keys(ENEMIES)) {
     const look = ENEMY_LOOK[type];
     assert.ok(look, `${type} look missing`);
-    assert.ok(SPRITES[look.sprite], `${type} sprite ${look.sprite} missing`);
+    // 설산(§91) 요괴처럼 민화 그림만 있는 종류도 있다
+    assert.ok(SPRITES[look.sprite] || MINHWA_SPRITES.enemies[look.sprite], `${type} sprite ${look.sprite} missing`);
     assert.ok(look.size > 0 && look.size <= 2, `${type} size ${look.size}`);
   }
 });
@@ -89,4 +91,11 @@ test('신화 동물 그림: 5종 모두 20x20(또는 직접 그린 40x40)이고 
     }
     assert.ok(def.rows.join('').replace(/\./g, '').length > 120, `${name} nearly empty`);
   }
+});
+
+test('눈덩이 요괴는 커진 만큼 화면 그림도 커진다', () => {
+  assert.equal(enemyLook({ type: 'snowball' }), ENEMY_LOOK.snowball);
+  const big = enemyLook({ type: 'snowball', grown: 0.5 });
+  assert.ok(Math.abs(big.size - ENEMY_LOOK.snowball.size * 1.35) < 1e-9);
+  assert.equal(enemyLook({ type: 'tank' }).size, ENEMY_LOOK.tank.size);
 });

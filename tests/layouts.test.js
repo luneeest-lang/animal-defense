@@ -10,7 +10,7 @@ const key = (c, r) => `${c},${r}`;
 
 test('맵마다 길 모양이 8개씩 있다', () => {
   for (const m of MAPS) assert.equal(m.layouts.length, 8, m.id);
-  assert.equal(allLayouts().length, 24);
+  assert.equal(allLayouts().length, 32);
 });
 
 for (const m of MAPS) {

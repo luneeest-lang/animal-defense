@@ -8,7 +8,7 @@ import { KO, EN, enemyName, enemyTip, setLang } from '../js/i18n.js';
 const mem = () => { const d = {}; return { d, getItem: (k) => d[k] ?? null, setItem: (k, v) => { d[k] = v; } }; };
 
 test('처음 보는 일반 몬스터만 알려 주고 보스·황금·작은 슬라임은 빼며, 한 웨이브에 여럿이면 모두', () => {
-  assert.deepEqual([...INTRO_TYPES].sort(), ['bat', 'healer', 'runner', 'shield', 'splitter', 'tank']);
+  assert.deepEqual([...INTRO_TYPES].sort(), ['bat', 'frost', 'healer', 'runner', 'shield', 'snowball', 'splitter', 'tank']);
   const waves = buildWaves();
   assert.deepEqual(newEnemies(waves[0], new Set()), []);
   assert.deepEqual(newEnemies(waves[2], new Set()), ['runner']);

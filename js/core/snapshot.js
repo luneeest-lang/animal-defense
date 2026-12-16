@@ -121,7 +121,7 @@ export function restoreGame(snap, { dex = {} } = {}) {
   if (traitChoice !== null && (!TOWERS[traitChoice] || traits[traitChoice])) return null;
   if (!Array.isArray(traitQueue) || traitQueue.some((type) => !TOWERS[type] || traits[type])) return null;
 
-  const game = createGame(map, daily ? buildWaves().slice(0, DAILY_WAVES) : undefined, { endless, dex });
+  const game = createGame(map, daily ? buildWaves(map).slice(0, DAILY_WAVES) : undefined, { endless, dex });
   if (daily) game.daily = { date: daily.date, rule: daily.rule };
   game.traits = { ...traits };
   game.traitChoice = traitChoice;

@@ -13,9 +13,9 @@ const ids = () => ACHIEVEMENTS.map((a) => a.id);
 const ctxOf = (over = {}) => ({ game: createGame(MAPS[0]), won: false, wave: 3, endless: false, ...over });
 const cardsIn = (c, pool) => Object.entries(c).filter(([id]) => pool[id]).reduce((s, [, n]) => s + n, 0);
 
-test('업적은 12개이고 id가 겹치지 않으며 보상은 동물 또는 신화 카드다', () => {
-  assert.equal(ACHIEVEMENTS.length, 12);
-  assert.equal(new Set(ids()).size, 12);
+test('업적은 13개이고 id가 겹치지 않으며 보상은 동물 또는 신화 카드다', () => {
+  assert.equal(ACHIEVEMENTS.length, 13);
+  assert.equal(new Set(ids()).size, 13);
   for (const a of ACHIEVEMENTS) {
     assert.ok(a.goal >= 1, a.id);
     assert.ok((a.reward.common ?? 0) + (a.reward.mythic ?? 0) > 0, a.id);

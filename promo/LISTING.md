@@ -33,7 +33,7 @@ Merge cute baby animals into Korean mythic beasts and stop the yokai, in a hand-
 
 Tiny Mythic Squad is a cozy-but-tactical merge tower defense painted like a Korean folk painting, with ink lines on warm hanji paper. Summon random baby animals, drag two of the same animal together to grow them, and fuse awakened animals into mythic beasts from Korean folklore: the ground-shaking Haetae, the lightning-fast Girin, the nine-tailed Gumiho, the sky horse Cheonma and the blazing Phoenix.
 
-Yokai from Korean folklore pour out of a spirit gate guarded by jangseung totems and wind toward an ink black hole. Place your animals on raised platforms and stop them across 30 waves on three maps (Rocky Hill, Forest, Sea): dokkaebi goblins, bat yokai that fly over your elephants and snakes, ginseng spirits that heal the horde, and six boss yokai such as the Grim Reaper, the iron-eating Bulgasari and the serpent Imugi. Pick a power-up card after each boss, choose a special trait the first time each animal awakens, and chase golden toads and surprise missions for extra rewards.
+Yokai from Korean folklore pour out of a spirit gate guarded by jangseung totems and wind toward an ink black hole. Place your animals on raised platforms and stop them across 30 waves on four maps (Rocky Hill, Forest, Sea and the Master Snow Peak): dokkaebi goblins, bat yokai that fly over your elephants and snakes, ginseng spirits that heal the horde, and boss yokai such as the Grim Reaper, the iron-eating Bulgasari and the serpent Imugi. On the Snow Peak, rolling snowball yokai, frost ghosts, the ice-shelled Changgwi and the white mountain beast Jangsanbeom wait for the bravest squads. Pick a power-up card after each boss, choose a special trait the first time each animal awakens, and chase golden toads and surprise missions for extra rewards.
 
 Clear maps and complete achievements to earn collection cards that permanently power up your animals, then test your squad in Endless mode and beat your best wave. A short tutorial gets you started in under a minute.
 
@@ -41,11 +41,11 @@ Features:
 - Random summon and merge: every merge is a little gamble
 - 5 animals, 4 growth stages and 5 mythic beasts to fuse
 - Feed spare spirits to your mythic beasts to earn up to 3 stars and unlock a new power
-- 3 maps, 8 yokai and 6 boss yokai with unique abilities
+- 4 maps, 10 yokai and 8 boss yokai with unique abilities, including a snowy Master map with its own monsters and bosses
 - Quick tutorial and new-monster tips
 - Power-up cards, animal traits, golden monsters and in-run missions
 - Earn yeopjeon coins every run and spend them in the shop on collection cards, run boosts and base patterns (no real-money purchases)
-- Collection levels and 12 achievements that make your favorite animals stronger
+- Collection levels and 13 achievements that make your favorite animals stronger
 - Endless mode with a best-wave record for every map
 - Daily Challenge: one 20-wave run a day with a special rule (Dewdrakes only, no selling, double bosses...), streak rewards
 - Try Your Luck: bet gold for a chance at an adult or awakened animal

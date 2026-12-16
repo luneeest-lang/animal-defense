@@ -5,7 +5,7 @@ import { withLayout } from '../../js/core/layouts.js';
 import { play } from '../sim/bot.mjs';
 
 // 목표 승률(docs/art-bible.md 6절)과 배율 범위
-export const TARGET = { meadow: { win: 0.97, lo: 0.6, hi: 1.0 }, forest: { win: 0.83, lo: 0.8, hi: 2.2 }, canyon: { win: 0.5, lo: 1.0, hi: 3.5 } };
+export const TARGET = { meadow: { win: 0.97, lo: 0.6, hi: 1.0 }, forest: { win: 0.83, lo: 0.8, hi: 2.2 }, canyon: { win: 0.5, lo: 1.0, hi: 3.5 }, snow: { win: 0.35, lo: 1.5, hi: 5 } };
 
 const [id, games = '40'] = process.argv.slice(2);
 const base = MAPS.find((m) => m.id === id);

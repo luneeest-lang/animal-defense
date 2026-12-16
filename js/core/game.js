@@ -1,5 +1,5 @@
 import { waypointPoints, pathLength, positionAt, canBuild, pathCells } from './path.js';
-import { ENEMIES } from '../data/enemies.js';
+import { ENEMIES, CHILL_RATE } from '../data/enemies.js';
 import { createEnemy, stepEnemy, damageEnemy, applySlow, applyPoison, isBoss } from './enemies.js';
 import { TOWERS, MAX_LEVEL, towerStats, findTarget, fire } from './towers.js';
 import { TRAIT_POWER, isTraitKey } from '../data/traits.js';
@@ -32,7 +32,7 @@ export const CONFIG = {
 };
 
 // dex: 도감 레벨 { 동물·신화 id: 레벨 } (core/dex.js). 레벨당 그 동물의 피해 +3%
-export function createGame(map, waves = buildWaves(), { endless = false, dex = {} } = {}) {
+export function createGame(map, waves = buildWaves(map), { endless = false, dex = {} } = {}) {
   const points = waypointPoints(map);
   return {
     map,
@@ -315,7 +315,33 @@ const BOSS_SKILLS = {
   lavaGolem: () => ({}),
   shadowWolf: () => ({ timer: 6, dashLeft: 0 }),
   dragon: () => ({ timer: 8 }),
+  changgwi: () => ({ timer: ENEMIES.changgwi.iceShell.every }),
+  jangsanbeom: () => ({ timer: ENEMIES.jangsanbeom.blizzard.every, cloned: false }),
 };
+
+// 얼림(§91): at 둘레 radius칸 안 동물(신수 포함)의 공격을 time초 동안 늦춘다. 이미 더 오래 얼어 있으면 그대로
+function chillTowers(game, at, radius, time) {
+  let n = 0;
+  for (const t of game.towers) {
+    if ((t.col + 0.5 - at.x) ** 2 + (t.row + 0.5 - at.y) ** 2 > radius ** 2) continue;
+    t.chillUntil = Math.max(t.chillUntil ?? 0, game.time + time);
+    n += 1;
+  }
+  return n;
+}
+
+// 눈덩이 요괴: 굴러가며 커진다. 늘어난 최대 체력만큼 체력도 함께 늘린다
+function updateGrowth(game, dt) {
+  for (const e of game.enemies) {
+    const grow = ENEMIES[e.type].grow;
+    if (!grow || e.hp <= 0 || (e.grown ?? 0) >= grow.max) continue;
+    const base = e.maxHp / (1 + (e.grown ?? 0));
+    e.grown = Math.min(grow.max, (e.grown ?? 0) + grow.rate * dt);
+    const maxHp = base * (1 + e.grown);
+    e.hp += maxHp - e.maxHp;
+    e.maxHp = maxHp;
+  }
+}
 
 // 맵 난이도(체력 배율)는 첫 웨이브부터 바로 다 걸지 않고 HP_RAMP_WAVES 웨이브 동안 서서히 올린다.
 // 어려운 맵에서 소환·합성 운이 나쁘면 2~3웨이브에 바로 지던 것을 줄인다.
@@ -387,6 +413,27 @@ function updateBossSkills(game, dt) {
         }
         skillEvent(game, e, 'roar');
       }
+    } else if (e.type === 'changgwi') {
+      const shell = ENEMIES.changgwi.iceShell;
+      s.timer -= dt;
+      if (s.timer <= 0) {
+        s.timer += shell.every;
+        e.shield = e.maxHp * shell.pct;
+        skillEvent(game, e, 'iceShell');
+      }
+    } else if (e.type === 'jangsanbeom') {
+      const def = ENEMIES.jangsanbeom;
+      s.timer -= dt;
+      if (s.timer <= 0) {
+        s.timer += def.blizzard.every;
+        chillTowers(game, positionAt(game.points, e.dist), def.blizzard.radius, def.blizzard.time);
+        skillEvent(game, e, 'blizzard');
+      }
+      if (!s.cloned && e.hp <= e.maxHp / 2) {
+        s.cloned = true;
+        for (let i = 0; i < def.clones; i++) spawnEnemy(game, 'snowClone', e.waveNumber, Math.max(0, e.dist - 0.4 * i));
+        skillEvent(game, e, 'clones');
+      }
     }
   }
 }
@@ -394,7 +441,7 @@ function updateBossSkills(game, dt) {
 // 무한 모드는 웨이브 목록을 늘 '지금 웨이브 + 1'까지 늘려 둔다. 그래서 다음 웨이브가 언제나 있고 '마지막 웨이브'가 없다
 export function extendEndless(game) {
   if (!game.endless) return;
-  while (game.waves.length <= game.waveNumber) game.waves.push(waveAt(game.waves.length + 1));
+  while (game.waves.length <= game.waveNumber) game.waves.push(waveAt(game.waves.length + 1, game.map));
 }
 
 function startWave(game) {
@@ -425,11 +472,13 @@ function fireTowers(game, dt) {
   for (const tower of game.towers) {
     // 흑룡의 포효에 기절한 동물은 쏘지 않는다
     if (tower.stunUntil > game.time) continue;
+    // 얼어 있으면(서리 귀신·장산범) 공격이 느려진다
+    const tdt = tower.chillUntil > game.time ? dt * CHILL_RATE : dt;
     if (tower.mythic) {
-      fireMythic(game, tower, targets, dt);
+      fireMythic(game, tower, targets, tdt);
       continue;
     }
-    tower.cooldown -= dt;
+    tower.cooldown -= tdt;
     if (tower.cooldown > 0) continue;
     const stats = effectiveStats(game, tower);
     // 코끼리·뱀은 날아다니는 적을 겨누지도, 범위 공격으로 맞히지도 못한다
@@ -531,6 +580,11 @@ function resolveEnemies(game) {
       creditKill(game, e);
       spreadPoison(game, e);
       if (def.golden) game.counters.golden += 1;
+      if (def.chill) {
+        const at = positionAt(game.points, e.dist);
+        const n = chillTowers(game, at, def.chill.radius, def.chill.time);
+        game.events.push({ type: 'chill', r: def.chill.radius, count: n, ...at });
+      }
       game.events.push({ type: 'death', enemy: e.type, reward, ...positionAt(game.points, e.dist) });
       if (def.splitInto) {
         for (let i = 0; i < def.splitInto.count; i++) {
@@ -589,6 +643,7 @@ function substep(game, dt) {
     spawnEnemy(game, s.type, s.wave);
   }
   updateBossSkills(game, dt);
+  updateGrowth(game, dt);
   updateHealers(game, dt);
   for (const e of game.enemies) {
     // 독 피해는 독을 건 동물(뱀) 몫

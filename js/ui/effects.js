@@ -19,6 +19,7 @@ export const ENEMY_COLORS = {
   soldier: '#5fbf4a', runner: '#e0453a', tank: '#8d99a3', shield: '#eceff1',
   splitter: '#a85be0', mini: '#a85be0', boss: '#c8302a', golden: '#ffd23f', bat: '#7a4aa0', healer: '#3f9a52',
   slimeKing: '#5fd35a', lich: '#8a4fd0', lavaGolem: '#ff7a1a', shadowWolf: '#3a3a4a', dragon: '#2a2a36',
+  snowball: '#e8f2fb', frost: '#9fd8ff', changgwi: '#7fb8e0', jangsanbeom: '#f4f8fc', snowClone: '#f4f8fc',
 };
 const GOLD = ['#ffd23f', '#fff3b0', '#ffb703'];
 // 발사체가 닿는 순간 튀는 파편: 다람쥐 도토리 껍질, 코끼리 물보라, 펭귄 얼음 조각, 독수리 금빛 섬광, 뱀 독 거품
@@ -31,7 +32,9 @@ const IMPACT = {
 };
 const RAINBOW = ['#ff5e5e', '#ffb03b', '#ffe94d', '#6bff8a', '#4fc3ff', '#b77dff'];
 // 보스 능력 문구
-const SKILLS = ['rage', 'split', 'summon', 'dash', 'roar'];
+const SKILLS = ['rage', 'split', 'summon', 'dash', 'roar', 'iceShell', 'blizzard', 'clones'];
+// 얼음 능력(§91)은 하늘색 고리
+const ICY = new Set(['iceShell', 'blizzard', 'clones']);
 
 // 화면 효과 전용 난수. 소환 같은 게임 규칙의 무작위(Math.random)와 섞이지 않게 따로 쓴다.
 export function effectRng(seed) {
@@ -144,10 +147,17 @@ export function createEffects(rng = effectRng(Date.now())) {
           shake(1, now);
         }
       } else if (ev.type === 'bossSkill') {
-        const roar = ev.skill === 'roar';
-        add({ kind: 'text', x: ev.x, y: ev.y, text: SKILLS.includes(ev.skill) ? t(`fx.${ev.skill}`) : '!', big: roar, warn: true, t: now, life: LIFE.text });
-        add({ kind: 'ring', x: ev.x, y: ev.y, color: roar ? '#ff3b30' : '#ff9f43', big: roar, reach: roar ? 2.5 : 0.8, t: now, life: LIFE.ring });
+        const roar = ev.skill === 'roar' || ev.skill === 'blizzard';
+        const icy = ICY.has(ev.skill);
+        add({ kind: 'text', x: ev.x, y: Math.max(ev.y, TOP_TEXT_Y), text: SKILLS.includes(ev.skill) ? t(`fx.${ev.skill}`) : '!', big: roar, warn: !icy, t: now, life: LIFE.text });
+        add({ kind: 'ring', x: ev.x, y: ev.y, color: icy ? '#7fd0ff' : roar ? '#ff3b30' : '#ff9f43', big: roar, reach: roar ? 2.5 : 0.8, t: now, life: LIFE.ring });
+        if (icy) burst(ev.x, ev.y, roar ? 26 : 12, ['#ffffff', '#bff0ff', '#7fd0ff'], roar ? 3 : 1.8, 0.08, now);
         if (roar) shake(0.6, now);
+      } else if (ev.type === 'chill') {
+        // 서리 귀신이 쓰러지며 뿜는 찬바람(§91)
+        add({ kind: 'ring', x: ev.x, y: ev.y, color: '#bff0ff', big: false, reach: ev.r, t: now, life: LIFE.ring });
+        burst(ev.x, ev.y, 10, ['#ffffff', '#bff0ff'], 1.6, 0.06, now);
+        if (ev.count) add({ kind: 'text', x: ev.x, y: Math.max(ev.y, TOP_TEXT_Y), text: t('fx.chill'), big: false, t: now, life: LIFE.text });
       } else if (ev.type === 'mythic') {
         add({ kind: 'ring', x: ev.x, y: ev.y, color: '#ff5ec4', big: true, reach: 2.2, t: now, life: LIFE.ring * 2 });
         burst(ev.x, ev.y, 30, RAINBOW, 3, 0.11, now);
