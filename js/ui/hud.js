@@ -19,11 +19,12 @@ import {
 } from '../i18n.js';
 import { DEX_IDS, DEX_MAX, DEX_BONUS, dexProgress } from '../core/dex.js';
 import { setRich, iconize, iconHTML, richText } from './icons.js';
-import { ACHIEVEMENTS, progressOf } from '../core/achievements.js';
+import { ACHIEVEMENTS, progressOf, achPoints, claimedTiers, tierCount, nextChest, claimable, seenEnemies } from '../core/achievements.js';
+import { DEX_ENEMIES } from '../data/achLines.js';
 import { playTarget } from './menuPlay.js';
 import { createMenuHero, paintMythic } from './menuHero.js';
 import { waveButton } from './battleHud.js';
-import { lobbyBadges, hasNewAch, achDoneCount, focusTarget, newAchCount, timeLeft, leadMythic } from './lobby.js';
+import { lobbyBadges, focusTarget, newAchCount, timeLeft, leadMythic } from './lobby.js';
 import { drawMinhwaBoard } from './minhwaBoard.js';
 
 const stars = (n) => '⭐'.repeat(n) + '☆'.repeat(3 - n);
@@ -45,7 +46,8 @@ export function createHud(root, handlers) {
     btnSell: $('btn-sell'), btnCloseInfo: $('btn-close-info'),
     result: $('result'), resultTitle: $('result-title'), resultStars: $('result-stars'),
     resultDetail: $('result-detail'), resultStats: $('result-stats'), resultRewards: $('result-rewards'), resultAch: $('result-ach'),
-    btnAch: $('btn-ach'), ach: $('ach'), achList: $('ach-list'), btnCloseAch: $('btn-close-ach'),
+    btnAch: $('btn-ach'), ach: $('ach'), achList: $('ach-list'), achSum: $('ach-sum'), achTabs: $('ach-tabs'), achMsg: $('ach-msg'),
+    dexTabs: $('dex-tabs'), dexSum: $('dex-sum'), dexHelp: $('dex-help'), dexDetail: $('dex-detail'), btnCloseAch: $('btn-close-ach'),
     badgeDex: $('badge-dex'), badgeStars: $('badge-stars'), badgeCoins: $('badge-coins'),
     shop: $('shop'), btnShop: $('btn-shop'), btnCloseShop: $('btn-close-shop'), shopCoins: $('shop-coins'), shopTabs: $('shop-tabs'),
     shopHelp: $('shop-help'), shopList: $('shop-list'), shopMsg: $('shop-msg'), resultCoins: $('result-coins'), dots: $('map-dots'), achDot: root.querySelector('#btn-ach .new-dot'),
@@ -371,7 +373,7 @@ export function createHud(root, handlers) {
   el.btnMapOk.addEventListener('click', closeMaps);
   el.mapPop.addEventListener('click', (e) => { if (e.target === el.mapPop) closeMaps(); });
   el.btnEndless.addEventListener('click', () => { if (el.btnEndless.dataset.map) handlers.onStartEndless(el.btnEndless.dataset.map); });
-  el.btnAchReward.addEventListener('click', () => { el.btnAch.click(); el.achTag.hidden = true; });
+  el.btnAchReward.addEventListener('click', () => el.btnAch.click());
   let lead = 'cheonma';
   function paintLead() {
     hero.setLead(lead);
@@ -533,8 +535,7 @@ export function createHud(root, handlers) {
   const nameOf = unitName;
   const iconOf = (id) => MYTHICS[id]?.icon ?? TOWERS[id].emoji;
   // 도감 그림: 동물은 성체, 신화는 신화 그림
-  function dexArt(id, size) {
-    const src = MYTHICS[id] ? bakeMythics()[id] : bakeAnimals()[id][2];
+  function artCanvas(src, size) {
     const c = document.createElement('canvas');
     // 정령 그림은 화면 해상도만큼 크게 구워 매끈하게 보이게 한다 (CSS가 크기를 정한다)
     const k = isSmooth(src) ? Math.ceil(window.devicePixelRatio || 1) : 1;
@@ -546,57 +547,210 @@ export function createHud(root, handlers) {
     ctx.drawImage(src, 0, 0, size * k, size * k);
     return c;
   }
+  const dexArt = (id, size) => artCanvas(MYTHICS[id] ? bakeMythics()[id] : bakeAnimals()[id][2], size);
 
-  // 메뉴의 도감 창: 동물 5종과 신화 5종의 레벨, 다음 레벨까지 모은 장수, 지금 피해 보너스
-  let dexCollection = {};
-  function renderDex() {
-    el.dexList.replaceChildren(...DEX_IDS.map((id) => {
-      const count = dexCollection[id] ?? 0;
-      const { level, have, need } = dexProgress(id, count);
-      const row = document.createElement('div');
-      row.className = `dex-row${MYTHICS[id] ? ' mythic' : ''}${count ? '' : ' unseen'}`;
-      const art = dexArt(id, 44);
-      art.className = 'dex-art';
-      const info = document.createElement('div');
-      info.className = 'dex-info';
-      const max = level >= DEX_MAX;
-      info.innerHTML = `<div class="dex-name">${nameOf(id)}${MYTHICS[id] ? ` <small>${t('dex.mythicTag')}</small>` : ''}<b class="dex-lv">${max ? 'MAX' : `Lv.${level}`}</b></div>`
-        + `<div class="dex-bar"><span style="width:${max ? 100 : (have / need) * 100}%"></span></div>`
-        + `<div class="dex-sub">${max ? t('dex.maxLevel') : t('dex.next', { have, need })} · ${t('dex.bonus', { pct: Math.round(level * DEX_BONUS * 100) })} · ${t('dex.count', { count })}</div>`;
-      // 동물은 각성 특성 두 개를 보여 준다(§80)
-      if (TRAITS[id]) {
-        info.insertAdjacentHTML('beforeend', `<div class="dex-traits"><div class="dex-traits-title">${iconize(t('dex.traits'))}</div>`
-          + ['a', 'b'].map((k) => `<div class="dex-trait">${iconize(TRAITS[id][k].icon)}<span><b>${traitName(id, k)}</b> ${traitDesc(id, k)}</span></div>`).join('')
-          + '</div>');
-      }
-      row.append(art, info);
-      return row;
-    }));
+  // 메뉴의 도감 창(§98): 정령·신수·요괴 탭, 카드 칸(안 만난 것은 그림자), 누르면 자세히
+  let dexSave = { collection: {}, totals: {} };
+  let dexTab = 'spirits';
+  const SPIRITS = Object.keys(TOWERS);
+  const BEASTS = Object.keys(MYTHICS);
+  const enemyArt = (id, size) => artCanvas(bakeSprites()[ENEMY_LOOK[id].sprite][0], size);
+  const killsOf = (id) => dexSave.totals?.enemyKills?.[id] ?? 0;
+  const countOf = (id) => dexSave.collection?.[id] ?? 0;
+  function dexTabs() {
+    const spiritsHave = SPIRITS.filter((id) => countOf(id)).length;
+    const beastsHave = BEASTS.filter((id) => countOf(id)).length;
+    const counts = { spirits: [spiritsHave, SPIRITS.length], mythics: [beastsHave, BEASTS.length], yokai: [seenEnemies(dexSave), DEX_ENEMIES.length] };
+    for (const tab of el.dexTabs.children) {
+      const k = tab.dataset.tab;
+      const on = k === dexTab;
+      tab.classList.toggle('on', on);
+      tab.setAttribute('aria-selected', String(on));
+      setText(tab, t('dex.tabCount', { name: t(`dex.tab.${k}`), have: counts[k][0], total: counts[k][1] }));
+    }
+    const all = SPIRITS.length + BEASTS.length + DEX_ENEMIES.length;
+    const pct = Math.round(((spiritsHave + beastsHave + counts.yokai[0]) / all) * 100);
+    const total = DEX_IDS.reduce((s, id) => s + dexProgress(id, countOf(id)).level, 0);
+    const sub = dexTab === 'yokai' ? t('dex.yokaiSum', { have: counts.yokai[0], total: DEX_ENEMIES.length }) : t('dex.levelSum', { total, max: DEX_IDS.length * DEX_MAX });
+    el.dexSum.innerHTML = `<b>${t('dex.progress', { pct })}</b><div class="dex-bar"><span style="width:${pct}%"></span></div><small></small>`;
+    setText(el.dexSum.querySelector('small'), sub);
+    el.dexHelp.hidden = dexTab === 'yokai';
   }
-  el.btnDex.addEventListener('click', () => { renderDex(); el.dex.hidden = false; });
+  function dexCard(id) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.id = id;
+    const yokai = dexTab === 'yokai';
+    const seen = yokai ? killsOf(id) > 0 : countOf(id) > 0;
+    b.className = `dex-card${MYTHICS[id] ? ' mythic' : ''}${yokai && ENEMIES[id].boss ? ' boss' : ''}${seen ? '' : ' unseen'}`;
+    const art = yokai ? enemyArt(id, 48) : dexArt(id, 48);
+    art.className = 'dex-art';
+    const name = document.createElement('b');
+    // 안 만난 신수·요괴는 이름도 숨긴다 (정령은 처음부터 쓰니 이름은 보인다)
+    setText(name, seen || (!yokai && !MYTHICS[id]) ? (yokai ? enemyName(id) : nameOf(id)) : '???');
+    const lv = document.createElement('small');
+    lv.className = 'dex-lv';
+    if (yokai) setText(lv, seen ? t('dex.kills', { n: killsOf(id) }) : t('dex.unseen'));
+    else {
+      const { level, have, need } = dexProgress(id, countOf(id));
+      setText(lv, seen ? (level >= DEX_MAX ? 'MAX' : `Lv.${level}`) : MYTHICS[id] ? t('dex.unseen') : '?');
+      if (seen) b.insertAdjacentHTML('beforeend', '');
+      b.dataset.pct = String(level >= DEX_MAX ? 100 : Math.round((have / need) * 100));
+    }
+    b.append(art, name, lv);
+    if (!yokai) {
+      const bar = document.createElement('i');
+      bar.className = 'dex-mini';
+      bar.innerHTML = `<span style="width:${b.dataset.pct}%"></span>`;
+      b.append(bar);
+    }
+    b.addEventListener('click', () => openDexDetail(id));
+    return b;
+  }
+  function renderDex() {
+    el.dexDetail.hidden = true;
+    el.dexList.hidden = false;
+    dexTabs();
+    const ids = dexTab === 'spirits' ? SPIRITS : dexTab === 'mythics' ? BEASTS : DEX_ENEMIES;
+    el.dexList.classList.toggle('yokai', dexTab === 'yokai');
+    el.dexList.replaceChildren(...ids.map(dexCard));
+  }
+  const box = (title, html) => `<div class="dd-box"><b class="dd-title">${title}</b>${html}</div>`;
+  function openDexDetail(id) {
+    const yokai = dexTab === 'yokai';
+    const d = el.dexDetail;
+    d.replaceChildren();
+    const back = document.createElement('button');
+    back.type = 'button';
+    back.className = 'btn dd-back';
+    setText(back, t('dex.back'));
+    back.addEventListener('click', () => { d.hidden = true; el.dexList.hidden = false; el.dexSum.hidden = false; el.dexTabs.hidden = false; el.dexHelp.hidden = yokai; });
+    const head = document.createElement('div');
+    head.className = 'dd-head';
+    const seen = yokai ? killsOf(id) > 0 : countOf(id) > 0;
+    const art = yokai ? enemyArt(id, 120) : dexArt(id, 120);
+    art.className = `dd-art${seen || !MYTHICS[id] && !yokai ? '' : ' unseen'}`;
+    const name = document.createElement('h3');
+    setText(name, seen || (!yokai && !MYTHICS[id]) ? (yokai ? enemyName(id) : nameOf(id)) : '???');
+    head.append(art, name);
+    let html = '';
+    if (yokai) {
+      const def = ENEMIES[id];
+      if (def.boss) name.insertAdjacentHTML('beforeend', ` <small class="dd-tag">${t('dex.boss')}</small>`);
+      if (!seen) html += `<p class="dd-note">${t('dex.notMet')}</p>`;
+      else {
+        html += `<p class="dd-lv">${t('dex.killCount', { n: killsOf(id) })}</p>`;
+        const about = def.boss ? bossSkill(id) : enemyTip(id);
+        if (about) html += box(t('dex.skill'), `<p>${about}</p>`);
+        html += box(t('dex.stat', { hp: def.hp, speed: def.speed }), '');
+      }
+    } else {
+      const { level, have, need } = dexProgress(id, countOf(id));
+      const max = level >= DEX_MAX;
+      html += `<p class="dd-lv">${max ? 'MAX' : `Lv.${level}`} · ${t('dex.bonus', { pct: Math.round(level * DEX_BONUS * 100) })}</p>`
+        + `<div class="dex-bar"><span style="width:${max ? 100 : (have / need) * 100}%"></span></div>`
+        + `<p class="dd-sub">${max ? t('dex.maxLevel') : t('dex.next', { have, need })} · ${t('dex.count', { count: countOf(id) })}</p>`;
+      if (MYTHICS[id]) {
+        html += box(t('dex.story'), `<p>${t(`story.${id}`)}</p><p>${mythicDesc(id)}</p>`);
+        html += box(t('dex.recipe'), `<div class="dd-row">${MYTHICS[id].recipe.map((m, i) => `<span class="dd-stage" data-art="${m}:${RECIPE_LEVELS[i]}"><small>${towerName(m)}</small></span>`).join('')}</div>`);
+        html += box(t('dex.power'), `<p>${iconize(t(`power.${id}`))}</p>`);
+      } else {
+        html += box(t('dex.grow'), `<div class="dd-row">${[0, 1, 2, 3].map((k) => `<span class="dd-stage" data-art="${id}:${k}"><small>${stageName(k)}</small></span>`).join('')}</div>`);
+        html += box(t('dex.story'), `<p>${t(`story.${id}`)}</p>`);
+        html += `<div class="dd-box dex-traits"><b class="dd-title">${iconize(t('dex.traits'))}</b>`
+          + ['a', 'b'].map((k) => `<div class="dex-trait">${iconize(TRAITS[id][k].icon)}<span><b>${traitName(id, k)}</b> ${traitDesc(id, k)}</span></div>`).join('') + '</div>';
+        const uses = BEASTS.filter((m) => MYTHICS[m].recipe.includes(id));
+        html += box(t('dex.inMythics'), `<div class="dd-row">${uses.map((m) => `<span class="dd-stage" data-art="${m}"><small>${mythicName(m)}</small></span>`).join('')}</div>`);
+      }
+    }
+    const body = document.createElement('div');
+    body.className = 'dd-body';
+    body.innerHTML = html;
+    // 작은 그림 칸: data-art="동물:단계" 또는 "신수"
+    for (const s of body.querySelectorAll('.dd-stage')) {
+      const [aid, stage] = s.dataset.art.split(':');
+      const c = stage === undefined ? dexArt(aid, 52) : artCanvas(bakeAnimals()[aid][Number(stage)], 52);
+      c.className = 'dd-mini';
+      s.prepend(c);
+    }
+    d.append(back, head, body);
+    el.dexList.hidden = true;
+    el.dexSum.hidden = true;
+    el.dexTabs.hidden = true;
+    el.dexHelp.hidden = true;
+    d.hidden = false;
+    el.dex.querySelector('.dex-inner').scrollTop = 0;
+  }
+  for (const tab of el.dexTabs.children) tab.addEventListener('click', () => { dexTab = tab.dataset.tab; renderDex(); });
+  el.btnDex.addEventListener('click', () => {
+    el.dexSum.hidden = false; el.dexTabs.hidden = false;
+    renderDex(); el.dex.hidden = false;
+  });
   el.btnCloseDex.addEventListener('click', () => { el.dex.hidden = true; });
   el.dex.addEventListener('click', (e) => { if (e.target === el.dex) el.dex.hidden = true; });
 
-  // 업적 창: 업적마다 아이콘·이름·설명·진행 막대·보상, 이룬 것은 금빛
+  // 로비의 업적 빨간 점·받을 보상 숫자: 받을 수 있는 단계와 열 수 있는 상자 수
+  function paintAchBadge(save) {
+    const n = newAchCount(save);
+    el.achDot.hidden = !n;
+    el.achTag.hidden = !n;
+    el.achTag.textContent = String(n);
+  }
+
+  // 업적 창(§98): 점수·상자, 갈래 탭, 줄마다 단계(I~III)·진행 막대·받기 버튼
   let achSave = null;
-  function renderAch() {
-    el.achList.replaceChildren(...ACHIEVEMENTS.map((a) => {
-      const done = !!achSave.achievements?.[a.id];
-      const { have, goal } = progressOf(achSave, a.id);
+  let achTab = 'battle';
+  const ROMAN = ['I', 'II', 'III'];
+  const achRewardText = (r) => [r.common && `${iconOf('squirrel')}×${r.common}`, r.mythic && `${iconOf('phoenix')}×${r.mythic}`].filter(Boolean).join(' ');
+  function renderAch(msg = '') {
+    const points = achPoints(achSave);
+    const chest = nextChest(achSave);
+    const total = tierCount();
+    const pct = chest.done ? 100 : Math.min(100, (points / chest.points) * 100);
+    el.achSum.innerHTML = `<b></b><div class="dex-bar"><span style="width:${pct}%"></span></div><button type="button" class="btn ach-chest"></button>`;
+    setText(el.achSum.querySelector('b'), t('ach.points', { points, have: claimedTiers(achSave), total }));
+    const cb = el.achSum.querySelector('.ach-chest');
+    setRich(cb, chest.done ? t('ach.chestDone') : chest.ready ? t('ach.chestGo', { coins: chest.coins }) : t('ach.chest', { points: chest.points, coins: chest.coins }));
+    cb.disabled = !chest.ready;
+    cb.classList.toggle('primary', chest.ready);
+    cb.addEventListener('click', () => handlers.onClaimChest?.());
+    for (const tab of el.achTabs.children) {
+      const on = tab.dataset.tab === achTab;
+      tab.classList.toggle('on', on);
+      tab.setAttribute('aria-selected', String(on));
+      const n = claimable(achSave).filter((x) => ACHIEVEMENTS.find((a) => a.id === x.id).cat === tab.dataset.tab).length;
+      tab.classList.toggle('has-new', n > 0);
+    }
+    const lines = ACHIEVEMENTS.filter((a) => a.cat === achTab);
+    // 받을 수 있는 줄이 위로, 다 받은 줄은 아래로
+    const rank = (a) => { const p = progressOf(achSave, a.id); return p.ready ? 0 : p.done ? 2 : 1; };
+    lines.sort((a, b) => rank(a) - rank(b));
+    el.achList.replaceChildren(...lines.map((a) => {
+      const p = progressOf(achSave, a.id);
       const row = document.createElement('div');
-      row.className = `ach-row${done ? ' done' : ''}`;
+      row.className = `ach-row${p.ready ? ' ready' : ''}${p.done ? ' done' : ''}`;
+      row.dataset.id = a.id;
+      const tier = Math.min(p.tier, p.tiers - 1);
+      const roman = p.tiers > 1 ? ` <em class="ach-tier">${ROMAN[tier]}</em>` : '';
+      const reward = a.tiers[tier].reward;
+      const side = p.ready ? `<button type="button" class="btn primary ach-claim">${t('ach.claim')}<small>${achRewardText(reward)}</small></button>`
+        : p.done ? '<span class="ach-ok">✔</span>' : `<span class="ach-rw">${achRewardText(reward)}</span>`;
       row.innerHTML = iconize(`<span class="ach-icon">${a.icon}</span><div class="ach-info">`
-        + `<div class="dex-name">${t(`ach.${a.id}`)}<b class="dex-lv">${done ? t('ach.done') : `${Math.floor(done ? goal : have)}/${goal}`}</b></div>`
-        + `<div class="dex-sub">${t(`ach.${a.id}.desc`)}</div>`
-        + `<div class="dex-bar"><span style="width:${done ? 100 : (have / goal) * 100}%"></span></div>`
-        + `<div class="dex-sub ach-reward">🎁 ${t('ach.reward', a.reward)}</div></div>`);
+        + `<div class="dex-name">${t(`ach.${a.id}`)}${roman}</div>`
+        + `<div class="dex-sub">${t(`ach.${a.id}.desc`, { goal: p.goal })}</div>`
+        + `<div class="dex-bar"><span style="width:${Math.min(100, (p.have / p.goal) * 100)}%"></span></div>`
+        + `<div class="dex-sub">${Math.min(p.have, p.goal)}/${p.goal}</div></div>${side}`);
+      row.querySelector('.ach-claim')?.addEventListener('click', () => handlers.onClaimAch?.(a.id));
       return row;
     }));
+    setRich(el.achMsg, msg);
   }
+  for (const tab of el.achTabs.children) tab.addEventListener('click', () => { achTab = tab.dataset.tab; renderAch(); });
   el.btnAch.addEventListener('click', () => {
+    // 받을 것이 있는 갈래부터 연다
+    const first = claimable(achSave)[0];
+    if (first) achTab = ACHIEVEMENTS.find((a) => a.id === first.id).cat;
     renderAch(); el.ach.hidden = false;
-    el.achDot.hidden = true;
-    handlers.onAchSeen?.(achDoneCount(achSave));
   });
   el.btnCloseAch.addEventListener('click', () => { el.ach.hidden = true; });
   el.ach.addEventListener('click', (e) => { if (e.target === el.ach) el.ach.hidden = true; });
@@ -740,11 +894,13 @@ export function createHud(root, handlers) {
     title.className = 'rs-title';
     setText(title, t('ach.unlocked'));
     el.resultAch.append(title);
+    // §98: 닿은 단계만 알리고, 보상은 업적 창에서 받는다
     for (const u of list) {
       const row = document.createElement('div');
       row.className = 'ach-got';
-      const cards = Object.entries(u.cards).map(([id, n]) => `${iconOf(id)}×${n}`).join(' ');
-      row.innerHTML = iconize(`<b>${u.icon} ${t(`ach.${u.id}`)}</b><span>${cards}</span>`);
+      const line = ACHIEVEMENTS.find((a) => a.id === u.id);
+      const roman = line.tiers.length > 1 ? ` ${['I', 'II', 'III'][u.tier]}` : '';
+      row.innerHTML = iconize(`<b>${u.icon} ${t(`ach.${u.id}`)}${roman}</b><span>${t('ach.ready')}</span>`);
       el.resultAch.append(row);
     }
   }
@@ -824,9 +980,8 @@ export function createHud(root, handlers) {
 
   return {
     // run: 이어할 게임 { name, place, wave } (없으면 null)
-    // achSeen: 업적 창을 마지막으로 열었을 때 이룬 업적 수(빨간 점)
-    showMenu(save, run = null, { achSeen = Infinity, ui = null, today = new Date().toLocaleDateString('sv-SE'), lead: savedLead = null } = {}) {
-      dexCollection = save.collection ?? {};
+    showMenu(save, run = null, { ui = null, today = new Date().toLocaleDateString('sv-SE'), lead: savedLead = null } = {}) {
+      dexSave = save;
       achSave = save;
       lobbySave = save;
       const badges = lobbyBadges(save);
@@ -840,10 +995,7 @@ export function createHud(root, handlers) {
       el.badgeCoins.title = t('lobby.coins');
       el.badgeCoins.setAttribute('aria-label', `${t('lobby.coins')} ${save.shop.coins}`);
       el.shop.hidden = true;
-      el.achDot.hidden = !hasNewAch(save, achSeen);
-      const fresh = newAchCount(save, achSeen === Infinity ? achDoneCount(save) : achSeen);
-      el.achTag.hidden = !fresh;
-      el.achTag.textContent = String(fresh);
+      paintAchBadge(save);
       el.mapPop.hidden = true;
       el.leadPop.hidden = true;
       lead = leadMythic(savedLead);
@@ -945,9 +1097,20 @@ export function createHud(root, handlers) {
       shopSave = save;
       setText(el.badgeCoins, coinText(save.shop.coins));
       el.badgeCoins.setAttribute('aria-label', `${t('lobby.coins')} ${save.shop.coins}`);
-      dexCollection = save.collection ?? {};
+      dexSave = save;
       renderShop();
       setText(el.shopMsg, msg);
+    },
+    // 업적 받기·상자 열기 뒤(§98): 업적 창·엽전 배지·로비 숫자를 다시 그린다. got: { cards } 또는 { coins }
+    refreshAch(save, got = null) {
+      achSave = save; dexSave = save; shopSave = save; lobbySave = save;
+      setText(el.badgeCoins, coinText(save.shop.coins));
+      el.badgeCoins.setAttribute('aria-label', `${t('lobby.coins')} ${save.shop.coins}`);
+      paintAchBadge(save);
+      let msg = '';
+      if (got?.cards) msg = t('ach.got', { cards: Object.entries(got.cards).map(([id, n]) => `${iconOf(id)}${nameOf(id)}×${n}`).join(' ') });
+      else if (got?.coins) msg = t('ach.gotCoins', { coins: got.coins });
+      renderAch(msg);
     },
     showResult({ won, wave, lives, starCount, endless = null, stats = null, rewards = null, achievements = null, coins = null, traits = null, daily = null }) {
       renderCoins(coins);

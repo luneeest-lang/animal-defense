@@ -26,7 +26,7 @@ const check = (s) => {
 
 export function exportCode(save) {
   const body = toB64(JSON.stringify({
-    unlocked: save.unlocked, records: save.records, collection: save.collection ?? {}, achievements: save.achievements ?? {}, totals: save.totals, shop: save.shop, daily: save.daily,
+    unlocked: save.unlocked, records: save.records, collection: save.collection ?? {}, achievements: save.achievements ?? {}, totals: save.totals, shop: save.shop, daily: save.daily, ...(save.achChest ? { achChest: save.achChest } : {}),
   }));
   return `${CODE_PREFIX}${body}.${check(body)}`;
 }
@@ -41,7 +41,7 @@ export function importCode(code) {
     const data = JSON.parse(fromB64(body));
     if (!data || typeof data !== 'object' || typeof data.unlocked !== 'number') return null;
     const raw = JSON.stringify({
-      version: 1, unlocked: data.unlocked, records: data.records, collection: data.collection, achievements: data.achievements, totals: data.totals, shop: data.shop, daily: data.daily,
+      version: 1, unlocked: data.unlocked, records: data.records, collection: data.collection, achievements: data.achievements, totals: data.totals, shop: data.shop, daily: data.daily, achChest: data.achChest,
     });
     return loadSave({ getItem: () => raw });
   } catch {
@@ -65,11 +65,24 @@ export function mergeSaves(a, b) {
     out.collection[id] = max(a.collection?.[id], b.collection?.[id]);
   }
   // 업적은 어느 한쪽이라도 이뤘으면, 누적 기록은 더 큰 쪽(싸워 본 신화는 합집합)
-  out.achievements = { ...(a.achievements ?? {}), ...(b.achievements ?? {}) };
+  // 업적은 받은 단계 수가 큰 쪽, 누적 기록도 큰 쪽(싸워 본 신화는 합집합, 요괴 처치는 종류마다 큰 쪽)
+  out.achievements = {};
+  for (const id of new Set([...Object.keys(a.achievements ?? {}), ...Object.keys(b.achievements ?? {})])) {
+    out.achievements[id] = max(Number(a.achievements?.[id]) || 0, Number(b.achievements?.[id]) || 0);
+  }
+  const chest = max(a.achChest, b.achChest);
+  if (chest) out.achChest = chest;
+  const ta = a.totals ?? {};
+  const tb = b.totals ?? {};
+  const enemyKills = {};
+  for (const id of new Set([...Object.keys(ta.enemyKills ?? {}), ...Object.keys(tb.enemyKills ?? {})])) enemyKills[id] = max(ta.enemyKills?.[id], tb.enemyKills?.[id]);
   out.totals = {
-    kills: max(a.totals?.kills, b.totals?.kills),
-    golden: max(a.totals?.golden, b.totals?.golden),
-    mythicsUsed: [...new Set([...(a.totals?.mythicsUsed ?? []), ...(b.totals?.mythicsUsed ?? [])])],
+    kills: max(ta.kills, tb.kills),
+    golden: max(ta.golden, tb.golden),
+    mythicsUsed: [...new Set([...(ta.mythicsUsed ?? []), ...(tb.mythicsUsed ?? [])])],
+    enemyKills,
+    waves: max(ta.waves, tb.waves), awakens: max(ta.awakens, tb.awakens), mythics: max(ta.mythics, tb.mythics),
+    star3: max(ta.star3, tb.star3), perfect: max(ta.perfect, tb.perfect),
   };
   // 엽전은 더 많은 쪽(더하면 두 번 불러올 때 늘어난다), 무늬는 합집합, 쓰는 무늬·사 둔 도움은 지금 기기(a) 것
   const sa = cleanShop(a.shop);

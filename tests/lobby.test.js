@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { lobbyBadges, hasNewAch, focusTarget } from '../js/ui/lobby.js';
 import { MAPS } from '../js/data/maps.js';
-import { ACHIEVEMENTS } from '../js/core/achievements.js';
 
 const save = (o = {}) => ({ version: 1, unlocked: 1, records: {}, collection: {}, achievements: {}, ...o });
 
@@ -16,11 +15,11 @@ test('로비 배지: 도감 레벨 합·별 합', () => {
   assert.ok(b.dexMax > 0);
 });
 
-test('업적 빨간 점: 본 것보다 이룬 업적이 많을 때만', () => {
-  const s = save({ achievements: { [ACHIEVEMENTS[0].id]: true } });
-  assert.equal(hasNewAch(s, 0), true);
-  assert.equal(hasNewAch(s, 1), false);
-  assert.equal(hasNewAch(save(), 0), false);
+test('업적 빨간 점(§98): 받을 수 있는 단계가 있을 때만, 받으면 사라진다', () => {
+  const s = save({ totals: { kills: 150 } });
+  assert.equal(hasNewAch(s), true);
+  assert.equal(hasNewAch(save({ totals: { kills: 150 }, achievements: { kills: 1 } })), false);
+  assert.equal(hasNewAch(save()), false);
 });
 
 test('넘겨 본 맵: 열린 맵이면 그 맵, 잠긴 맵이면 null', () => {
@@ -47,12 +46,11 @@ test('로비 구성: 탭 막대(도감·업적·상점·설정, 의미 없는 �
 import { newAchCount, timeLeft, leadMythic, stageLineup } from '../js/ui/lobby.js';
 import { MYTHICS } from '../js/data/mythics.js';
 
-test('업적 보상 숫자: 이룬 업적 - 본 업적 (0 아래로 안 내려감)', () => {
-  const s = save({ achievements: { [ACHIEVEMENTS[0].id]: true, [ACHIEVEMENTS[1].id]: true } });
-  assert.equal(newAchCount(s, 0), 2);
-  assert.equal(newAchCount(s, 1), 1);
-  assert.equal(newAchCount(s, 5), 0);
-  assert.equal(newAchCount(s, 'x'), 2);
+test('업적 보상 숫자(§98): 받을 수 있는 단계 수 + 열 수 있는 상자', () => {
+  assert.equal(newAchCount(save({ totals: { kills: 1200 } })), 2);
+  assert.equal(newAchCount(save({ totals: { kills: 1200 }, achievements: { kills: 1 } })), 1);
+  assert.equal(newAchCount(save({ achievements: { kills: 3, bosses: 3, golden: 3, waves: 1 } })), 1, '100점 상자');
+  assert.equal(newAchCount(save()), 0);
 });
 
 test('오늘의 도전 남은 시간: 다음 자정까지 HH:MM:SS', () => {

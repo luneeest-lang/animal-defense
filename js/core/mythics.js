@@ -85,6 +85,7 @@ export function feedMythic(game, fromId, toId) {
   while (stars < MAX_STARS && exp >= STAR_EXP[stars]) {
     exp -= STAR_EXP[stars];
     stars += 1;
+    if (stars >= MAX_STARS && game.counters) game.counters.star3 = (game.counters.star3 ?? 0) + 1;
     game.events.push({ type: 'mythicStar', mythic: to.type, towerId: to.id, stars, ...center(to) });
   }
   to.stars = stars;

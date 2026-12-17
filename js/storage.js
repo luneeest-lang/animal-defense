@@ -3,13 +3,14 @@ import { WAVE_COUNT } from './core/waves.js';
 import { DEX_IDS } from './core/dex.js';
 import { defaultShop, cleanShop } from './core/shop.js';
 import { defaultDaily, cleanDaily } from './core/daily.js';
+import { ACH_LINES, LEGACY, ACH_CHESTS, DEX_ENEMIES } from './data/achLines.js';
 
 export const SAVE_KEY = 'td-save-v1';
 // 진행 중인 한 판(이어하기). 내용 검사는 core/snapshot.js의 restoreGame이 한다
 export const RUN_KEY = 'td-run-v1';
 
 export function defaultSave() {
-  return { version: 1, unlocked: 1, records: {}, collection: {}, achievements: {}, totals: { kills: 0, golden: 0, mythicsUsed: [] }, shop: defaultShop(), daily: defaultDaily() };
+  return { version: 1, unlocked: 1, records: {}, collection: {}, achievements: {}, totals: emptyTotals(), shop: defaultShop(), daily: defaultDaily() };
 }
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
@@ -39,19 +40,30 @@ function cleanCollection(raw) {
   return out;
 }
 
-// 업적 { id: true }과 누적 기록. 모르는 업적·이상한 값은 버린다 (업적 목록은 core/achievements.js, 순환 import를 피해 이름만 둔다)
-const ACHIEVEMENT_IDS = ['firstClear', 'allMaps', 'perfect', 'allStars', 'firstAwaken', 'firstMythic', 'allMythics', 'endless40', 'endless60', 'kills1000', 'golden10', 'dexMax'];
+// 업적 { 줄 id: 받은 단계 수 }과 누적 기록(§98). 모르는 업적·이상한 값은 버린다.
+// 예전 저장의 { 옛 id: true }는 LEGACY로 새 줄의 단계 수로 바꾼다 (업적 목록은 data/achLines.js)
 const MYTHIC_IDS = ['phoenix', 'gumiho', 'cheonma', 'haetae', 'girin'];
+export const emptyTotals = () => ({ kills: 0, golden: 0, mythicsUsed: [], enemyKills: {}, waves: 0, awakens: 0, mythics: 0, star3: 0, perfect: 0 });
 function cleanAchievements(raw) {
   const out = {};
-  if (raw && typeof raw === 'object') for (const id of ACHIEVEMENT_IDS) if (raw[id] === true) out[id] = true;
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [old, [id, n]] of Object.entries(LEGACY)) if (raw[old] === true) out[id] = Math.max(out[id] ?? 0, n);
+  for (const a of ACH_LINES) {
+    if (isNum(raw[a.id]) && raw[a.id] >= 1) out[a.id] = Math.max(out[a.id] ?? 0, Math.min(a.tiers.length, Math.floor(raw[a.id])));
+  }
   return out;
 }
 function cleanTotals(raw) {
   const ok = (v) => (isNum(v) && v > 0 ? Math.floor(v) : 0);
   const used = Array.isArray(raw?.mythicsUsed) ? MYTHIC_IDS.filter((id) => raw.mythicsUsed.includes(id)) : [];
-  return { kills: ok(raw?.kills), golden: ok(raw?.golden), mythicsUsed: used };
+  const enemyKills = {};
+  for (const id of DEX_ENEMIES) if (ok(raw?.enemyKills?.[id])) enemyKills[id] = ok(raw.enemyKills[id]);
+  return {
+    kills: ok(raw?.kills), golden: ok(raw?.golden), mythicsUsed: used, enemyKills,
+    waves: ok(raw?.waves), awakens: ok(raw?.awakens), mythics: ok(raw?.mythics), star3: ok(raw?.star3), perfect: ok(raw?.perfect),
+  };
 }
+const cleanChest = (v) => (isNum(v) && v >= 1 ? Math.min(ACH_CHESTS.length, Math.floor(v)) : 0);
 
 export function loadSave(store) {
   try {
@@ -69,6 +81,7 @@ export function loadSave(store) {
       totals: cleanTotals(data.totals),
       shop: cleanShop(data.shop),
       daily: cleanDaily(data.daily),
+      ...(cleanChest(data.achChest) ? { achChest: cleanChest(data.achChest) } : {}),
     };
   } catch {
     return defaultSave();

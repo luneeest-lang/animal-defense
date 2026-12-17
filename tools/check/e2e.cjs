@@ -159,15 +159,20 @@ async function flow(b, label, viewport, locale, url) {
   await m.click('#set-music'); await m.waitForTimeout(100);
   await m.click('#btn-close-settings'); await m.waitForTimeout(150);
   check('로비: 설정 창 배경음 스위치·닫기', musicOff && !(await m.isVisible('#settings')));
+  // §98: 받을 업적 단계가 있으면 빨간 점, 업적 창에서 받기를 누르면 카드가 들어오고 점이 사라진다
   await m.evaluate(() => {
-    localStorage.setItem('td-save-v1', JSON.stringify({ version: 1, unlocked: 2, records: { meadow: { bestWave: 30, stars: 3 } }, collection: {}, achievements: { firstClear: true }, totals: { kills: 0, golden: 0, mythicsUsed: [] } }));
-    localStorage.removeItem('td-ach-seen');
+    localStorage.setItem('td-save-v1', JSON.stringify({ version: 1, unlocked: 2, records: { meadow: { bestWave: 30, stars: 3 } }, collection: {}, achievements: { firstClear: true }, totals: { kills: 150, golden: 0, mythicsUsed: [] } }));
   });
   await m.reload(); await m.waitForTimeout(800);
   const dotBefore = await m.isVisible('#btn-ach .new-dot');
-  await m.click('#btn-ach'); await m.waitForTimeout(150); await m.click('#btn-close-ach'); await m.waitForTimeout(100);
+  await m.click('#btn-ach'); await m.waitForTimeout(200);
+  const claimBtns = await m.locator('#ach-list .ach-claim').count();
+  await m.click('#ach-list .ach-claim'); await m.waitForTimeout(200);
+  const gotMsg = await m.textContent('#ach-msg');
+  const claimed = await m.evaluate(() => { const s = JSON.parse(localStorage.getItem('td-save-v1')); return { k: s.achievements.kills, cards: Object.values(s.collection).reduce((a, b) => a + b, 0) }; });
+  await m.click('#btn-close-ach'); await m.waitForTimeout(100);
   await m.reload(); await m.waitForTimeout(800);
-  check('로비: 새 업적 빨간 점, 업적 창을 보면 사라진다', dotBefore && !(await m.isVisible('#btn-ach .new-dot')));
+  check('로비: 받을 업적이 있으면 빨간 점, 받기를 누르면 카드가 들어오고 점이 사라진다', dotBefore && claimBtns === 1 && /받았어요/.test(gotMsg) && claimed.k === 1 && claimed.cards === 3 && !(await m.isVisible('#btn-ach .new-dot')), JSON.stringify({ dotBefore, claimBtns, gotMsg, claimed }));
   const playBefore = await m.textContent('#btn-play');
   await m.click('#btn-maps'); await m.waitForTimeout(300);
   await m.evaluate(() => { const l = document.getElementById('map-list'); const c = l.querySelector('.map-slide[data-map="meadow"]'); l.scrollLeft = c.offsetLeft - (l.clientWidth - c.offsetWidth) / 2; });
@@ -347,10 +352,30 @@ async function flow(b, label, viewport, locale, url) {
     check(`결과 ${label}: 이번 판 특성 2개가 보이고 글자가 읽힌다`, chips === 2 && lowT.length === 0 && hanR.length === 0, [chips, ...lowT, ...hanR].slice(0, 3).join(', '));
     await rp2.goto(BASE); await rp2.waitForTimeout(600);
     await rp2.click('#btn-dex'); await rp2.waitForTimeout(400);
-    const rows = await rp2.locator('#dex-list .dex-traits').count();
+    const cardsN = await rp2.locator('#dex-list .dex-card').count();
+    await rp2.click('#dex-list .dex-card[data-id="squirrel"]'); await rp2.waitForTimeout(300);
+    const traitsN = await rp2.locator('#dex-detail .dex-trait').count();
+    const stages = await rp2.locator('#dex-detail .dd-stage').count();
     const lowD = await lowContrast(rp2, '#dex');
     const hanD = loc === 'en-US' ? await hangulIn(rp2) : [];
-    check(`도감 ${label}: 동물 5종마다 특성 두 개, 글자가 읽힌다`, rows === 5 && (await rp2.locator('#dex-list .dex-trait').count()) === 10 && lowD.length === 0 && hanD.length === 0 && rerr.length === 0, [rows, ...lowD, ...hanD, ...rerr].slice(0, 3).join(', '));
+    check(`도감 ${label}: 정령 5칸, 누르면 자세히(4단계 모습·특성 두 개·신수), 글자가 읽힌다`, cardsN === 5 && traitsN === 2 && stages === 7 && lowD.length === 0 && hanD.length === 0 && rerr.length === 0, [cardsN, traitsN, stages, ...lowD, ...hanD, ...rerr].slice(0, 3).join(', '));
+    // §98 요괴 탭과 업적 갈래
+    await rp2.click('.dd-back'); await rp2.click('#dex-tabs [data-tab="yokai"]'); await rp2.waitForTimeout(250);
+    const yokaiN = await rp2.locator('#dex-list .dex-card').count();
+    await rp2.click('#dex-list .dex-card >> nth=0'); await rp2.waitForTimeout(250);
+    const lowY = await lowContrast(rp2, '#dex');
+    await rp2.click('#btn-close-dex'); await rp2.waitForTimeout(150);
+    await rp2.click('#btn-ach'); await rp2.waitForTimeout(250);
+    const achTabs = await rp2.locator('#ach-tabs .shop-tab').count();
+    let achRows = 0;
+    const lowA = [];
+    for (const tab of ['battle', 'collect', 'challenge']) {
+      await rp2.click(`#ach-tabs [data-tab="${tab}"]`); await rp2.waitForTimeout(150);
+      achRows += await rp2.locator('#ach-list .ach-row').count();
+      lowA.push(...await lowContrast(rp2, '#ach'));
+    }
+    const hanA = loc === 'en-US' ? await hangulIn(rp2) : [];
+    check(`도감·업적 ${label}: 요괴 20칸, 업적 갈래 3개에 16줄, 글자가 읽힌다`, yokaiN === 20 && achTabs === 3 && achRows === 16 && lowY.length === 0 && lowA.length === 0 && hanA.length === 0 && rerr.length === 0, [yokaiN, achRows, ...lowY, ...lowA, ...hanA, ...rerr].slice(0, 4).join(', '));
     await rp2.close();
   }
   // 휴대폰을 가로로 돌리면 세로로 돌려 달라는 안내가 화면을 덮는다(§77). 세로에서는 보이지 않는다

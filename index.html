@@ -141,8 +141,15 @@
             <h2 data-i18n="ach.title">🏆 업적</h2>
             <button id="btn-close-ach" class="btn" type="button" aria-label="닫기" data-i18n-label="common.close">✕</button>
           </div>
-          <p class="dex-help" data-i18n="ach.help">업적을 이루면 도감 카드를 받아요. 판이 끝날 때 확인해요.</p>
+          <div id="ach-sum" class="dex-sum"></div>
+          <div id="ach-tabs" class="shop-tabs dex-tabs" role="tablist">
+            <button type="button" class="shop-tab on" data-tab="battle" data-i18n="ach.cat.battle">전투</button>
+            <button type="button" class="shop-tab" data-tab="collect" data-i18n="ach.cat.collect">모으기</button>
+            <button type="button" class="shop-tab" data-tab="challenge" data-i18n="ach.cat.challenge">도전</button>
+          </div>
+          <p class="dex-help" data-i18n="ach.help">업적은 판이 끝날 때 확인해요.</p>
           <div id="ach-list"></div>
+          <p id="ach-msg" class="shop-msg" aria-live="polite"></p>
         </div>
       </div>
       <div id="dex" hidden>
@@ -151,8 +158,15 @@
             <h2 data-i18n="dex.title">📖 도감</h2>
             <button id="btn-close-dex" class="btn" type="button" aria-label="닫기" data-i18n-label="common.close">✕</button>
           </div>
-          <p class="dex-help" data-i18n="dex.help">보통 판 30웨이브를 깨면 카드를 받아요. 어려운 맵일수록, 별이 많을수록 많이 받고 신화 카드는 중급·고급에서만 나와요. 같은 카드를 모으면 도감 레벨이 오르고, 레벨마다 그 동물의 피해가 3%씩 영구히 올라요(최대 10레벨).</p>
-          <div id="dex-list"></div>
+          <div id="dex-tabs" class="shop-tabs dex-tabs" role="tablist">
+            <button type="button" class="shop-tab on" data-tab="spirits"></button>
+            <button type="button" class="shop-tab" data-tab="mythics"></button>
+            <button type="button" class="shop-tab" data-tab="yokai"></button>
+          </div>
+          <div id="dex-sum" class="dex-sum"></div>
+          <div id="dex-list" class="dex-grid"></div>
+          <p id="dex-help" class="dex-help" data-i18n="dex.help">보통 판 30웨이브를 깨면 카드를 받아요.</p>
+          <div id="dex-detail" class="dex-detail" hidden></div>
         </div>
       </div>
     </section>

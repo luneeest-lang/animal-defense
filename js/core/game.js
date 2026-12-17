@@ -72,7 +72,8 @@ export function createGame(map, waves = buildWaves(map), { endless = false, dex 
     lastMission: null,
     waveLeaked: false, // 이번 웨이브에 생명을 잃었는지 (무손실 미션)
     // 미션 진행을 세는 카운터
-    counters: { kills: 0, golden: 0, skips: 0, upgrades: 0, awakens: 0, mythics: 0 },
+    counters: { kills: 0, golden: 0, skips: 0, upgrades: 0, awakens: 0, mythics: 0, star3: 0 },
+    killsBy: {}, // §98 요괴 도감: 종류마다 처치 수
     // 결과 화면 통계 (core/stats.js). playTime은 화면(main.js)이 실제 흐른 시간으로 센다
     stats: emptyStats(),
     // 카드로 얻은 효과
@@ -588,6 +589,7 @@ function resolveEnemies(game) {
       const reward = Math.round((def.reward + game.mods.bounty + (e.bonusGold ?? 0)) * ruleGold);
       game.gold += reward;
       game.counters.kills += 1;
+      game.killsBy[e.type] = (game.killsBy[e.type] ?? 0) + 1;
       creditKill(game, e);
       spreadPoison(game, e);
       if (def.golden) game.counters.golden += 1;

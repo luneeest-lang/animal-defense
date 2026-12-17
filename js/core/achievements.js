@@ -1,49 +1,102 @@
-// 업적: 판이 끝날 때 확인하고, 처음 달성하면 도감 카드를 준다(core/dex.js의 addCards).
-// 저장: save.achievements { id: true }, save.totals { kills, golden, mythicsUsed: [신화 id] } (판을 넘어 쌓이는 기록)
+// 업적(§98): 줄마다 단계(I→II→III)가 있고, 판이 끝날 때 누적 기록을 더한 뒤 닿은 단계를 알려 준다.
+// 보상(도감 카드)은 업적 창에서 '받기'를 눌러 한 단계씩 받는다. 받은 단계마다 업적 점수 10점, 점수 상자에서 엽전.
+// 저장: save.achievements { 줄 id: 받은 단계 수 }, save.achChest(받은 점수 상자 수),
+//       save.totals { kills, golden, mythicsUsed, enemyKills{요괴: 수}, waves, awakens, mythics, star3, perfect }
 import { TOWERS } from '../data/towers.js';
 import { MYTHICS } from '../data/mythics.js';
 import { MAPS } from '../data/maps.js';
+import { ENEMIES } from '../data/enemies.js';
+import { ACH_LINES, ACH_POINTS, ACH_CHESTS, DEX_ENEMIES } from '../data/achLines.js';
 import { addCards, dexProgress } from './dex.js';
+import { addCoins } from './shop.js';
+import { emptyTotals } from '../storage.js';
 
-const maxStars = 3 * MAPS.length;
 const clearedMaps = (save) => MAPS.filter((m) => save.records?.[m.id]?.stars > 0).length;
 const totalStars = (save) => MAPS.reduce((s, m) => s + (save.records?.[m.id]?.stars ?? 0), 0);
 const endlessBest = (save) => Math.max(0, ...MAPS.map((m) => save.records?.[m.id]?.endlessBest ?? 0));
 const maxDexLevel = (save) => Math.max(0, ...Object.entries(save.collection ?? {}).map(([id, n]) => dexProgress(id, n).level));
+const tot = (save, k) => save.totals?.[k] ?? 0;
+const kills = (save) => save.totals?.enemyKills ?? {};
+export const seenEnemies = (save) => DEX_ENEMIES.filter((id) => kills(save)[id] > 0).length;
+const bossKills = (save) => Object.entries(kills(save)).filter(([id]) => ENEMIES[id]?.boss).reduce((s, [, n]) => s + n, 0);
 
-// have(save, ctx): 지금까지 이룬 정도. ctx(이번 판)는 메뉴에서 볼 때 없다
-export const ACHIEVEMENTS = [
-  { id: 'firstClear', icon: '🚩', goal: 1, reward: { common: 4 }, have: (s) => Math.min(1, clearedMaps(s)) },
-  { id: 'allMaps', icon: '🏆', goal: MAPS.length, reward: { mythic: 2 }, have: (s) => clearedMaps(s) },
-  { id: 'perfect', icon: '❤️', goal: 1, reward: { common: 6 }, have: (s, c) => (c?.won && !c.endless && c.game.lives >= 20 ? 1 : 0) },
-  { id: 'allStars', icon: '⭐', goal: maxStars, reward: { mythic: 3 }, have: (s) => totalStars(s) },
-  { id: 'firstAwaken', icon: '👑', goal: 1, reward: { common: 2 }, have: (s, c) => Math.min(1, c?.game.counters.awakens ?? 0) },
-  { id: 'firstMythic', icon: '✨', goal: 1, reward: { common: 4 }, have: (s, c) => Math.min(1, c?.game.counters.mythics ?? 0) },
-  { id: 'allMythics', icon: '🔥', goal: Object.keys(MYTHICS).length, reward: { mythic: 3 }, have: (s) => s.totals?.mythicsUsed?.length ?? 0 },
-  { id: 'endless40', icon: '♾️', goal: 40, reward: { common: 6 }, have: (s) => endlessBest(s) },
-  { id: 'endless60', icon: '♾️', goal: 60, reward: { mythic: 3 }, have: (s) => endlessBest(s) },
-  { id: 'kills1000', icon: '⚔️', goal: 1000, reward: { common: 6 }, have: (s) => s.totals?.kills ?? 0 },
-  { id: 'golden10', icon: '🪙', goal: 10, reward: { mythic: 1 }, have: (s) => s.totals?.golden ?? 0 },
-  { id: 'dexMax', icon: '📖', goal: 10, reward: { mythic: 2 }, have: (s) => maxDexLevel(s) },
-  // 설산(§91) 첫 승리
-  { id: 'snowClear', icon: '❄️', goal: 1, reward: { mythic: 2 }, have: (s) => (s.records?.snow?.stars > 0 ? 1 : 0) },
-];
+// 줄마다 지금까지 이룬 정도
+const HAVE = {
+  kills: (s) => tot(s, 'kills'),
+  bosses: bossKills,
+  golden: (s) => tot(s, 'golden'),
+  waves: (s) => tot(s, 'waves'),
+  awakens: (s) => tot(s, 'awakens'),
+  mythics: (s) => tot(s, 'mythics'),
+  allMythics: (s) => s.totals?.mythicsUsed?.length ?? 0,
+  star3: (s) => tot(s, 'star3'),
+  dexMax: maxDexLevel,
+  monsters: seenEnemies,
+  firstClear: (s) => Math.min(1, clearedMaps(s)),
+  allMaps: clearedMaps,
+  allStars: totalStars,
+  snowClear: (s) => (s.records?.snow?.stars > 0 ? 1 : 0),
+  endless: endlessBest,
+  perfect: (s) => tot(s, 'perfect'),
+};
+
+export const ACHIEVEMENTS = ACH_LINES.map((a) => ({ ...a, have: HAVE[a.id] }));
 export const ACHIEVEMENT_IDS = ACHIEVEMENTS.map((a) => a.id);
 const byId = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));
+export const tierCount = () => ACHIEVEMENTS.reduce((s, a) => s + a.tiers.length, 0);
 
-export const emptyTotals = () => ({ kills: 0, golden: 0, mythicsUsed: [] });
+export { emptyTotals };
 
-// 판이 끝날 때 누적 기록을 더한다: 처치, 황금 몬스터, 싸워 본 신화(피해를 준 신화)
-export function addTotals(save, game) {
+// 판이 끝날 때 누적 기록을 더한다. run: { won, endless, wave }
+export function addTotals(save, game, run = {}) {
   const t = { ...emptyTotals(), ...(save.totals ?? {}) };
   const used = new Set(t.mythicsUsed);
   for (const id of Object.keys(game.stats?.damage ?? {})) if (MYTHICS[id]) used.add(id);
-  return { ...save, totals: { kills: t.kills + game.counters.kills, golden: t.golden + game.counters.golden, mythicsUsed: [...used] } };
+  const enemyKills = { ...t.enemyKills };
+  for (const [id, n] of Object.entries(game.killsBy ?? {})) if (ENEMIES[id] && n > 0) enemyKills[id] = (enemyKills[id] ?? 0) + n;
+  const c = game.counters ?? {};
+  const perfect = run.won && !run.endless && game.lives >= 20 ? 1 : 0;
+  return {
+    ...save,
+    totals: {
+      kills: t.kills + (c.kills ?? 0), golden: t.golden + (c.golden ?? 0), mythicsUsed: [...used], enemyKills,
+      waves: t.waves + Math.max(0, Math.floor(run.wave ?? 0)), awakens: t.awakens + (c.awakens ?? 0),
+      mythics: t.mythics + (c.mythics ?? 0), star3: t.star3 + (c.star3 ?? 0), perfect: t.perfect + perfect,
+    },
+  };
 }
 
-export function progressOf(save, id, ctx = null) {
+const claimedOf = (save, id) => Math.min(byId[id]?.tiers.length ?? 0, Number(save.achievements?.[id]) || 0);
+const reachedOf = (save, a) => { const h = a.have(save); return a.tiers.filter((t) => h >= t.goal).length; };
+
+// 업적 창에 보일 진행: 다음에 받을 단계의 목표 (다 받았으면 마지막 목표)
+export function progressOf(save, id) {
   const a = byId[id];
-  return { have: Math.min(a.goal, a.have(save, ctx)), goal: a.goal };
+  const tier = claimedOf(save, id);
+  const done = tier >= a.tiers.length;
+  const goal = a.tiers[Math.min(tier, a.tiers.length - 1)].goal;
+  const have = a.have(save);
+  return { have, goal, tier, tiers: a.tiers.length, ready: !done && have >= goal, done };
+}
+
+// 받을 수 있는 줄들 [{ id, tier: 다음에 받을 단계, count: 받을 수 있는 단계 수 }]
+export function claimable(save) {
+  return ACHIEVEMENTS.map((a) => ({ id: a.id, tier: claimedOf(save, a.id), count: reachedOf(save, a) - claimedOf(save, a.id) }))
+    .filter((x) => x.count > 0);
+}
+export const claimableCount = (save) => claimable(save).reduce((s, x) => s + x.count, 0);
+export const achPoints = (save) => ACHIEVEMENTS.reduce((s, a) => s + claimedOf(save, a.id), 0) * ACH_POINTS;
+export const claimedTiers = (save) => achPoints(save) / ACH_POINTS;
+
+// 판이 끝난 뒤: 누적 기록을 더하고, 이번에 새로 닿은 단계를 돌려준다(보상은 아직). ctx: { game, won, wave, endless }
+export function evaluate(save, ctx) {
+  const next = ctx?.game ? addTotals(save, ctx.game, ctx) : save;
+  const unlocked = [];
+  for (const a of ACHIEVEMENTS) {
+    const from = Math.max(reachedOf(save, a), claimedOf(save, a.id));
+    for (let tier = from; tier < reachedOf(next, a); tier++) unlocked.push({ id: a.id, icon: a.icon, tier });
+  }
+  return { save: next, unlocked };
 }
 
 const pick = (list, rng) => list[Math.min(list.length - 1, Math.floor(rng() * list.length))];
@@ -55,24 +108,26 @@ function rewardCards(reward, rng) {
   return cards;
 }
 
-// 판이 끝난 뒤 새로 이룬 업적을 확인한다. 보상 카드를 넣은 새 save와 달성 목록을 돌려준다.
-// ctx: { game, won, wave, endless }
-// 이번 판의 누적 기록(처치·황금 몬스터·싸워 본 신화)도 여기서 더한다
-export function evaluate(save, ctx, rng = Math.random) {
-  const withTotals = ctx?.game ? addTotals(save, ctx.game) : save;
-  let next = { ...withTotals, achievements: { ...(save.achievements ?? {}) } };
-  const unlocked = [];
-  // 카드 보상으로 도감 레벨이 오르면 dexMax가 이어서 달성될 수 있어 두 번 확인한다
-  for (let pass = 0; pass < 2; pass++) {
-    for (const a of ACHIEVEMENTS) {
-      if (next.achievements[a.id] || a.have(next, ctx) < a.goal) continue;
-      next.achievements[a.id] = true;
-      const cards = rewardCards(a.reward, rng);
-      const added = addCards(next, cards);
-      next = { ...added.save, achievements: next.achievements };
-      unlocked.push({ id: a.id, icon: a.icon, cards, levelUps: added.levelUps });
-    }
-  }
-  return { save: next, unlocked };
+// 받기: 다음 단계 하나의 보상 카드를 넣는다. 받을 것이 없으면 null
+export function claim(save, id, rng = Math.random) {
+  const a = byId[id];
+  if (!a) return null;
+  const tier = claimedOf(save, id);
+  if (tier >= reachedOf(save, a)) return null;
+  const cards = rewardCards(a.tiers[tier].reward, rng);
+  const added = addCards({ ...save, achievements: { ...(save.achievements ?? {}), [id]: tier + 1 } }, cards);
+  return { save: added.save, cards, levelUps: added.levelUps, tier };
 }
 
+// 업적 점수 상자: 다음 상자와 받을 수 있는지
+export function nextChest(save) {
+  const i = Number(save.achChest) || 0;
+  const c = ACH_CHESTS[i];
+  if (!c) return { index: i, ready: false, done: true, points: ACH_CHESTS.at(-1).points, coins: 0 };
+  return { index: i, ready: achPoints(save) >= c.points, done: false, points: c.points, coins: c.coins };
+}
+export function claimChest(save) {
+  const n = nextChest(save);
+  if (!n.ready) return null;
+  return { save: { ...addCoins(save, n.coins), achChest: n.index + 1 }, coins: n.coins };
+}

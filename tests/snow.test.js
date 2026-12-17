@@ -206,7 +206,7 @@ test('설산을 이기면 엽전을 가장 많이 받는다', () => {
 
 test('설산 정복 업적: 설산에서 처음 이기면 달성', () => {
   const a = ACHIEVEMENTS.find((x) => x.id === 'snowClear');
-  assert.ok(a && a.reward.mythic > 0);
+  assert.ok(a && a.tiers[0].reward.mythic > 0);
   assert.equal(progressOf({ records: {} }, 'snowClear').have, 0);
   assert.equal(progressOf({ records: { canyon: { stars: 3 } } }, 'snowClear').have, 0);
   assert.equal(progressOf({ records: { snow: { stars: 1 } } }, 'snowClear').have, 1);

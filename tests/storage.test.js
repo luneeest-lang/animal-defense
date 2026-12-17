@@ -7,7 +7,7 @@ const fakeStore = (raw) => ({ getItem: () => raw, setItem() {} });
 test('저장 키와 기본값', () => {
   assert.equal(SAVE_KEY, 'td-save-v1');
   assert.deepEqual(defaultSave(), {
-    version: 1, unlocked: 1, records: {}, collection: {}, achievements: {}, totals: { kills: 0, golden: 0, mythicsUsed: [] },
+    version: 1, unlocked: 1, records: {}, collection: {}, achievements: {}, totals: { kills: 0, golden: 0, mythicsUsed: [], enemyKills: {}, waves: 0, awakens: 0, mythics: 0, star3: 0, perfect: 0 },
     shop: { coins: 0, discs: ['hanji'], disc: 'hanji', boost: null, winDay: null },
     daily: { last: null, streak: 0 },
   });

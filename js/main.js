@@ -9,7 +9,7 @@ import { craftMythic, canFeed, feedGain, feedMythic, snapFeedTarget } from './co
 import { snapshotGame, restoreGame, isBetweenWaves } from './core/snapshot.js';
 import { resultStats } from './core/stats.js';
 import { clearRewards, addCards, dexLevels, mapIndexOf } from './core/dex.js';
-import { evaluate as evaluateAchievements } from './core/achievements.js';
+import { evaluate as evaluateAchievements, claim as claimAchievement, claimChest } from './core/achievements.js';
 import {
   loadSave, writeSave, recordResult, starsFor, loadRun, writeRun, clearRun,
 } from './storage.js';
@@ -27,7 +27,7 @@ import { mapToScreen } from './ui/input.js';
 import { newEnemies, loadSeen, saveSeen } from './ui/enemyIntro.js';
 import { initPlatform, sdkStore, createPlayTracker, watchMute } from './platform.js';
 import { createConfirm } from './ui/confirm.js';
-import { ACH_SEEN_KEY, LEAD_KEY } from './ui/lobby.js';
+import { LEAD_KEY } from './ui/lobby.js';
 import { runCoins, addCoins, buyCard, buyBoost, buyDisc, selectDisc, takeBoost, applyBoost } from './core/shop.js';
 
 const MAX_FRAME_DT = 0.25;
@@ -236,7 +236,23 @@ const hud = createHud(document.getElementById('app'), {
   },
   onContinue: continueRun,
   onLead: (id) => { try { store.setItem(LEAD_KEY, id); } catch { /* 저장이 안 되면 다음에 천마로 */ } },
-  onAchSeen: (n) => { try { store.setItem(ACH_SEEN_KEY, String(n)); } catch { /* 저장이 안 되면 다음에 다시 점이 뜬다 */ } },
+  // 업적 받기·점수 상자(§98)
+  onClaimAch: (id) => {
+    const r = claimAchievement(save, id);
+    if (!r) return;
+    save = r.save;
+    hud.showSaveWarning(!writeSave(store, save));
+    sound.play('upgrade');
+    hud.refreshAch(save, { cards: r.cards });
+  },
+  onClaimChest: () => {
+    const r = claimChest(save);
+    if (!r) return;
+    save = r.save;
+    hud.showSaveWarning(!writeSave(store, save));
+    sound.play('upgrade');
+    hud.refreshAch(save, { coins: r.coins });
+  },
   onSound: () => toggleSound('sfx'),
   onMusic: () => toggleSound('music'),
 });
@@ -264,11 +280,9 @@ function afterAction(soundName) {
 }
 
 function showMenu(s, r) {
-  let achSeen = 0;
-  try { achSeen = Number(store.getItem(ACH_SEEN_KEY) ?? 0); } catch { /* 저장이 안 되면 0 */ }
   let lead = null;
   try { lead = store.getItem(LEAD_KEY); } catch { /* 저장이 안 되면 천마 */ }
-  hud.showMenu(s, r, { achSeen, ui, lead });
+  hud.showMenu(s, r, { ui, lead });
 }
 
 function autosave() {
@@ -494,7 +508,7 @@ function finish() {
     save = added.save;
     rewards = { cards, levelUps: added.levelUps };
   }
-  // 업적: 이번 판까지의 기록으로 새로 이룬 업적을 확인하고 도감 카드를 준다 (core/achievements.js)
+  // 업적: 이번 판 기록을 더하고 새로 닿은 단계를 알린다. 카드는 업적 창에서 받는다 (core/achievements.js, §98)
   const ach = evaluateAchievements(save, { game, won, wave, endless: game.endless });
   save = ach.save;
   // 엽전 (§78): 웨이브·승리·새 별·그날 첫 승리·업적

@@ -1,11 +1,10 @@
 // 로비(§71 3단계) 계산: 위 배지, 업적 빨간 점, 넘겨 본 맵
 import { MAPS } from '../data/maps.js';
 import { DEX_IDS, DEX_MAX, dexProgress } from '../core/dex.js';
-import { ACHIEVEMENTS } from '../core/achievements.js';
+import { claimableCount, nextChest } from '../core/achievements.js';
 import { MYTHICS } from '../data/mythics.js';
 import { HERO_LINEUP } from './menuPlay.js';
 
-export const ACH_SEEN_KEY = 'td-ach-seen';
 
 export function lobbyBadges(save) {
   const col = save.collection ?? {};
@@ -14,8 +13,9 @@ export function lobbyBadges(save) {
   return { dexLevel, dexMax: DEX_IDS.length * DEX_MAX, stars, starsMax: MAPS.length * 3 };
 }
 
-export const achDoneCount = (save) => ACHIEVEMENTS.filter((a) => save.achievements?.[a.id]).length;
-export const hasNewAch = (save, seen) => achDoneCount(save) > (Number(seen) || 0);
+// 업적 빨간 점·숫자(§98): 받을 수 있는 업적 단계 + 열 수 있는 점수 상자
+export const newAchCount = (save) => claimableCount(save) + (nextChest(save).ready ? 1 : 0);
+export const hasNewAch = (save) => newAchCount(save) > 0;
 
 // 열린 맵이면 그 맵 id, 잠겼으면 null
 export function focusTarget(save, mapId) {
@@ -25,8 +25,6 @@ export function focusTarget(save, mapId) {
 
 // §93 무대형 로비 ------------------------------------------------------------
 
-// 업적 보상 숫자: 업적 창을 마지막으로 본 뒤 새로 이룬 업적 수
-export const newAchCount = (save, seen) => Math.max(0, achDoneCount(save) - (Number(seen) || 0));
 
 // 오늘의 도전이 바뀌는 다음 자정(그 기기 시간)까지 남은 시간
 export function timeLeft(now = new Date()) {

@@ -1,4 +1,5 @@
 import { MAPS } from '../data/maps.js';
+import { ENEMIES } from '../data/enemies.js';
 import { MYTHICS } from '../data/mythics.js';
 import { MAX_STARS, STAR_EXP } from './mythics.js';
 import { CARDS } from '../data/cards.js';
@@ -47,6 +48,7 @@ export function snapshotGame(game) {
     mission: game.mission ? { ...game.mission, reward: { ...game.mission.reward } } : null,
     lastMission: game.lastMission,
     counters: { ...game.counters },
+    killsBy: { ...game.killsBy },
     stats: JSON.parse(JSON.stringify(game.stats)),
     towers: game.towers.map((t) => ({
       id: t.id, type: t.type, level: t.level, col: t.col, row: t.row, invested: t.invested, mythic: !!t.mythic,
@@ -83,7 +85,10 @@ function restoreMissions(game, snap) {
   const s = snap.schedule;
   if (s && waves(s.golden) && waves(s.missions)) game.schedule = { golden: [...s.golden], missions: [...s.missions] };
   const c = snap.counters;
-  if (c && Object.keys(game.counters).every((k) => int(c[k], 0, 1e7))) game.counters = { ...game.counters, ...c };
+  // 예전 저장에 없는 세기(star3 등)는 0으로 둔다
+  if (c && Object.keys(game.counters).every((k) => c[k] === undefined || int(c[k], 0, 1e7))) game.counters = { ...game.counters, ...c };
+  const kb = snap.killsBy;
+  if (kb && typeof kb === 'object') for (const [id, n] of Object.entries(kb)) if (ENEMIES[id] && int(n, 0, 1e7)) game.killsBy[id] = n;
   const m = snap.mission;
   if (m && MISSIONS[m.id] && num(m.goal) && num(m.progress) && num(m.base) && int(m.deadline, 0, WAVE_COUNT + 10) && m.reward && typeof m.reward === 'object') {
     game.mission = { ...m, reward: { ...m.reward } };
