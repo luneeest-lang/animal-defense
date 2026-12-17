@@ -8,7 +8,7 @@ import { MYTHICS } from './data/mythics.js';
 import { craftMythic, canFeed, feedGain, feedMythic, snapFeedTarget } from './core/mythics.js';
 import { snapshotGame, restoreGame, isBetweenWaves } from './core/snapshot.js';
 import { resultStats } from './core/stats.js';
-import { clearRewards, addCards, dexLevels, mapIndexOf } from './core/dex.js';
+import { clearRewards, addCards, dexLevels, mapIndexOf, levelUp } from './core/dex.js';
 import { evaluate as evaluateAchievements, claim as claimAchievement, claimChest } from './core/achievements.js';
 import {
   loadSave, writeSave, recordResult, starsFor, loadRun, writeRun, clearRun,
@@ -78,7 +78,7 @@ document.getElementById('btn-lang').addEventListener('click', () => {
 let save = loadSave(store);
 // 이어할 게임(웨이브 사이에 자동 저장). 되살릴 수 없는 저장은 버린다
 const savedRun = loadRun(store);
-let run = savedRun && restoreGame(savedRun, { dex: dexLevels(save.collection) }) ? savedRun : null;
+let run = savedRun && restoreGame(savedRun, { dex: dexLevels(save) }) ? savedRun : null;
 if (!run) clearRun(store);
 
 let game = null;
@@ -236,6 +236,15 @@ const hud = createHud(document.getElementById('app'), {
   },
   onContinue: continueRun,
   onLead: (id) => { try { store.setItem(LEAD_KEY, id); } catch { /* 저장이 안 되면 다음에 천마로 */ } },
+  // 도감 레벨 업(§99): 카드와 엽전을 쓴다
+  onDexLevelUp: (id) => {
+    const next = levelUp(save, id);
+    if (!next) return;
+    save = next;
+    hud.showSaveWarning(!writeSave(store, save));
+    sound.play('upgrade');
+    hud.refreshDex(save, id);
+  },
   // 업적 받기·점수 상자(§98)
   onClaimAch: (id) => {
     const r = claimAchievement(save, id);
@@ -403,7 +412,7 @@ function startMap(id, endless = false) {
   clearRun(store);
   // 길 모양은 판마다 무작위 (바로 전 판과 같은 모양은 피한다)
   lastLayout[id] = pickLayout(map, Math.random, lastLayout[id]);
-  const g = createGame(withLayout(map, lastLayout[id]), undefined, { endless, dex: dexLevels(save.collection) });
+  const g = createGame(withLayout(map, lastLayout[id]), undefined, { endless, dex: dexLevels(save) });
   // 상점에서 사 둔 판 도움은 새 판을 시작할 때 한 번 쓰인다
   const took = takeBoost(save);
   if (took.boost) {
@@ -421,12 +430,12 @@ const todayStr = () => new Date().toLocaleDateString('sv-SE');
 function startDaily() {
   run = null;
   clearRun(store);
-  enterGame(createDailyGame(todayStr(), { dex: dexLevels(save.collection) }));
+  enterGame(createDailyGame(todayStr(), { dex: dexLevels(save) }));
   tutorial = null;
 }
 
 function continueRun() {
-  const restored = run && restoreGame(run, { dex: dexLevels(save.collection) });
+  const restored = run && restoreGame(run, { dex: dexLevels(save) });
   if (!restored) {
     run = null;
     clearRun(store);
@@ -506,7 +515,7 @@ function finish() {
     const cards = clearRewards(mapIndexOf(mapId), starsFor(game.lives));
     const added = addCards(save, cards);
     save = added.save;
-    rewards = { cards, levelUps: added.levelUps };
+    rewards = { cards, ready: added.ready };
   }
   // 업적: 이번 판 기록을 더하고 새로 닿은 단계를 알린다. 카드는 업적 창에서 받는다 (core/achievements.js, §98)
   const ach = evaluateAchievements(save, { game, won, wave, endless: game.endless });
@@ -542,7 +551,7 @@ function finishDaily(won) {
     const cards = { [ids[Math.floor(Math.random() * ids.length)]]: 1 };
     const added = addCards(save, cards);
     save = added.save;
-    rewards = { cards, levelUps: added.levelUps };
+    rewards = { cards, ready: added.ready };
   }
   const ach = evaluateAchievements(save, { game, won, wave, endless: false });
   save = ach.save;

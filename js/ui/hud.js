@@ -17,14 +17,14 @@ import {
   t, lang, towerName, enemyTip, mythicName, mythicDesc, unitName, enemyName, bossSkill, mapName, mapPlace, cardName, cardDesc,
   stageName, gradeName, missionLabel, traitName, traitDesc, boostName, boostDesc, discName, ruleName, ruleDesc,
 } from '../i18n.js';
-import { DEX_IDS, DEX_MAX, DEX_BONUS, dexProgress } from '../core/dex.js';
+import { DEX_IDS, DEX_MAX, DEX_BONUS, dexInfo } from '../core/dex.js';
 import { setRich, iconize, iconHTML, richText } from './icons.js';
 import { ACHIEVEMENTS, progressOf, achPoints, claimedTiers, tierCount, nextChest, claimable, seenEnemies } from '../core/achievements.js';
 import { DEX_ENEMIES } from '../data/achLines.js';
 import { playTarget } from './menuPlay.js';
 import { createMenuHero, paintMythic } from './menuHero.js';
 import { waveButton } from './battleHud.js';
-import { lobbyBadges, focusTarget, newAchCount, timeLeft, leadMythic } from './lobby.js';
+import { lobbyBadges, focusTarget, newAchCount, dexReadyCount, timeLeft, leadMythic } from './lobby.js';
 import { drawMinhwaBoard } from './minhwaBoard.js';
 
 const stars = (n) => '⭐'.repeat(n) + '☆'.repeat(3 - n);
@@ -50,7 +50,7 @@ export function createHud(root, handlers) {
     dexTabs: $('dex-tabs'), dexSum: $('dex-sum'), dexHelp: $('dex-help'), dexDetail: $('dex-detail'), btnCloseAch: $('btn-close-ach'),
     badgeDex: $('badge-dex'), badgeStars: $('badge-stars'), badgeCoins: $('badge-coins'),
     shop: $('shop'), btnShop: $('btn-shop'), btnCloseShop: $('btn-close-shop'), shopCoins: $('shop-coins'), shopTabs: $('shop-tabs'),
-    shopHelp: $('shop-help'), shopList: $('shop-list'), shopMsg: $('shop-msg'), resultCoins: $('result-coins'), dots: $('map-dots'), achDot: root.querySelector('#btn-ach .new-dot'),
+    shopHelp: $('shop-help'), shopList: $('shop-list'), shopMsg: $('shop-msg'), resultCoins: $('result-coins'), dots: $('map-dots'), achDot: root.querySelector('#btn-ach .new-dot'), dexDot: root.querySelector('#btn-dex .new-dot'),
     settings: $('settings'), btnSettings: $('btn-settings'), btnCloseSettings: $('btn-close-settings'), setMusic: $('set-music'), setSound: $('set-sound'),
     dailyBanner: $('daily-banner'), dailyPop: $('daily-pop'), dailyDate: root.querySelector('.daily-date'), dailyRows: root.querySelector('.daily-rows'),
     btnDailyGo: $('btn-daily-go'), btnCloseDaily: $('btn-close-daily'), ruleChip: $('rule-chip'),
@@ -556,7 +556,8 @@ export function createHud(root, handlers) {
   const BEASTS = Object.keys(MYTHICS);
   const enemyArt = (id, size) => artCanvas(bakeSprites()[ENEMY_LOOK[id].sprite][0], size);
   const killsOf = (id) => dexSave.totals?.enemyKills?.[id] ?? 0;
-  const countOf = (id) => dexSave.collection?.[id] ?? 0;
+  // 만난 정령·신수: 레벨이 있거나 카드가 있으면
+  const countOf = (id) => (dexSave.collection?.[id] ?? 0) + (dexSave.dex?.[id] ?? 0);
   function dexTabs() {
     const spiritsHave = SPIRITS.filter((id) => countOf(id)).length;
     const beastsHave = BEASTS.filter((id) => countOf(id)).length;
@@ -570,7 +571,7 @@ export function createHud(root, handlers) {
     }
     const all = SPIRITS.length + BEASTS.length + DEX_ENEMIES.length;
     const pct = Math.round(((spiritsHave + beastsHave + counts.yokai[0]) / all) * 100);
-    const total = DEX_IDS.reduce((s, id) => s + dexProgress(id, countOf(id)).level, 0);
+    const total = DEX_IDS.reduce((s, id) => s + dexInfo(dexSave, id).level, 0);
     const sub = dexTab === 'yokai' ? t('dex.yokaiSum', { have: counts.yokai[0], total: DEX_ENEMIES.length }) : t('dex.levelSum', { total, max: DEX_IDS.length * DEX_MAX });
     el.dexSum.innerHTML = `<b>${t('dex.progress', { pct })}</b><div class="dex-bar"><span style="width:${pct}%"></span></div><small></small>`;
     setText(el.dexSum.querySelector('small'), sub);
@@ -592,10 +593,11 @@ export function createHud(root, handlers) {
     lv.className = 'dex-lv';
     if (yokai) setText(lv, seen ? t('dex.kills', { n: killsOf(id) }) : t('dex.unseen'));
     else {
-      const { level, have, need } = dexProgress(id, countOf(id));
-      setText(lv, seen ? (level >= DEX_MAX ? 'MAX' : `Lv.${level}`) : MYTHICS[id] ? t('dex.unseen') : '?');
-      if (seen) b.insertAdjacentHTML('beforeend', '');
-      b.dataset.pct = String(level >= DEX_MAX ? 100 : Math.round((have / need) * 100));
+      const d = dexInfo(dexSave, id);
+      setText(lv, seen ? (d.max ? 'MAX' : `Lv.${d.level}`) : MYTHICS[id] ? t('dex.unseen') : '?');
+      // 막대: 다음 레벨에 드는 카드를 얼마나 모았는지. 지금 올릴 수 있으면 UP 딱지(§99)
+      b.dataset.pct = String(d.max ? 100 : Math.min(100, Math.round((d.cards / d.needCards) * 100)));
+      if (d.ready) { b.classList.add('ready'); b.insertAdjacentHTML('beforeend', '<span class="dex-up">UP</span>'); }
     }
     b.append(art, name, lv);
     if (!yokai) {
@@ -645,11 +647,21 @@ export function createHud(root, handlers) {
         html += box(t('dex.stat', { hp: def.hp, speed: def.speed }), '');
       }
     } else {
-      const { level, have, need } = dexProgress(id, countOf(id));
-      const max = level >= DEX_MAX;
-      html += `<p class="dd-lv">${max ? 'MAX' : `Lv.${level}`} · ${t('dex.bonus', { pct: Math.round(level * DEX_BONUS * 100) })}</p>`
-        + `<div class="dex-bar"><span style="width:${max ? 100 : (have / need) * 100}%"></span></div>`
-        + `<p class="dd-sub">${max ? t('dex.maxLevel') : t('dex.next', { have, need })} · ${t('dex.count', { count: countOf(id) })}</p>`;
+      const d = dexInfo(dexSave, id);
+      const pct = (lv) => Math.round(lv * DEX_BONUS * 100);
+      html += `<p class="dd-lv">${d.max ? 'MAX' : `Lv.${d.level}`}<small>/${DEX_MAX}</small> · ${t('dex.bonus', { pct: pct(d.level) })}</p>`
+        + `<div class="dex-bar"><span style="width:${(d.level / DEX_MAX) * 100}%"></span></div>`;
+      // 레벨 업 칸(§99): 다음 레벨 보너스, 드는 카드·엽전, 버튼
+      if (d.max) html += `<p class="dd-sub">${t('dex.maxLevel')} · ${t('dex.count', { count: d.cards })}</p>`;
+      else {
+        const coins = dexSave.shop?.coins ?? 0;
+        const why = d.ready ? '' : d.cards < d.needCards ? t('dex.notEnoughCards') : t('dex.notEnoughCoins');
+        html += `<div class="dd-box dd-up${d.ready ? ' ready' : ''}"><b class="dd-title">${t('dex.upTitle', { from: pct(d.level), to: pct(d.level + 1) })}</b>`
+          + `<div class="dd-cost"><span class="${d.cards < d.needCards ? 'short' : ''}">${t('dex.needCards', { have: d.cards, need: d.needCards })}</span>`
+          + `<span class="${coins < d.needCoins ? 'short' : ''}">${iconize(`🔘 ${coins}/${d.needCoins}`)}</span></div>`
+          + `<button type="button" class="btn primary dd-levelup"${d.ready ? '' : ' disabled'}>${t('dex.levelUp', { to: d.level + 1 })}</button>`
+          + `${why ? `<small class="dd-why">${why}</small>` : ''}</div>`;
+      }
       if (MYTHICS[id]) {
         html += box(t('dex.story'), `<p>${t(`story.${id}`)}</p><p>${mythicDesc(id)}</p>`);
         html += box(t('dex.recipe'), `<div class="dd-row">${MYTHICS[id].recipe.map((m, i) => `<span class="dd-stage" data-art="${m}:${RECIPE_LEVELS[i]}"><small>${towerName(m)}</small></span>`).join('')}</div>`);
@@ -673,6 +685,7 @@ export function createHud(root, handlers) {
       c.className = 'dd-mini';
       s.prepend(c);
     }
+    body.querySelector('.dd-levelup')?.addEventListener('click', () => handlers.onDexLevelUp?.(id));
     d.append(back, head, body);
     el.dexList.hidden = true;
     el.dexSum.hidden = true;
@@ -688,6 +701,14 @@ export function createHud(root, handlers) {
   });
   el.btnCloseDex.addEventListener('click', () => { el.dex.hidden = true; });
   el.dex.addEventListener('click', (e) => { if (e.target === el.dex) el.dex.hidden = true; });
+
+  // 로비의 도감 빨간 점(§99): 지금 레벨 업할 수 있는 칸이 있으면
+  function paintDexBadge(save) {
+    el.dexDot.hidden = !dexReadyCount(save);
+    const b = lobbyBadges(save);
+    setText(el.badgeDex, `📖 ${b.dexLevel}`);
+    el.badgeDex.setAttribute('aria-label', `${t('lobby.dex')} ${b.dexLevel}/${b.dexMax}`);
+  }
 
   // 로비의 업적 빨간 점·받을 보상 숫자: 받을 수 있는 단계와 열 수 있는 상자 수
   function paintAchBadge(save) {
@@ -924,16 +945,16 @@ export function createHud(root, handlers) {
       cards.append(chip);
     }
     el.resultRewards.append(title, cards);
-    // 오른 도감 레벨: '📖 레벨 업  🦅 2→4  🐧 0→3' 처럼 한 줄로
-    if (rewards.levelUps.length) {
+    // §99: 이번 카드로 레벨 업할 수 있게 된 도감 (레벨 업은 도감 창에서 엽전을 써서 한다)
+    if (rewards.ready?.length) {
       const ups = document.createElement('div');
       ups.className = 'rw-ups';
       ups.innerHTML = iconize(`<span class="rw-label">${t('result.levelUp')}</span>`);
-      for (const up of rewards.levelUps) {
+      for (const id of rewards.ready) {
         const chip = document.createElement('span');
         chip.className = 'rw-up';
-        chip.title = `${nameOf(up.id)} ${t('dex.bonus', { pct: Math.round(up.to * DEX_BONUS * 100) })}`;
-        setText(chip, `${iconOf(up.id)} ${up.from}→${up.to}`);
+        chip.title = nameOf(id);
+        setText(chip, `${iconOf(id)} UP`);
         ups.append(chip);
       }
       el.resultRewards.append(ups);
@@ -996,6 +1017,7 @@ export function createHud(root, handlers) {
       el.badgeCoins.setAttribute('aria-label', `${t('lobby.coins')} ${save.shop.coins}`);
       el.shop.hidden = true;
       paintAchBadge(save);
+      paintDexBadge(save);
       el.mapPop.hidden = true;
       el.leadPop.hidden = true;
       lead = leadMythic(savedLead);
@@ -1091,15 +1113,27 @@ export function createHud(root, handlers) {
     },
     // endless: 무한 모드 결과 { best: 최고 기록, newBest: 이번에 기록을 넘었는지 }
     // stats: core/stats.js의 resultStats (처치·놓침·시간 요약과 동물별 피해량 순위)
-    // rewards: 보통 판을 깼을 때 받은 카드 { cards: { id: 장수 }, levelUps: [{ id, from, to }] }
+    // rewards: 보통 판을 깼을 때 받은 카드 { cards: { id: 장수 }, ready: [레벨 업할 수 있게 된 id] }
     // 상점에서 사고 난 뒤: 엽전 배지와 상점 창을 다시 그린다. msg: 아래 안내 글
     refreshShop(save, msg = '') {
       shopSave = save;
       setText(el.badgeCoins, coinText(save.shop.coins));
       el.badgeCoins.setAttribute('aria-label', `${t('lobby.coins')} ${save.shop.coins}`);
-      dexSave = save;
+      dexSave = save; achSave = save; lobbySave = save;
+      paintDexBadge(save);
       renderShop();
       setText(el.shopMsg, msg);
+    },
+    // 도감 레벨 업 뒤(§99): 엽전 배지·도감 점·그 칸 자세히를 다시 그린다
+    refreshDex(save, id) {
+      dexSave = save; shopSave = save; achSave = save; lobbySave = save;
+      setText(el.badgeCoins, coinText(save.shop.coins));
+      el.badgeCoins.setAttribute('aria-label', `${t('lobby.coins')} ${save.shop.coins}`);
+      paintDexBadge(save);
+      paintAchBadge(save);
+      openDexDetail(id);
+      const lv = el.dexDetail.querySelector('.dd-lv');
+      lv?.classList.add('dd-pop');
     },
     // 업적 받기·상자 열기 뒤(§98): 업적 창·엽전 배지·로비 숫자를 다시 그린다. got: { cards } 또는 { coins }
     refreshAch(save, got = null) {
@@ -1107,6 +1141,7 @@ export function createHud(root, handlers) {
       setText(el.badgeCoins, coinText(save.shop.coins));
       el.badgeCoins.setAttribute('aria-label', `${t('lobby.coins')} ${save.shop.coins}`);
       paintAchBadge(save);
+      paintDexBadge(save);
       let msg = '';
       if (got?.cards) msg = t('ach.got', { cards: Object.entries(got.cards).map(([id, n]) => `${iconOf(id)}${nameOf(id)}×${n}`).join(' ') });
       else if (got?.coins) msg = t('ach.gotCoins', { coins: got.coins });

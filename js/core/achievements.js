@@ -7,14 +7,14 @@ import { MYTHICS } from '../data/mythics.js';
 import { MAPS } from '../data/maps.js';
 import { ENEMIES } from '../data/enemies.js';
 import { ACH_LINES, ACH_POINTS, ACH_CHESTS, DEX_ENEMIES } from '../data/achLines.js';
-import { addCards, dexProgress } from './dex.js';
+import { addCards, DEX_MAX } from './dex.js';
 import { addCoins } from './shop.js';
 import { emptyTotals } from '../storage.js';
 
 const clearedMaps = (save) => MAPS.filter((m) => save.records?.[m.id]?.stars > 0).length;
 const totalStars = (save) => MAPS.reduce((s, m) => s + (save.records?.[m.id]?.stars ?? 0), 0);
 const endlessBest = (save) => Math.max(0, ...MAPS.map((m) => save.records?.[m.id]?.endlessBest ?? 0));
-const maxDexLevel = (save) => Math.max(0, ...Object.entries(save.collection ?? {}).map(([id, n]) => dexProgress(id, n).level));
+const maxDexLevel = (save) => Math.min(DEX_MAX, Math.max(0, ...Object.values(save.dex ?? {})));
 const tot = (save, k) => save.totals?.[k] ?? 0;
 const kills = (save) => save.totals?.enemyKills ?? {};
 export const seenEnemies = (save) => DEX_ENEMIES.filter((id) => kills(save)[id] > 0).length;
@@ -116,7 +116,7 @@ export function claim(save, id, rng = Math.random) {
   if (tier >= reachedOf(save, a)) return null;
   const cards = rewardCards(a.tiers[tier].reward, rng);
   const added = addCards({ ...save, achievements: { ...(save.achievements ?? {}), [id]: tier + 1 } }, cards);
-  return { save: added.save, cards, levelUps: added.levelUps, tier };
+  return { save: added.save, cards, ready: added.ready, tier };
 }
 
 // 업적 점수 상자: 다음 상자와 받을 수 있는지

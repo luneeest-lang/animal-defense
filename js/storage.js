@@ -1,6 +1,6 @@
 import { MAPS } from './data/maps.js';
 import { WAVE_COUNT } from './core/waves.js';
-import { DEX_IDS } from './core/dex.js';
+import { DEX_IDS, DEX_MAX, migrateDex } from './core/dex.js';
 import { defaultShop, cleanShop } from './core/shop.js';
 import { defaultDaily, cleanDaily } from './core/daily.js';
 import { ACH_LINES, LEGACY, ACH_CHESTS, DEX_ENEMIES } from './data/achLines.js';
@@ -10,7 +10,7 @@ export const SAVE_KEY = 'td-save-v1';
 export const RUN_KEY = 'td-run-v1';
 
 export function defaultSave() {
-  return { version: 1, unlocked: 1, records: {}, collection: {}, achievements: {}, totals: emptyTotals(), shop: defaultShop(), daily: defaultDaily() };
+  return { version: 1, unlocked: 1, records: {}, collection: {}, dex: {}, achievements: {}, totals: emptyTotals(), shop: defaultShop(), daily: defaultDaily() };
 }
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
@@ -33,6 +33,20 @@ function cleanRecords(raw) {
 }
 
 // 도감 카드 모은 장수 { 동물·신화 id: 장수 }. 모르는 이름이나 이상한 값은 버린다
+// 도감 레벨 { id: 1~30 } (§99)
+function cleanDex(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const id of DEX_IDS) if (isNum(raw[id]) && raw[id] >= 1) out[id] = Math.min(DEX_MAX, Math.floor(raw[id]));
+  return out;
+}
+// 예전 저장(dex가 없다)은 모은 장수를 레벨과 남은 카드로 나눈다
+function cleanDexAndCards(data) {
+  const collection = cleanCollection(data.collection);
+  if (data.dex !== undefined) return { collection, dex: cleanDex(data.dex) };
+  const m = migrateDex(collection);
+  return { collection: cleanCollection(m.collection), dex: cleanDex(m.dex) };
+}
 function cleanCollection(raw) {
   const out = {};
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
@@ -76,7 +90,7 @@ export function loadSave(store) {
       version: 1,
       unlocked: clamp(Math.floor(data.unlocked), 1, MAPS.length),
       records: cleanRecords(data.records),
-      collection: cleanCollection(data.collection),
+      ...cleanDexAndCards(data),
       achievements: cleanAchievements(data.achievements),
       totals: cleanTotals(data.totals),
       shop: cleanShop(data.shop),

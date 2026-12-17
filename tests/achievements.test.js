@@ -85,7 +85,7 @@ test('세는 것들: 보스·요괴 도감·신수 5종·별 3개·완벽·맵·
   assert.equal(progressOf(withTotals({ perfect: 1 }), 'perfect').have, 1);
   assert.equal(progressOf({ ...defaultSave(), records: { forest: { stars: 2, endlessBest: 45 } } }, 'endless').have, 45);
   assert.equal(progressOf({ ...defaultSave(), records: { snow: { stars: 1 } } }, 'snowClear').have, 1);
-  assert.equal(progressOf({ ...defaultSave(), collection: { squirrel: 10 } }, 'dexMax').have, 4);
+  assert.equal(progressOf({ ...defaultSave(), dex: { squirrel: 7, eagle: 3 } }, 'dexMax').have, 7);
   for (const id of DEX_ENEMIES) assert.ok(ENEMIES[id], id);
   assert.equal(DEX_ENEMIES.length, Object.keys(ENEMIES).length);
 });

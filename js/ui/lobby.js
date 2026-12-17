@@ -1,17 +1,19 @@
 // 로비(§71 3단계) 계산: 위 배지, 업적 빨간 점, 넘겨 본 맵
 import { MAPS } from '../data/maps.js';
-import { DEX_IDS, DEX_MAX, dexProgress } from '../core/dex.js';
+import { DEX_IDS, DEX_MAX, dexInfo } from '../core/dex.js';
 import { claimableCount, nextChest } from '../core/achievements.js';
 import { MYTHICS } from '../data/mythics.js';
 import { HERO_LINEUP } from './menuPlay.js';
 
 
 export function lobbyBadges(save) {
-  const col = save.collection ?? {};
-  const dexLevel = DEX_IDS.reduce((s, id) => s + dexProgress(id, col[id] ?? 0).level, 0);
+  const dexLevel = DEX_IDS.reduce((s, id) => s + Math.min(DEX_MAX, save.dex?.[id] ?? 0), 0);
   const stars = MAPS.reduce((s, m) => s + (save.records?.[m.id]?.stars ?? 0), 0);
   return { dexLevel, dexMax: DEX_IDS.length * DEX_MAX, stars, starsMax: MAPS.length * 3 };
 }
+
+// 도감 빨간 점(§99): 지금 레벨 업할 수 있는 도감 칸 수
+export const dexReadyCount = (save) => DEX_IDS.filter((id) => dexInfo(save, id).ready).length;
 
 // 업적 빨간 점·숫자(§98): 받을 수 있는 업적 단계 + 열 수 있는 점수 상자
 export const newAchCount = (save) => claimableCount(save) + (nextChest(save).ready ? 1 : 0);

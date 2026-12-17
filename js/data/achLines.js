@@ -17,7 +17,7 @@ export const ACH_LINES = [
   { id: 'mythics', cat: 'collect', icon: '✨', tiers: [t(1, c(4)), t(20, c(6)), t(100, m(3))] },
   { id: 'allMythics', cat: 'collect', icon: '🔥', tiers: [t(5, m(3))] },
   { id: 'star3', cat: 'collect', icon: '🌟', tiers: [t(1, c(4)), t(5, m(2)), t(20, m(3))] },
-  { id: 'dexMax', cat: 'collect', icon: '📖', tiers: [t(3, c(4)), t(6, m(1)), t(10, m(2))] },
+  { id: 'dexMax', cat: 'collect', icon: '📖', tiers: [t(5, c(4)), t(15, m(1)), t(30, m(2))] },
   { id: 'monsters', cat: 'collect', icon: '📜', tiers: [t(5, c(3)), t(12, c(6)), t(20, m(3))] },
   { id: 'firstClear', cat: 'challenge', icon: '🚩', tiers: [t(1, c(4))] },
   { id: 'allMaps', cat: 'challenge', icon: '🏆', tiers: [t(4, m(2))] },

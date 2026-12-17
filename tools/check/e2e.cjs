@@ -350,6 +350,7 @@ async function flow(b, label, viewport, locale, url) {
     const lowT = await lowContrast(rp2, '#result-traits');
     const hanR = loc === 'en-US' ? await hangulIn(rp2) : [];
     check(`결과 ${label}: 이번 판 특성 2개가 보이고 글자가 읽힌다`, chips === 2 && lowT.length === 0 && hanR.length === 0, [chips, ...lowT, ...hanR].slice(0, 3).join(', '));
+    await rp2.evaluate(() => { const s = JSON.parse(localStorage.getItem('td-save-v1')); s.collection = { ...s.collection, squirrel: 9 }; s.dex = { ...(s.dex || {}), squirrel: 0 }; s.shop = { ...s.shop, coins: 100 }; localStorage.setItem('td-save-v1', JSON.stringify(s)); });
     await rp2.goto(BASE); await rp2.waitForTimeout(600);
     await rp2.click('#btn-dex'); await rp2.waitForTimeout(400);
     const cardsN = await rp2.locator('#dex-list .dex-card').count();
@@ -359,6 +360,11 @@ async function flow(b, label, viewport, locale, url) {
     const lowD = await lowContrast(rp2, '#dex');
     const hanD = loc === 'en-US' ? await hangulIn(rp2) : [];
     check(`도감 ${label}: 정령 5칸, 누르면 자세히(4단계 모습·특성 두 개·신수), 글자가 읽힌다`, cardsN === 5 && traitsN === 2 && stages === 7 && lowD.length === 0 && hanD.length === 0 && rerr.length === 0, [cardsN, traitsN, stages, ...lowD, ...hanD, ...rerr].slice(0, 3).join(', '));
+    // §99 카드+엽전으로 레벨 업
+    const upOk = await rp2.locator('#dex-list .dex-card[data-id="squirrel"] .dex-up').count();
+    await rp2.click('#dex-detail .dd-levelup'); await rp2.waitForTimeout(300);
+    const after = await rp2.evaluate(() => { const s = JSON.parse(localStorage.getItem('td-save-v1')); return { lv: s.dex.squirrel, cards: s.collection.squirrel, coins: s.shop.coins }; });
+    check(`도감 ${label}: 카드 2장+엽전 10으로 레벨 업`, upOk === 1 && after.lv === 1 && after.cards === 7 && after.coins === 90, JSON.stringify({ upOk, ...after }));
     // §98 요괴 탭과 업적 갈래
     await rp2.click('.dd-back'); await rp2.click('#dex-tabs [data-tab="yokai"]'); await rp2.waitForTimeout(250);
     const yokaiN = await rp2.locator('#dex-list .dex-card').count();

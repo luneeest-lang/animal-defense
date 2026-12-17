@@ -26,7 +26,7 @@ const check = (s) => {
 
 export function exportCode(save) {
   const body = toB64(JSON.stringify({
-    unlocked: save.unlocked, records: save.records, collection: save.collection ?? {}, achievements: save.achievements ?? {}, totals: save.totals, shop: save.shop, daily: save.daily, ...(save.achChest ? { achChest: save.achChest } : {}),
+    unlocked: save.unlocked, records: save.records, collection: save.collection ?? {}, dex: save.dex ?? {}, achievements: save.achievements ?? {}, totals: save.totals, shop: save.shop, daily: save.daily, ...(save.achChest ? { achChest: save.achChest } : {}),
   }));
   return `${CODE_PREFIX}${body}.${check(body)}`;
 }
@@ -41,7 +41,7 @@ export function importCode(code) {
     const data = JSON.parse(fromB64(body));
     if (!data || typeof data !== 'object' || typeof data.unlocked !== 'number') return null;
     const raw = JSON.stringify({
-      version: 1, unlocked: data.unlocked, records: data.records, collection: data.collection, achievements: data.achievements, totals: data.totals, shop: data.shop, daily: data.daily, achChest: data.achChest,
+      version: 1, unlocked: data.unlocked, records: data.records, collection: data.collection, dex: data.dex, achievements: data.achievements, totals: data.totals, shop: data.shop, daily: data.daily, achChest: data.achChest,
     });
     return loadSave({ getItem: () => raw });
   } catch {
@@ -64,6 +64,9 @@ export function mergeSaves(a, b) {
   for (const id of new Set([...Object.keys(a.collection ?? {}), ...Object.keys(b.collection ?? {})])) {
     out.collection[id] = max(a.collection?.[id], b.collection?.[id]);
   }
+  // 도감 레벨(§99)은 더 높은 쪽
+  out.dex = {};
+  for (const id of new Set([...Object.keys(a.dex ?? {}), ...Object.keys(b.dex ?? {})])) out.dex[id] = max(a.dex?.[id], b.dex?.[id]);
   // 업적은 어느 한쪽이라도 이뤘으면, 누적 기록은 더 큰 쪽(싸워 본 신화는 합집합)
   // 업적은 받은 단계 수가 큰 쪽, 누적 기록도 큰 쪽(싸워 본 신화는 합집합, 요괴 처치는 종류마다 큰 쪽)
   out.achievements = {};
