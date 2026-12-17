@@ -1210,11 +1210,6 @@ html, body { background: #efe3c8; }
 #trait-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 #trait-list .card-icon { font-size: 2.4rem; }
 .card-inner { padding: 14px 12px 16px; border-radius: 16px; box-sizing: border-box; }
-.upgrade-btn .up-trait {
-  position: absolute; right: 3px; top: 3px; width: 18px; height: 18px; display: grid; place-items: center;
-  border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 2px var(--ink); font-size: 12px; line-height: 1;
-}
-.upgrade-btn .up-trait[hidden] { display: none; }
 /* §92: 이 동물 강화를 받는 신수 얼굴 딱지 (카드 오른쪽 아래, 비용 위) */
 .upgrade-btn .up-mythic {
   position: absolute; right: 2px; bottom: 26px; width: 24px; height: 24px; border-radius: 50%;
@@ -1227,7 +1222,6 @@ html, body { background: #efe3c8; }
   font-size: 0.82rem; font-weight: 800; color: #5a3a10; line-height: 1.35; word-break: keep-all;
 }
 #ti-link[hidden] { display: none; }
-.upgrade-btn .up-trait .px-icon { width: 13px; height: 13px; }
 .card-desc, .card-name { word-break: keep-all; }
 
 /* 휴대폰에서 읽히게: 도감·업적·신화 창 글씨는 13px 아래로 내려가지 않는다 (§77) */

@@ -132,11 +132,11 @@ export function createHud(root, handlers) {
     b.dataset.type = id;
     b.title = t('hud.upgrade', { name: towerName(id) });
     // 그림 중심 카드(§60): 큰 동물 그림 위에 레벨 딱지, 아래(옆)에 비용. 이름은 넓은 화면에서만 작게
-    b.innerHTML = `<span class="up-art"><span class="icon" style="background-image:url(${icons[id][2].toDataURL()})${smoothCss(icons[id][2])}"></span><span class="up-level"></span><span class="up-trait" hidden></span><span class="up-mythic" hidden></span></span>`
+    b.innerHTML = `<span class="up-art"><span class="icon" style="background-image:url(${icons[id][2].toDataURL()})${smoothCss(icons[id][2])}"></span><span class="up-level"></span><span class="up-mythic" hidden></span></span>`
       + `<span class="up-text"><span class="up-name">${towerName(id)}</span><span class="up-cost"></span></span>`;
     b.addEventListener('click', () => handlers.onUpgradeAnimal(id));
     upgrades.appendChild(b);
-    upgradeButtons[id] = { button: b, level: b.querySelector('.up-level'), cost: b.querySelector('.up-cost'), trait: b.querySelector('.up-trait'), shownTrait: '', mythic: b.querySelector('.up-mythic'), shownMythic: '' };
+    upgradeButtons[id] = { button: b, level: b.querySelector('.up-level'), cost: b.querySelector('.up-cost'), mythic: b.querySelector('.up-mythic'), shownMythic: '' };
   }
   const hint = document.createElement('p');
   hint.className = 'hint';
@@ -1028,13 +1028,7 @@ export function createHud(root, handlers) {
         const next = upgradeCost(game, id);
         setText(ui2.level, `Lv.${game.upgrades[id]}`);
         setText(ui2.cost, noUpgrade ? '🔒' : next === null ? 'MAX' : `🪙${next}`);
-        // 고른 특성은 그림 오른쪽 위 작은 딱지로
-        const tr = game.traits[id] ?? '';
-        if (tr !== ui2.shownTrait) {
-          ui2.shownTrait = tr;
-          ui2.trait.hidden = !tr;
-          if (tr) { setText(ui2.trait, TRAITS[id][tr].icon); ui2.trait.title = traitName(id, tr); }
-        }
+        // §97: 강화 칸에는 특성 딱지를 달지 않는다(신수 딱지만)
         // §92: 이 동물 강화를 받는 신수가 판에 있으면 그 신수 얼굴 딱지(왼쪽 아래)
         const boosted = [...new Set(boostedMythics(game, id).map((m) => m.type))];
         const key = boosted.join(',');

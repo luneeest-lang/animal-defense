@@ -314,8 +314,8 @@ async function flow(b, label, viewport, locale, url) {
     const han = loc === 'en-US' ? await hangulIn(tp) : [];
     check(`특성 ${label}: 각성하면 고르기 창(2장)·글자가 읽힌다`, shown && lowT.length === 0 && han.length === 0, [...lowT, ...han].slice(0, 3).join(', '));
     await tp.locator('#trait-list .card').first().click(); await tp.waitForTimeout(300);
-    const badge = await tp.isVisible('.upgrade-btn[data-type="squirrel"] .up-trait');
-    check(`특성 ${label}: 고르면 창이 닫히고 강화 칸에 딱지`, !(await tp.isVisible('#trait-pick')) && badge && terr.length === 0, terr.slice(0, 2).join(' / '));
+    const badge = (await tp.locator('.upgrade-btn .up-trait').count()) === 0;
+    check(`특성 ${label}: 고르면 창이 닫히고 강화 칸엔 특성 딱지 없음(§97)`, !(await tp.isVisible('#trait-pick')) && badge && terr.length === 0, terr.slice(0, 2).join(' / '));
     await tp.close();
   }
   // 특성을 더 잘 보이게(§80): 특성을 고른 판이 끝나면 결과 창에 '이번 판 특성', 도감에 동물마다 특성 두 개
