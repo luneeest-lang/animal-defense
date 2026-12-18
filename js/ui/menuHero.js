@@ -36,13 +36,15 @@ export function stageSpots(W, H) {
   const lead = Math.round(Math.min(W * 0.56, H * 0.46));
   const ped = H - Math.max(34, H * 0.08); // 받침돌 가운데 높이 (아래에 이름표 자리)
   const side = Math.round(lead * 0.52);
+  // 낮은 무대에서는 뒤 둘을 안쪽으로 당겨 옆 아이콘과 덜 겹치게 한다(§100)
+  const back = H < 420 ? 0.28 : 0.2;
   return {
     lead, ped,
     spots: [
       // 대표 신수는 무대 기준 크기의 85% (§95: 너무 커 보여 15% 줄임). 받침·옆 신수는 기준 크기를 따른다
       { x: W * 0.5, foot: ped + lead * 0.06, s: Math.round(lead * 0.85) },
-      { x: W * 0.2, foot: ped - lead * 0.3, s: side },
-      { x: W * 0.8, foot: ped - lead * 0.3, s: side },
+      { x: W * back, foot: ped - lead * 0.3, s: side },
+      { x: W * (1 - back), foot: ped - lead * 0.3, s: side },
       { x: W * 0.13, foot: ped + lead * 0.1, s: side * 0.95 },
       { x: W * 0.87, foot: ped + lead * 0.1, s: side * 0.95 },
     ],
@@ -130,11 +132,9 @@ export function createMenuHero(canvas, reduceMotion = false) {
       ctx.drawImage(art, Math.round(sp.x * dpr - dev / 2), Math.round((sp.foot + bob) * dpr - dev), dev, dev);
       ctx.restore();
     };
-    // 낮은 무대(작은 휴대폰)에서는 뒤 둘을 빼서 옆 아이콘과 겹치지 않게 한다
-    if (H >= 380) {
-      drawMythic(line[1], spots[1], 1);
-      drawMythic(line[2], spots[2], 2);
-    }
+    // 뒤 둘: 무대가 낮아도(주소창이 있는 휴대폰) 신수 다섯이 늘 다 보이게 한다(§100)
+    drawMythic(line[1], spots[1], 1);
+    drawMythic(line[2], spots[2], 2);
     // 돌 받침: 먹 테두리 두른 납작한 원판
     const pw = big * 0.62;
     const ph = Math.max(12, big * 0.13);
