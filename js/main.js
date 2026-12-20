@@ -11,6 +11,8 @@ import { resultStats } from './core/stats.js';
 import { clearRewards, addCards, dexLevels, mapIndexOf, levelUp } from './core/dex.js';
 import { evaluate as evaluateAchievements, claim as claimAchievement, claimChest } from './core/achievements.js';
 import { claimAtt } from './core/attendance.js';
+import { useShopAd, useAttDouble, doubleCoins, canContinue, continueGame, AD } from './core/ads.js';
+import { createAds } from './ui/ads.js';
 import {
   loadSave, writeSave, recordResult, starsFor, loadRun, writeRun, clearRun,
 } from './storage.js';
@@ -55,6 +57,7 @@ await loadSpiritArt();
 const store = platform ? sdkStore(platform, openStore()) : openStore();
 // 사이트가 소리를 끄라고 하면 게임 안 소리 설정과 상관없이 끈다
 let platformMuted = false;
+let adMuted = false; // 광고가 도는 동안 소리 끄기(§103)
 const trackPlay = createPlayTracker(platform);
 
 // 언어: 저장한 선택이 먼저, 없으면 휴대폰(브라우저) 언어가 한국어일 때만 한국어. 화면을 만들기 전에 정한다
@@ -100,7 +103,7 @@ document.addEventListener('pointerdown', (e) => {
 }, { passive: true });
 const sound = createSound();
 function applySound() {
-  sound.setSettings({ ...ui, music: ui.music && !platformMuted, sfx: ui.sfx && !platformMuted });
+  sound.setSettings({ ...ui, music: ui.music && !platformMuted && !adMuted, sfx: ui.sfx && !platformMuted && !adMuted });
 }
 applySound();
 let lastBossWarning = 0;
@@ -154,6 +157,16 @@ const tutorialView = createTutorialView(document, {
   onSkip: () => { endTutorial(); tutorialView.show(null); },
   onNext: () => { if (tutorial) { nextTutorial(tutorial); if (tutorial.step === 'done') endTutorial(); } },
 });
+
+// 보상형 광고(§103): 앱이면 AdMob, CrazyGames면 그 광고, 그 밖은 시험 광고
+const ads = createAds({
+  sdk: platform,
+  root: document.getElementById('app'),
+  onStart: () => { adMuted = true; applySound(); },
+  onEnd: () => { adMuted = false; applySound(); },
+});
+let resultCoins = null; // 지금 결과 창의 엽전(2배 받기용)
+let continueAsk = false; // 이어하기 창이 떠 있는 동안 결과를 미룬다
 
 const hud = createHud(document.getElementById('app'), {
   onSummon: summon,
@@ -254,6 +267,47 @@ const hud = createHud(document.getElementById('app'), {
     hud.showSaveWarning(!writeSave(store, save));
     sound.play('upgrade');
     hud.refreshAtt(save, r);
+  },
+  // 보상형 광고(§103)
+  onAdDouble: async () => {
+    if (!resultCoins || resultCoins.doubled) return;
+    if (!(await ads.showRewarded())) { hud.refreshResultCoins(resultCoins, true); return; }
+    save = doubleCoins(save, resultCoins.total);
+    hud.showSaveWarning(!writeSave(store, save));
+    sound.play('upgrade');
+    resultCoins = { ...resultCoins, doubled: true };
+    hud.refreshResultCoins(resultCoins);
+  },
+  onAdContinue: async (watch) => {
+    if (!continueAsk || !game) return;
+    if (watch && (await ads.showRewarded()) && continueGame(game)) {
+      continueAsk = false;
+      hud.showContinue(false);
+      sound.play('upgrade');
+      return;
+    }
+    if (watch && game.status === 'lost') { hud.showContinue(true); return; } // 광고 실패: 다시 고르게
+    continueAsk = false;
+    hud.showContinue(false);
+    finish();
+  },
+  onAdAtt: async (today) => {
+    if (!(await ads.showRewarded())) { hud.refreshAtt(save, null); return; }
+    const r = useAttDouble(save, today ?? new Date().toLocaleDateString('sv-SE'));
+    if (!r) { hud.refreshAtt(save, null); return; }
+    save = r.save;
+    hud.showSaveWarning(!writeSave(store, save));
+    sound.play('upgrade');
+    hud.refreshAtt(save, { ...r, ad: true });
+  },
+  onAdShop: async (today) => {
+    if (!(await ads.showRewarded())) { hud.refreshShop(save, t('ad.fail')); return; }
+    const next = useShopAd(save, today);
+    if (!next) { hud.refreshShop(save, ''); return; }
+    save = next;
+    hud.showSaveWarning(!writeSave(store, save));
+    sound.play('upgrade');
+    hud.refreshShop(save, t('ad.shopGot', { n: AD.shopCoins }));
   },
   // 업적 받기·점수 상자(§98)
   onClaimAch: (id) => {
@@ -469,6 +523,9 @@ function enterGame(g) {
   lastBossWarning = 0;
   handledEvents = g.events;
   finished = false;
+  continueAsk = false;
+  resultCoins = null;
+  hud.showContinue(false);
   ui.paused = false;
   ui.speed = 1;
   ui.mythicOpen = false;
@@ -545,9 +602,10 @@ function finish() {
     stats: resultStats(game),
     rewards,
     achievements: ach.unlocked,
-    coins,
+    coins: { ...coins, canDouble: coins.total > 0 },
     traits: game.traits,
   });
+  resultCoins = coins;
 }
 
 // 오늘의 도전이 끝났을 때: 맵 기록·별·해금은 그대로 두고, 성공하면 연속 일수와 엽전, 7일마다 신화 카드
@@ -642,7 +700,11 @@ function frame(ts) {
     trackPlay(game.status === 'running' && !ui.paused && !ui.mythicOpen && !ui.luckOpen && !game.cardChoices && !game.traitChoice);
     drawTutorial();
     if (game.status !== 'running') { ui.mythicOpen = false; ui.luckOpen = false; }
-    if (game.status !== 'running' && !finished) finish();
+    // 졌을 때 한 판에 한 번, 광고 보고 이어하기(§103). 튜토리얼·오늘의 도전은 빼고
+    if (game.status !== 'running' && !finished && !continueAsk) {
+      if (canContinue(game) && !tutorial && !game.daily) { continueAsk = true; hud.showContinue(true); }
+      else finish();
+    }
   }
   requestAnimationFrame(frame);
 }

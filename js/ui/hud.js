@@ -20,6 +20,7 @@ import {
 import { DEX_IDS, DEX_MAX, DEX_BONUS, dexInfo } from '../core/dex.js';
 import { ATT_DAYS, ATT_MILESTONES, ATT_CYCLE } from '../data/attendance.js';
 import { attInfo } from '../core/attendance.js';
+import { adsToday, AD } from '../core/ads.js';
 import { setRich, iconize, iconHTML, richText } from './icons.js';
 import { ACHIEVEMENTS, progressOf, achPoints, claimedTiers, tierCount, nextChest, claimable, seenEnemies } from '../core/achievements.js';
 import { DEX_ENEMIES } from '../data/achLines.js';
@@ -62,7 +63,8 @@ export function createHud(root, handlers) {
     leadName: $('lead-name'), profAv: root.querySelector('#btn-prof .prof-av'), btnEndless: $('btn-endless'), btnAchReward: $('btn-ach-reward'),
     achTag: root.querySelector('#btn-ach-reward .rail-tag'),
     btnAtt: $('btn-att'), attDot: root.querySelector('#btn-att .rail-dot'), att: $('att'), attGrid: $('att-grid'), attSum: $('att-sum'), attMsg: $('att-msg'),
-    btnAttClaim: $('btn-att-claim'), btnCloseAtt: $('btn-close-att'),
+    btnAttClaim: $('btn-att-claim'), btnAttAd: $('btn-att-ad'), btnShopAd: $('btn-shop-ad'),
+    continuePop: $('continue-pop'), btnAdContinue: $('btn-ad-continue'), btnContinueNo: $('btn-continue-no'), btnCloseAtt: $('btn-close-att'),
     btnDex: $('btn-dex'), dex: $('dex'), dexList: $('dex-list'), btnCloseDex: $('btn-close-dex'), btnRetry: $('btn-retry'), btnResultMenu: $('btn-result-menu'),
   };
   let shownTower = null;
@@ -439,6 +441,10 @@ export function createHud(root, handlers) {
     setText(el.attMsg, msg);
     setText(el.btnAttClaim, info.ready ? t('att.claim', { n: info.dayIndex + 1 }) : t('att.done'));
     el.btnAttClaim.disabled = !info.ready;
+    // 오늘 받은 뒤 광고로 한 번 더(§103)
+    el.btnAttAd.hidden = info.ready || !info.last || !adsToday(attSave, attToday).attDouble;
+    setText(el.btnAttAd, t('ad.att'));
+    el.btnAttAd.disabled = false;
   }
   function openAtt() {
     renderAtt();
@@ -446,6 +452,7 @@ export function createHud(root, handlers) {
   }
   el.btnAtt.addEventListener('click', openAtt);
   el.btnAttClaim.addEventListener('click', () => handlers.onClaimAtt?.(attToday));
+  el.btnAttAd.addEventListener('click', () => { el.btnAttAd.disabled = true; handlers.onAdAtt?.(attToday); });
   el.btnCloseAtt.addEventListener('click', () => { el.att.hidden = true; });
   el.att.addEventListener('click', (e) => { if (e.target === el.att) el.att.hidden = true; });
   el.btnCloseLead.addEventListener('click', () => { el.leadPop.hidden = true; });
@@ -822,6 +829,7 @@ export function createHud(root, handlers) {
   // 상점 창(§78): 탭마다 물건 칸. 누르면 handlers.onShop(종류, id)로 사거나(무늬는 고르기) 한다
   let shopSave = null;
   let shopTab = 'cards';
+  const today = () => new Date().toLocaleDateString('sv-SE');
   const coinText = (n) => `🔘 ${n}`;
   function discArt(id) {
     const c = document.createElement('canvas');
@@ -872,6 +880,10 @@ export function createHud(root, handlers) {
       tab.setAttribute('aria-selected', String(on));
     }
     setText(el.shopHelp, t(`shop.help.${shopTab}`));
+    // 광고 보고 무료 엽전(§103)
+    const shopLeft = adsToday(shopSave, today()).shopLeft;
+    setText(el.btnShopAd, shopLeft ? t('ad.shop', { n: AD.shopCoins, left: shopLeft }) : t('ad.shopDone'));
+    el.btnShopAd.disabled = !shopLeft;
     let items = [];
     if (shopTab === 'cards') {
       items = DEX_IDS.map((id) => shopItem({
@@ -895,6 +907,9 @@ export function createHud(root, handlers) {
     }
     el.shopList.replaceChildren(...items);
   }
+  el.btnShopAd.addEventListener('click', () => { el.btnShopAd.disabled = true; handlers.onAdShop?.(today()); });
+  el.btnAdContinue.addEventListener('click', () => { el.btnAdContinue.disabled = true; handlers.onAdContinue?.(true); });
+  el.btnContinueNo.addEventListener('click', () => handlers.onAdContinue?.(false));
   el.btnShop.addEventListener('click', () => { setText(el.shopMsg, ''); renderShop(); el.shop.hidden = false; });
   el.btnCloseShop.addEventListener('click', () => { el.shop.hidden = true; });
   el.shop.addEventListener('click', (e) => { if (e.target === el.shop) el.shop.hidden = true; });
@@ -945,8 +960,23 @@ export function createHud(root, handlers) {
       return r;
     };
     for (const l of coins.lines) rows.append(row(t(`coins.${l.key}`, l), `+${l.amount}`));
-    rows.append(row(t('coins.total'), `🔘 +${coins.total}`, 'tot'));
+    rows.append(row(t('coins.total'), `🔘 +${coins.total * (coins.doubled ? 2 : 1)}`, 'tot'));
     el.resultCoins.append(title, rows);
+    // 광고 보고 2배(§103): 한 결과에 한 번
+    if (coins.doubled) {
+      const done = document.createElement('p');
+      done.className = 'ad-done';
+      setText(done, t('ad.doubled', { n: coins.total * 2 }));
+      el.resultCoins.append(done);
+    } else if (coins.canDouble) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.id = 'btn-ad-double';
+      b.className = 'btn ad-btn';
+      setText(b, t('ad.double', { n: coins.total }));
+      b.addEventListener('click', () => { b.disabled = true; handlers.onAdDouble?.(); });
+      el.resultCoins.append(b);
+    }
   }
 
   function renderAchResult(list) {
@@ -1183,7 +1213,23 @@ export function createHud(root, handlers) {
       lv?.classList.add('dd-pop');
     },
     // 출석 받기 뒤(§102): 출석 창·엽전 배지·빨간 점을 다시 그린다. got: claimAtt 결과
+    // 결과 창 엽전 다시 그리기(§103 2배 뒤). failed면 단추를 다시 누를 수 있게
+    refreshResultCoins(coins, failed = false) {
+      renderCoins(coins);
+      if (failed) {
+        const p = document.createElement('p');
+        p.className = 'ad-done';
+        setText(p, t('ad.fail'));
+        el.resultCoins.append(p);
+      }
+    },
+    // 졌을 때 이어하기 창(§103)
+    showContinue(show) {
+      el.continuePop.hidden = !show;
+      if (show) el.btnAdContinue.disabled = false;
+    },
     refreshAtt(save, got) {
+      if (!got) { renderAtt(t('ad.fail')); return; }
       attSave = save; achSave = save; dexSave = save; shopSave = save; lobbySave = save;
       setText(el.badgeCoins, coinText(save.shop.coins));
       el.badgeCoins.setAttribute('aria-label', `${t('lobby.coins')} ${save.shop.coins}`);
@@ -1191,6 +1237,7 @@ export function createHud(root, handlers) {
       paintDexBadge(save);
       paintAchBadge(save);
       const list = [...Object.entries(got.cards).map(([id, n]) => `${iconOf(id)}${nameOf(id)}×${n}`), got.coins ? `🔘${got.coins}` : ''].filter(Boolean).join(' ');
+      if (got.ad) { renderAtt(t('ad.attGot', { list })); return; }
       renderAtt(`${got.milestone ? `${t('att.gotMs', { day: got.milestone.day })} ` : ''}${t('att.got', { list })}`);
       replay(el.attGrid.children[got.dayIndex], 'att-pop');
     },

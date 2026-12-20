@@ -49,6 +49,7 @@ export function snapshotGame(game) {
     lastMission: game.lastMission,
     counters: { ...game.counters },
     killsBy: { ...game.killsBy },
+    ...(game.adContinued ? { adContinued: true } : {}),
     stats: JSON.parse(JSON.stringify(game.stats)),
     towers: game.towers.map((t) => ({
       id: t.id, type: t.type, level: t.level, col: t.col, row: t.row, invested: t.invested, mythic: !!t.mythic,
@@ -129,6 +130,7 @@ export function restoreGame(snap, { dex = {} } = {}) {
   const game = createGame(map, daily ? buildWaves(map).slice(0, DAILY_WAVES) : undefined, { endless, dex });
   if (daily) game.daily = { date: daily.date, rule: daily.rule };
   game.traits = { ...traits };
+  if (snap.adContinued === true) game.adContinued = true;
   game.traitChoice = traitChoice;
   game.traitQueue = [...traitQueue];
   Object.assign(game, { gold, lives, waveNumber, clearedWave, summons });

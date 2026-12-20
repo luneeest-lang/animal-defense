@@ -194,6 +194,27 @@ async function flow(b, label, viewport, locale, url) {
     const dotAfter = await ap.isVisible('#btn-att .rail-dot');
     // 7일째(누적 7일): 신수 카드 1 + 엽전 150, 누적 보너스 엽전 200
     check(`출석 ${loc}: 빨간 점, 7칸 중 7일째, 받으면 신수 카드·엽전 350·점 사라짐, 글자가 읽힌다`, attDot && cells === 7 && nowIdx === 6 && after.total === 7 && after.coins === 450 && after.beasts === 1 && disabled && !dotAfter && lowAt.length === 0 && hanAt.length === 0 && aerr.length === 0, JSON.stringify({ attDot, cells, nowIdx, after, disabled, dotAfter, lowAt: lowAt.slice(0, 2), hanAt: hanAt.slice(0, 2), aerr }));
+    // §103 광고: 출석 받은 뒤 '광고 보고 한 번 더' → 7일째 보상(신수 카드 1 + 엽전 150)을 한 번 더, 단추는 사라진다
+    await ap.click('#btn-att'); await ap.waitForTimeout(250);
+    const attAd = await ap.isVisible('#btn-att-ad');
+    const lowAd = await lowContrast(ap, '#btn-att-ad');
+    await ap.click('#btn-att-ad');
+    await ap.waitForSelector('#ad-test', { state: 'detached', timeout: 5000 }).catch(() => {});
+    await ap.waitForTimeout(300);
+    const adAfter = await ap.evaluate(() => { const s = JSON.parse(localStorage.getItem('td-save-v1')); return { coins: s.shop.coins, beasts: ['phoenix', 'gumiho', 'cheonma', 'haetae', 'girin'].reduce((a, id) => a + (s.collection[id] ?? 0), 0) }; });
+    const attAdGone = await ap.isHidden('#btn-att-ad');
+    await ap.click('#btn-close-att'); await ap.waitForTimeout(150);
+    check(`광고 ${loc}: 출석 한 번 더 받기 → 신수 카드·엽전 150 더, 단추 사라짐`, attAd && adAfter.coins === 600 && adAfter.beasts === 2 && attAdGone && lowAd.length === 0, JSON.stringify({ attAd, adAfter, attAdGone, lowAd }));
+    // §103 광고: 상점 무료 엽전 50, 남은 횟수 5 → 4
+    await ap.click('#btn-shop'); await ap.waitForTimeout(250);
+    const lowShop = await lowContrast(ap, '#btn-shop-ad');
+    await ap.click('#btn-shop-ad');
+    await ap.waitForSelector('#ad-test', { state: 'detached', timeout: 5000 }).catch(() => {});
+    await ap.waitForTimeout(300);
+    const shopAfter = await ap.evaluate(() => JSON.parse(localStorage.getItem('td-save-v1')).shop.coins);
+    const shopText = await ap.textContent('#btn-shop-ad');
+    const hanShop = loc === 'en-US' ? await hangulIn(ap) : [];
+    check(`광고 ${loc}: 상점 무료 엽전 +50, 남은 횟수 4, 글자가 읽힌다, 오류 없음`, shopAfter === 650 && /4/.test(shopText) && lowShop.length === 0 && hanShop.length === 0 && aerr.length === 0, JSON.stringify({ shopAfter, shopText, lowShop, hanShop, aerr }));
     await ap.close();
   }
   const playBefore = await m.textContent('#btn-play');
@@ -367,8 +388,20 @@ async function flow(b, label, viewport, locale, url) {
     await rp2.click('#btn-continue'); await rp2.waitForTimeout(500);
     await rp2.click('#btn-wave');
     await rp2.click('#btn-speed').catch(() => {});
-    await rp2.waitForSelector('#result:not([hidden])', { timeout: 40000 }).catch(() => {});
+    // 졌을 때 이어하기 창(§103): 글자가 읽히고, 광고 보면 생명 5로 이어진다. 두 번째로 지면 바로 결과
+    await rp2.waitForSelector('#continue-pop:not([hidden])', { timeout: 40000 }).catch(() => {});
+    const contShown = await rp2.isVisible('#continue-pop');
+    const lowC = await lowContrast(rp2, '#continue-pop');
+    const hanC = loc === 'en-US' ? await hangulIn(rp2) : [];
+    await rp2.click('#btn-ad-continue').catch(() => {});
+    await rp2.waitForTimeout(150);
+    const adShown = await rp2.isVisible('#ad-test');
+    await rp2.waitForSelector('#ad-test', { state: 'detached', timeout: 5000 }).catch(() => {});
+    const livesAfter = Number(await rp2.textContent('#stat-lives'));
+    check(`이어하기 ${label}: 지면 창이 뜨고, 광고 뒤 생명이 다시 생긴다, 글자가 읽힌다`, contShown && adShown && livesAfter > 0 && livesAfter <= 5 && lowC.length === 0 && hanC.length === 0, [contShown, adShown, livesAfter, ...lowC, ...hanC].slice(0, 4).join(', '));
+    await rp2.waitForSelector('#result:not([hidden])', { timeout: 60000 }).catch(() => {});
     await rp2.waitForTimeout(400);
+    check(`이어하기 ${label}: 두 번째로 지면 창 없이 결과`, await rp2.isHidden('#continue-pop') && await rp2.isVisible('#result'));
     const chips = await rp2.locator('#result-traits .trait-chip').count();
     const lowT = await lowContrast(rp2, '#result-traits');
     const hanR = loc === 'en-US' ? await hangulIn(rp2) : [];

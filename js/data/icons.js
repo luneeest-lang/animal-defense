@@ -866,6 +866,27 @@ export const ICONS = {
       '................',
     ],
   },
+  tv: {
+    palette: { K: '#2a2420', B: '#3b6fb6', b: '#8fc3ff', W: '#fff8e6', G: '#6a5a48', Y: '#f0c43a' },
+    rows: [
+      '....K.....K.....',
+      '.....K...K......',
+      '......K.K.......',
+      '.KKKKKKKKKKKKK..',
+      'KGGGGGGGGGGGGGK.',
+      'KGbbbbbbbbbbGGK.',
+      'KGbbBWbbbbbbGYK.',
+      'KGbBWWbbbbbbGGK.',
+      'KGbbbbbbbbbbGYK.',
+      'KGbbbbbbbbBbGGK.',
+      'KGbbbbbbbBBbGGK.',
+      'KGGGGGGGGGGGGGK.',
+      '.KKKKKKKKKKKKK..',
+      '..KK.......KK...',
+      '................',
+      '................',
+    ],
+  },
   calendar: {
     palette: { K: '#2a2420', R: '#d9574c', d: '#b8322a', W: '#fff8e6', g: '#d8cbb0', Y: '#d9a627' },
     rows: [

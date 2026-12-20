@@ -111,6 +111,7 @@
             <span id="shop-coins" class="stat badge coins"></span>
             <button id="btn-close-shop" class="btn" type="button" aria-label="닫기" data-i18n-label="common.close">✕</button>
           </div>
+          <button id="btn-shop-ad" class="btn ad-btn shop-ad" type="button"></button>
           <div id="shop-tabs" class="shop-tabs" role="tablist">
             <button type="button" class="shop-tab on" data-tab="cards" data-i18n="shop.tab.cards">도감 카드</button>
             <button type="button" class="shop-tab" data-tab="boosts" data-i18n="shop.tab.boosts">판 도움</button>
@@ -166,6 +167,7 @@
           <div id="att-sum" class="dex-sum att-sum"></div>
           <p id="att-msg" class="shop-msg" aria-live="polite"></p>
           <button id="btn-att-claim" class="btn primary big-btn att-claim" type="button"></button>
+          <button id="btn-att-ad" class="btn ad-btn big-btn" type="button" hidden></button>
         </div>
       </div>
       <div id="dex" hidden>
@@ -287,6 +289,14 @@
         </div>
       </div>
       <nav id="panel" aria-label="동물 선택" data-i18n-label="hud.panel"></nav>
+      <div id="continue-pop" class="pop-back" hidden role="dialog" aria-modal="true" aria-labelledby="continue-title">
+        <div class="pop pause-pop continue-pop">
+          <h2 id="continue-title" class="ribbon" data-i18n="ad.continueTitle">생명이 다 떨어졌어요</h2>
+          <p class="continue-text" data-i18n="ad.continueText">광고를 보면 생명 5개로 이어서 해요 (한 판에 1번)</p>
+          <button id="btn-ad-continue" class="btn ad-btn big-btn" type="button" data-i18n="ad.continue">📺 광고 보고 이어하기</button>
+          <button id="btn-continue-no" class="btn big-btn" type="button" data-i18n="ad.giveUp">결과 보기</button>
+        </div>
+      </div>
       <div id="pause-pop" class="pop-back" hidden role="dialog" aria-modal="true" aria-labelledby="pause-title">
         <div class="pop pause-pop">
           <h2 id="pause-title" class="ribbon" data-i18n="pause.label">일시정지</h2>

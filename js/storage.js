@@ -4,6 +4,7 @@ import { DEX_IDS, DEX_MAX, migrateDex } from './core/dex.js';
 import { defaultShop, cleanShop } from './core/shop.js';
 import { defaultDaily, cleanDaily } from './core/daily.js';
 import { defaultAtt, cleanAtt } from './core/attendance.js';
+import { defaultAds, cleanAds } from './core/ads.js';
 import { ACH_LINES, LEGACY, ACH_CHESTS, DEX_ENEMIES } from './data/achLines.js';
 
 export const SAVE_KEY = 'td-save-v1';
@@ -11,7 +12,7 @@ export const SAVE_KEY = 'td-save-v1';
 export const RUN_KEY = 'td-run-v1';
 
 export function defaultSave() {
-  return { version: 1, unlocked: 1, records: {}, collection: {}, dex: {}, achievements: {}, totals: emptyTotals(), shop: defaultShop(), daily: defaultDaily(), att: defaultAtt() };
+  return { version: 1, unlocked: 1, records: {}, collection: {}, dex: {}, achievements: {}, totals: emptyTotals(), shop: defaultShop(), daily: defaultDaily(), att: defaultAtt(), ads: defaultAds() };
 }
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
@@ -97,6 +98,7 @@ export function loadSave(store) {
       shop: cleanShop(data.shop),
       daily: cleanDaily(data.daily),
       att: cleanAtt(data.att),
+      ads: cleanAds(data.ads),
       ...(cleanChest(data.achChest) ? { achChest: cleanChest(data.achChest) } : {}),
     };
   } catch {

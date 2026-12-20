@@ -1459,3 +1459,19 @@ html, body { background: #efe3c8; }
   .rail-btn .rail-name { margin-top: 5px; }
   .rail-btn .rail-time { top: 36px; }
 }
+
+/* 보상형 광고(§103): 초록 광고 단추, 이어하기 창, 시험 광고 화면 */
+.btn.ad-btn, #app .btn.ad-btn { background: #2f7d4a; color: #fff8e6; font-weight: 800; border-color: var(--ink); }
+.btn.ad-btn:disabled, #app .btn.ad-btn:disabled { background: #6b6b5e; color: #fff8e6; cursor: default; }
+.btn.ad-btn .px-icon { width: 20px; height: 20px; vertical-align: -4px; }
+#continue-pop { position: fixed; z-index: 31; }
+.continue-text { margin: 0 0 14px; text-align: center; font-weight: 700; line-height: 1.4; }
+.sheet-inner .btn.ad-btn.big-btn { width: 100%; margin-top: 8px; }
+.shop-ad { display: block; width: 100%; margin: 0 0 8px; padding: 10px 8px; font-size: 0.92rem; }
+#result-coins .ad-btn { display: block; width: 100%; margin-top: 8px; padding: 10px 8px; font-size: 0.95rem; }
+.ad-done { margin: 6px 0 0; text-align: center; font-weight: 800; color: #2a2420; }
+.ad-test { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgba(20, 16, 12, 0.92); }
+.ad-test-box { width: min(86vw, 320px); padding: 22px 18px; border-radius: 18px; background: #fff8e6; color: #2a2420; border: 3px solid #2a2420; text-align: center; }
+.ad-test-box b { font-size: 1.2rem; }
+.ad-test-box p { margin: 8px 0 12px; }
+.ad-test-count { font-size: 2.4rem; font-weight: 900; color: #2a2420; }
