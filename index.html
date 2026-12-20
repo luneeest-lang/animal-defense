@@ -40,6 +40,8 @@
           <button id="btn-endless" class="rail-btn endless-btn" type="button"></button>
         </div>
         <div id="rail-right" class="rail right">
+          <!-- 출석 보상(§102): 하루 한 번, 받을 게 있으면 빨간 점 -->
+          <button id="btn-att" class="rail-btn" type="button"><span class="rail-ico">📅</span><span class="rail-name" data-i18n="lobby.att">출석</span><span class="rail-dot" hidden></span></button>
           <button id="btn-ach-reward" class="rail-btn" type="button"><span class="rail-ico">🎁</span><span class="rail-name" data-i18n="lobby.achReward">업적 보상</span><span class="rail-tag" hidden></span></button>
           <button id="btn-lead" class="rail-btn" type="button"><span class="rail-ico">🐎</span><span class="rail-name" data-i18n="lobby.lead">신수 바꾸기</span></button>
         </div>
@@ -150,6 +152,20 @@
           <p class="dex-help" data-i18n="ach.help">업적은 판이 끝날 때 확인해요.</p>
           <div id="ach-list"></div>
           <p id="ach-msg" class="shop-msg" aria-live="polite"></p>
+        </div>
+      </div>
+      <!-- 출석 보상 창(§102): 7일 칸, 누적 출석 막대, 받기 -->
+      <div id="att" class="sheet" hidden>
+        <div class="sheet-inner">
+          <div class="dex-head">
+            <h2 data-i18n="att.title">📅 출석 보상</h2>
+            <button id="btn-close-att" class="btn" type="button" aria-label="닫기" data-i18n-label="common.close">✕</button>
+          </div>
+          <p class="dex-help" data-i18n="att.help">하루에 한 번 들어오면 받아요.</p>
+          <div id="att-grid" class="att-grid"></div>
+          <div id="att-sum" class="dex-sum att-sum"></div>
+          <p id="att-msg" class="shop-msg" aria-live="polite"></p>
+          <button id="btn-att-claim" class="btn primary big-btn att-claim" type="button"></button>
         </div>
       </div>
       <div id="dex" hidden>

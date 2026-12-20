@@ -10,6 +10,7 @@ import { snapshotGame, restoreGame, isBetweenWaves } from './core/snapshot.js';
 import { resultStats } from './core/stats.js';
 import { clearRewards, addCards, dexLevels, mapIndexOf, levelUp } from './core/dex.js';
 import { evaluate as evaluateAchievements, claim as claimAchievement, claimChest } from './core/achievements.js';
+import { claimAtt } from './core/attendance.js';
 import {
   loadSave, writeSave, recordResult, starsFor, loadRun, writeRun, clearRun,
 } from './storage.js';
@@ -244,6 +245,15 @@ const hud = createHud(document.getElementById('app'), {
     hud.showSaveWarning(!writeSave(store, save));
     sound.play('upgrade');
     hud.refreshDex(save, id);
+  },
+  // 출석 보상 받기(§102)
+  onClaimAtt: (today) => {
+    const r = claimAtt(save, today ?? new Date().toLocaleDateString('sv-SE'));
+    if (!r) return;
+    save = r.save;
+    hud.showSaveWarning(!writeSave(store, save));
+    sound.play('upgrade');
+    hud.refreshAtt(save, r);
   },
   // 업적 받기·점수 상자(§98)
   onClaimAch: (id) => {

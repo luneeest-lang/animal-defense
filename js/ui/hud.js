@@ -18,6 +18,8 @@ import {
   stageName, gradeName, missionLabel, traitName, traitDesc, boostName, boostDesc, discName, ruleName, ruleDesc,
 } from '../i18n.js';
 import { DEX_IDS, DEX_MAX, DEX_BONUS, dexInfo } from '../core/dex.js';
+import { ATT_DAYS, ATT_MILESTONES, ATT_CYCLE } from '../data/attendance.js';
+import { attInfo } from '../core/attendance.js';
 import { setRich, iconize, iconHTML, richText } from './icons.js';
 import { ACHIEVEMENTS, progressOf, achPoints, claimedTiers, tierCount, nextChest, claimable, seenEnemies } from '../core/achievements.js';
 import { DEX_ENEMIES } from '../data/achLines.js';
@@ -59,6 +61,8 @@ export function createHud(root, handlers) {
     leadPop: $('lead-pop'), leadList: $('lead-list'), btnCloseLead: $('btn-close-lead'), btnLead: $('btn-lead'), btnProf: $('btn-prof'),
     leadName: $('lead-name'), profAv: root.querySelector('#btn-prof .prof-av'), btnEndless: $('btn-endless'), btnAchReward: $('btn-ach-reward'),
     achTag: root.querySelector('#btn-ach-reward .rail-tag'),
+    btnAtt: $('btn-att'), attDot: root.querySelector('#btn-att .rail-dot'), att: $('att'), attGrid: $('att-grid'), attSum: $('att-sum'), attMsg: $('att-msg'),
+    btnAttClaim: $('btn-att-claim'), btnCloseAtt: $('btn-close-att'),
     btnDex: $('btn-dex'), dex: $('dex'), dexList: $('dex-list'), btnCloseDex: $('btn-close-dex'), btnRetry: $('btn-retry'), btnResultMenu: $('btn-result-menu'),
   };
   let shownTower = null;
@@ -406,6 +410,44 @@ export function createHud(root, handlers) {
   }
   for (const b of [el.btnLead, el.btnProf, el.leadName]) b.addEventListener('click', openLead);
   el.btnAchReward.querySelector('.rail-ico').innerHTML = iconHTML('gift');
+  el.btnAtt.querySelector('.rail-ico').innerHTML = iconHTML('calendar');
+
+  // 출석 보상 창(§102): 7일 칸(받은 칸은 ✔, 오늘 칸은 테두리), 누적 출석 막대, 받기 단추
+  let attSave = null;
+  let attToday = null;
+  let attAutoDay = null; // 그날 자동으로 한 번 열었는지
+  const attLine = (r) => [r.mythic && t('att.beast', { n: r.mythic }), r.spirit && t('att.spirit', { n: r.spirit }), r.coins && `🔘${r.coins}`].filter(Boolean).join(' + ');
+  const attIcon = (r) => (r.mythic ? iconOf('phoenix') : r.spirit ? iconOf('squirrel') : '🔘');
+  function paintAttBadge(save, today) {
+    el.attDot.hidden = !attInfo(save, today).ready;
+  }
+  function renderAtt(msg = '') {
+    const info = attInfo(attSave, attToday);
+    const claimedInRow = info.ready ? info.dayIndex : (info.dayIndex === 0 ? ATT_DAYS.length : info.dayIndex);
+    el.attGrid.replaceChildren(...ATT_DAYS.map((r, i) => {
+      const got = i < claimedInRow;
+      const now = info.ready && i === info.dayIndex;
+      const c = document.createElement('div');
+      c.className = `att-cell${got ? ' got' : ''}${now ? ' now' : ''}${i === ATT_DAYS.length - 1 ? ' big' : ''}`;
+      c.innerHTML = iconize(`<b>${t('att.day', { n: i + 1 })}</b><span class="att-ico">${attIcon(r)}</span><small>${attLine(r)}</small>${got ? '<span class="att-ok">✔</span>' : ''}`);
+      return c;
+    }));
+    const pct = Math.min(100, (info.inCycle / ATT_CYCLE) * 100);
+    el.attSum.innerHTML = iconize(`<div class="att-head"><b>${t('att.total', { n: info.total })}</b><span>${t('att.next', { day: info.next.day })}</span></div>`
+      + `<div class="dex-bar att-bar"><span style="width:${pct}%"></span>${ATT_MILESTONES.map((m) => `<i style="left:${(m.day / ATT_CYCLE) * 100}%">${m.day <= info.inCycle ? '✔' : '🎁'}</i>`).join('')}</div>`
+      + `<div class="att-ms">${ATT_MILESTONES.map((m) => `<span>${t('att.ms', { day: m.day })}: ${attLine(m)}</span>`).join('')}</div>`);
+    setText(el.attMsg, msg);
+    setText(el.btnAttClaim, info.ready ? t('att.claim', { n: info.dayIndex + 1 }) : t('att.done'));
+    el.btnAttClaim.disabled = !info.ready;
+  }
+  function openAtt() {
+    renderAtt();
+    el.att.hidden = false;
+  }
+  el.btnAtt.addEventListener('click', openAtt);
+  el.btnAttClaim.addEventListener('click', () => handlers.onClaimAtt?.(attToday));
+  el.btnCloseAtt.addEventListener('click', () => { el.att.hidden = true; });
+  el.att.addEventListener('click', (e) => { if (e.target === el.att) el.att.hidden = true; });
   el.btnCloseLead.addEventListener('click', () => { el.leadPop.hidden = true; });
   el.leadPop.addEventListener('click', (e) => { if (e.target === el.leadPop) el.leadPop.hidden = true; });
   // 오늘의 도전 남은 시간: 로비가 보일 때만 1초마다
@@ -1018,6 +1060,9 @@ export function createHud(root, handlers) {
       el.shop.hidden = true;
       paintAchBadge(save);
       paintDexBadge(save);
+      attSave = save; attToday = today;
+      paintAttBadge(save, today);
+      el.att.hidden = true;
       el.mapPop.hidden = true;
       el.leadPop.hidden = true;
       lead = leadMythic(savedLead);
@@ -1029,6 +1074,8 @@ export function createHud(root, handlers) {
       el.result.hidden = true;
       el.menu.hidden = false;
       renderDaily(save, today);
+      // 그날 처음 로비에 오면 출석 창을 한 번 연다(자동 검사·홍보 촬영 중에는 열지 않는다)
+      if (attInfo(save, today).ready && attAutoDay !== today && !navigator.webdriver) { attAutoDay = today; openAtt(); }
       el.btnContinue.hidden = !run;
       el.btnPlay.hidden = !!run;
       hero.start();
@@ -1134,6 +1181,18 @@ export function createHud(root, handlers) {
       openDexDetail(id);
       const lv = el.dexDetail.querySelector('.dd-lv');
       lv?.classList.add('dd-pop');
+    },
+    // 출석 받기 뒤(§102): 출석 창·엽전 배지·빨간 점을 다시 그린다. got: claimAtt 결과
+    refreshAtt(save, got) {
+      attSave = save; achSave = save; dexSave = save; shopSave = save; lobbySave = save;
+      setText(el.badgeCoins, coinText(save.shop.coins));
+      el.badgeCoins.setAttribute('aria-label', `${t('lobby.coins')} ${save.shop.coins}`);
+      paintAttBadge(save, attToday);
+      paintDexBadge(save);
+      paintAchBadge(save);
+      const list = [...Object.entries(got.cards).map(([id, n]) => `${iconOf(id)}${nameOf(id)}×${n}`), got.coins ? `🔘${got.coins}` : ''].filter(Boolean).join(' ');
+      renderAtt(`${got.milestone ? `${t('att.gotMs', { day: got.milestone.day })} ` : ''}${t('att.got', { list })}`);
+      replay(el.attGrid.children[got.dayIndex], 'att-pop');
     },
     // 업적 받기·상자 열기 뒤(§98): 업적 창·엽전 배지·로비 숫자를 다시 그린다. got: { cards } 또는 { coins }
     refreshAch(save, got = null) {

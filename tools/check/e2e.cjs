@@ -138,7 +138,7 @@ async function flow(b, label, viewport, locale, url) {
   // 메뉴 창들
   const m = await b.newPage({ viewport: { width: 390, height: 844 }, locale: 'ko-KR' });
   await m.goto(BASE); await m.waitForTimeout(800);
-  for (const [btn, sheet, close, name] of [['#btn-dex', '#dex', '#btn-close-dex', '도감'], ['#btn-ach', '#ach', '#btn-close-ach', '업적'], ['#btn-transfer', '#transfer', '#btn-close-transfer', '기록 옮기기(설정 안)'], ['#btn-shop', '#shop', '#btn-close-shop', '상점']]) {
+  for (const [btn, sheet, close, name] of [['#btn-dex', '#dex', '#btn-close-dex', '도감'], ['#btn-ach', '#ach', '#btn-close-ach', '업적'], ['#btn-transfer', '#transfer', '#btn-close-transfer', '기록 옮기기(설정 안)'], ['#btn-shop', '#shop', '#btn-close-shop', '상점'], ['#btn-att', '#att', '#btn-close-att', '출석']]) {
     // 기록 옮기기는 설정 창 안에 있다(§78)
     if (btn === '#btn-transfer') { await m.click('#btn-settings'); await m.waitForTimeout(200); }
     await m.click(btn); await m.waitForTimeout(200);
@@ -173,6 +173,29 @@ async function flow(b, label, viewport, locale, url) {
   await m.click('#btn-close-ach'); await m.waitForTimeout(100);
   await m.reload(); await m.waitForTimeout(800);
   check('로비: 받을 업적이 있으면 빨간 점, 받기를 누르면 카드가 들어오고 점이 사라진다', dotBefore && claimBtns === 1 && /받았어요/.test(gotMsg) && claimed.k === 1 && claimed.cards === 3 && !(await m.isVisible('#btn-ach .new-dot')), JSON.stringify({ dotBefore, claimBtns, gotMsg, claimed }));
+  // §102 출석: 받을 게 있으면 빨간 점, 받기를 누르면 엽전이 들어오고 누적이 늘고 점이 사라진다. 영어 화면에도 한글이 없다
+  for (const loc of ['ko-KR', 'en-US']) {
+    const ap = await b.newPage({ viewport: { width: 360, height: 600 }, locale: loc, isMobile: true, hasTouch: true });
+    const aerr = [];
+    ap.on('pageerror', (e) => aerr.push(e.message));
+    await ap.goto(BASE);
+    await ap.evaluate(() => localStorage.setItem('td-save-v1', JSON.stringify({ version: 1, unlocked: 2, records: { meadow: { bestWave: 30, stars: 3 } }, collection: {}, shop: { coins: 100 }, att: { last: '2026-01-01', total: 6 } })));
+    await ap.reload(); await ap.waitForTimeout(800);
+    const attDot = await ap.isVisible('#btn-att .rail-dot');
+    await ap.click('#btn-att'); await ap.waitForTimeout(250);
+    const cells = await ap.locator('#att-grid .att-cell').count();
+    const nowIdx = await ap.evaluate(() => [...document.querySelectorAll('#att-grid .att-cell')].findIndex((c) => c.classList.contains('now')));
+    await ap.click('#btn-att-claim'); await ap.waitForTimeout(300);
+    const after = await ap.evaluate(() => { const s = JSON.parse(localStorage.getItem('td-save-v1')); return { total: s.att.total, coins: s.shop.coins, beasts: ['phoenix', 'gumiho', 'cheonma', 'haetae', 'girin'].reduce((a, id) => a + (s.collection[id] ?? 0), 0) }; });
+    const lowAt = await lowContrast(ap, '#att');
+    const hanAt = loc === 'en-US' ? await hangulIn(ap) : [];
+    const disabled = await ap.isDisabled('#btn-att-claim');
+    await ap.click('#btn-close-att'); await ap.waitForTimeout(150);
+    const dotAfter = await ap.isVisible('#btn-att .rail-dot');
+    // 7일째(누적 7일): 신수 카드 1 + 엽전 150, 누적 보너스 엽전 200
+    check(`출석 ${loc}: 빨간 점, 7칸 중 7일째, 받으면 신수 카드·엽전 350·점 사라짐, 글자가 읽힌다`, attDot && cells === 7 && nowIdx === 6 && after.total === 7 && after.coins === 450 && after.beasts === 1 && disabled && !dotAfter && lowAt.length === 0 && hanAt.length === 0 && aerr.length === 0, JSON.stringify({ attDot, cells, nowIdx, after, disabled, dotAfter, lowAt: lowAt.slice(0, 2), hanAt: hanAt.slice(0, 2), aerr }));
+    await ap.close();
+  }
   const playBefore = await m.textContent('#btn-play');
   await m.click('#btn-maps'); await m.waitForTimeout(300);
   await m.evaluate(() => { const l = document.getElementById('map-list'); const c = l.querySelector('.map-slide[data-map="meadow"]'); l.scrollLeft = c.offsetLeft - (l.clientWidth - c.offsetWidth) / 2; });

@@ -64,7 +64,7 @@ Features:
 - Drag a spare spirit onto a mythic beast to feed it EXP; 3 stars unlock a new power.
 - Tap the gold **Luck** button to bet gold for a strong animal.
 - Tap the **Daily Challenge** icon on the lobby stage for today's run. Pick your **leader** mythic to stand on the title screen.
-- Open **Dex** to browse spirits, mythic beasts and 20 yokai; tap a card for its story, and spend cards and coins to level it up (max 30). Claim tiered **Achievements** for cards and score chests.
+- Open **Dex** to browse spirits, mythic beasts and 20 yokai; tap a card for its story, and spend cards and coins to level it up (max 30). Claim tiered **Achievements** for cards and score chests, and check in daily for coins and cards.
 - Keyboard: S = summon, Space = pause, M = mythic list, 1/2/3 = pick a card (1/2 = pick a trait), Esc = close.
 
 ## 장르·태그 (Category / Tags)

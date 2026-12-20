@@ -3,6 +3,7 @@
 import { loadSave, defaultSave } from './storage.js';
 import { cleanShop } from './core/shop.js';
 import { cleanDaily } from './core/daily.js';
+import { mergeAtt } from './core/attendance.js';
 
 export const CODE_PREFIX = 'TMS1.';
 
@@ -26,7 +27,7 @@ const check = (s) => {
 
 export function exportCode(save) {
   const body = toB64(JSON.stringify({
-    unlocked: save.unlocked, records: save.records, collection: save.collection ?? {}, dex: save.dex ?? {}, achievements: save.achievements ?? {}, totals: save.totals, shop: save.shop, daily: save.daily, ...(save.achChest ? { achChest: save.achChest } : {}),
+    unlocked: save.unlocked, records: save.records, collection: save.collection ?? {}, dex: save.dex ?? {}, achievements: save.achievements ?? {}, totals: save.totals, shop: save.shop, daily: save.daily, att: save.att, ...(save.achChest ? { achChest: save.achChest } : {}),
   }));
   return `${CODE_PREFIX}${body}.${check(body)}`;
 }
@@ -41,7 +42,7 @@ export function importCode(code) {
     const data = JSON.parse(fromB64(body));
     if (!data || typeof data !== 'object' || typeof data.unlocked !== 'number') return null;
     const raw = JSON.stringify({
-      version: 1, unlocked: data.unlocked, records: data.records, collection: data.collection, dex: data.dex, achievements: data.achievements, totals: data.totals, shop: data.shop, daily: data.daily, achChest: data.achChest,
+      version: 1, unlocked: data.unlocked, records: data.records, collection: data.collection, dex: data.dex, achievements: data.achievements, totals: data.totals, shop: data.shop, daily: data.daily, att: data.att, achChest: data.achChest,
     });
     return loadSave({ getItem: () => raw });
   } catch {
@@ -96,6 +97,7 @@ export function mergeSaves(a, b) {
   });
   // 오늘의 도전 연속 기록: 더 최근에 성공한 쪽 (같은 날이면 더 긴 연속)
   const [da, db] = [cleanDaily(a.daily), cleanDaily(b.daily)];
+  out.att = mergeAtt(a.att, b.att);
   out.daily = (da.last ?? '') > (db.last ?? '') || ((da.last ?? '') === (db.last ?? '') && da.streak >= db.streak) ? da : db;
   return out;
 }
