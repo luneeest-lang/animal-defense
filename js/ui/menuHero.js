@@ -1,13 +1,12 @@
 // 첫 화면 무대 그림(§93 무대형 로비): 한지 하늘에 붉은 해와 먹 번진 먼 산, 언덕 위 돌 받침에
-// 대표 신수가 크게 서고 나머지 신수 넷이 양옆을 지킨다. 받침 앞에서 아기 동물 둘이 통통 뛴다.
+// 대표 신수가 크게 서고 나머지 신수 넷이 양옆을 지킨다. (§101: 받침 앞 아기 동물 둘은 뺐다.)
 // 캔버스는 무대 칸(#lobby-stage) 크기를 그대로 따른다. 메뉴가 보일 때만 움직인다(start/stop).
 // 움직임 줄이기 설정이면 한 장만 그린다.
-import { bakeMythics, bakeAnimals, isSmooth } from './pixel.js';
+import { bakeMythics } from './pixel.js';
 import { MYTHICS } from '../data/mythics.js';
 import { stageLineup } from './lobby.js';
 import { scale2x, crispSize } from './scale2x.js';
 
-const BABIES = ['squirrel', 'penguin'];
 
 // 무대 신수는 크게 보이므로 Scale2x를 두 번 해서 계단을 다듬은 그림을 쓴다(§94). 한 번 만들면 다시 쓴다
 const smooth = {};
@@ -104,7 +103,6 @@ export function createMenuHero(canvas, reduceMotion = false) {
     hill(ped - big * 0.18, 8, 'rgba(120,150,85,0.55)', 0.4);
     hill(ped + big * 0.02, 6, 'rgba(96,128,68,0.7)', 2.1);
 
-    const animals = bakeAnimals();
     const line = stageLineup(lead);
     // 대표 신수 뒤 후광
     const lx = spots[0].x;
@@ -149,21 +147,6 @@ export function createMenuHero(canvas, reduceMotion = false) {
     drawMythic(line[0], { ...spots[0], foot: ped + ph * 0.1 }, 0);
     drawMythic(line[3], spots[3], 3);
     drawMythic(line[4], spots[4], 4);
-    // 받침 앞 아기 동물: 차례로 통통 뛴다
-    BABIES.forEach((id, i) => {
-      const s = Math.round(big * 0.2);
-      const x = lx + (i ? 1 : -1) * pw * 0.95;
-      const phase = ((now / 1600 + i * 0.5) % 1);
-      const hop = reduceMotion || phase > 0.25 ? 0 : Math.sin((phase / 0.25) * Math.PI) * 8;
-      const foot = ped + ph * 1.1;
-      ctx.fillStyle = 'rgba(0,0,0,0.3)';
-      ctx.beginPath();
-      ctx.ellipse(x, foot - 1, s * 0.3 * (1 - hop / 30), s * 0.07, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.imageSmoothingEnabled = isSmooth(animals[id][0]);
-      ctx.drawImage(animals[id][0], Math.round(x - s / 2), Math.round(foot - s - hop), s, s);
-      ctx.imageSmoothingEnabled = false;
-    });
   }
 
   function loop(now) {
