@@ -24,7 +24,7 @@ export function cleanShop(raw) {
 export function runCoins({ mapIndex, wave, won, endless, newStars, firstWinToday, achievements }) {
   const lines = [];
   const add = (key, amount, extra = {}) => { if (amount > 0) lines.push({ key, amount, ...extra }); };
-  add('wave', wave, { wave });
+  add('wave', Math.round(wave * SHOP.earn.wave), { wave });
   const win = won && !endless;
   if (win) add('win', SHOP.earn.winBonus[mapIndex] ?? 0);
   if (win) add('stars', newStars * SHOP.earn.star, { stars: newStars });

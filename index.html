@@ -25,7 +25,7 @@
       <!-- 로비(§93 무대형): 화면 가득 산수 무대에 대표 신수가 받침돌 위에 서고, 양옆에 동그란 아이콘,
            아래 맵 한 줄 → 큰 플레이 → 탭 막대. 맵 카드 넘기기는 맵 고르기 창 안에 있다 -->
       <div class="lobby-top">
-        <!-- §107 두 줄: 윗줄 대표 신수 사진 + 닉네임, 아랫줄 열쇠·다이아·엽전 -->
+        <!-- §107 두 줄: 윗줄 대표 신수 사진 + 닉네임, 아랫줄 열쇠·다이아·골드 -->
         <div class="pcard">
           <button id="btn-prof" class="prof" type="button" aria-label="대표 신수" data-i18n-label="lobby.leadTag"><canvas class="prof-av" width="128" height="128" aria-hidden="true"></canvas></button>
           <button id="btn-name" class="nm" type="button"><span class="nm-txt"><i id="nm-title" class="nm-title" hidden></i><b id="nm-text"></b></span><span class="nm-ed" aria-hidden="true">✏️</span></button>
@@ -93,7 +93,7 @@
           <button id="btn-close-daily" class="pop-x" type="button" aria-label="닫기" data-i18n-label="common.close">✕</button>
           <p class="daily-date"></p>
           <dl class="daily-rows"></dl>
-          <p class="daily-help" data-i18n="daily.help">하루 한 판, 오늘은 모두 같은 맵과 규칙이에요. 처음 깨면 엽전을 받아요.</p>
+          <p class="daily-help" data-i18n="daily.help">하루 한 판, 오늘은 모두 같은 맵과 규칙이에요. 처음 깨면 골드를 받아요.</p>
           <button id="btn-daily-go" class="btn primary big-btn" type="button"></button>
         </div>
       </div>
@@ -109,7 +109,7 @@
           <button id="btn-transfer" class="btn paper big-btn" type="button" data-i18n="transfer.title">💾 기록 옮기기</button>
         </div>
       </div>
-      <!-- 상점(§78): 엽전으로 도감 카드·판 도움·받침 원판 무늬를 산다 -->
+      <!-- 상점(§78): 골드로 도감 카드·판 도움·받침 원판 무늬를 산다 -->
       <div id="shop" class="sheet" hidden>
         <div class="sheet-inner">
           <div class="dex-head">

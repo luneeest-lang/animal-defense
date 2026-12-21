@@ -9,7 +9,7 @@ import { MYTHICS } from '../data/mythics.js';
 
 export const AD = {
   continueLives: 5, // ② 졌을 때 이어하면 생명
-  shopCoins: 50, // ④ 상점 무료 엽전 한 번에
+  shopCoins: 75, // ④ 상점 무료 골드 한 번에
   shopPerDay: 5, // ④ 하루 횟수
 };
 

@@ -81,7 +81,7 @@ test('도감 점수: 단계 칸 5점·받은 별 3점·도감 레벨 1점씩, �
   assert.equal(nextMilestone(s).ready, true);
   const r = claimMilestone(s, first);
   assert.equal(r.save.dexMs, 1);
-  assert.equal(r.save.shop.coins, s.shop.coins + 100);
+  assert.equal(r.save.shop.coins, s.shop.coins + 150);
   assert.equal(claimMilestone(r.save, first), null, '50점은 아직');
   // 칭호 보상을 받으면 가진 칭호가 된다
   const big = { ...s, dex: { squirrel: 30, elephant: 30, penguin: 30, eagle: 30, snake: 30, phoenix: 30, gumiho: 30 }, dexMs: 3 };

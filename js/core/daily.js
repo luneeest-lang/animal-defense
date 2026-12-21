@@ -78,7 +78,7 @@ export function recordDaily(save, today) {
 export function dailyCoins({ wave, won, first, achievements }) {
   const lines = [];
   const add = (key, amount, extra = {}) => { if (amount > 0) lines.push({ key, amount, ...extra }); };
-  add('wave', wave, { wave });
+  add('wave', Math.round(wave * SHOP.earn.wave), { wave });
   if (won && first) add('challenge', DAILY_REWARD);
   add('ach', achievements * SHOP.earn.ach, { count: achievements });
   return { lines, total: lines.reduce((s, l) => s + l.amount, 0) };

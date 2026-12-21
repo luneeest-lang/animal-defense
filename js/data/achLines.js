@@ -71,8 +71,8 @@ export const LEGACY = {
 export const ACH_POINTS = 10;
 // 업적 점수 보물상자: 점수를 모으면 차례로 엽전을 받는다
 // §109: 뒤로 갈수록 다이아도 준다
-export const ACH_CHESTS = [{ points: 100, coins: 50 }, { points: 200, coins: 100 }, { points: 300, coins: 200 }, { points: 500, dia: 10 },
-  { points: 700, coins: 300 }, { points: 900, dia: 20 }, { points: 1100, coins: 500 }, { points: 1300, dia: 30 }, { points: 1500, dia: 50 }];
+export const ACH_CHESTS = [{ points: 100, coins: 75 }, { points: 200, coins: 150 }, { points: 300, coins: 300 }, { points: 500, dia: 10 },
+  { points: 700, coins: 450 }, { points: 900, dia: 20 }, { points: 1100, coins: 750 }, { points: 1300, dia: 30 }, { points: 1500, dia: 50 }];
 
 // 요괴 도감에 싣는 요괴 순서 (처치 수를 센다)
 export const DEX_ENEMIES = ['soldier', 'runner', 'tank', 'shield', 'splitter', 'mini', 'bat', 'healer', 'golden', 'snowball', 'frost',

@@ -19,11 +19,11 @@ test('새 기록은 엽전 0, 기본 원판(한지)만 가지고 판 도움은 �
 
 test('판이 끝나면: 웨이브 수 + 이기면 맵 보너스 + 새 별, 그날 첫 승리는 2배, 업적은 따로 더한다', () => {
   const r = runCoins({ mapIndex: 1, wave: 30, won: true, endless: false, newStars: 1, firstWinToday: true, achievements: 2 });
-  assert.deepEqual(r.lines.map((l) => [l.key, l.amount]), [['wave', 30], ['win', 40], ['stars', 20], ['daily', 90], ['ach', 100]]);
-  assert.equal(r.total, 280);
+  assert.deepEqual(r.lines.map((l) => [l.key, l.amount]), [['wave', 45], ['win', 60], ['stars', 30], ['daily', 135], ['ach', 150]]);
+  assert.equal(r.total, 420);
   const lost = runCoins({ mapIndex: 2, wave: 12, won: false, endless: false, newStars: 0, firstWinToday: true, achievements: 0 });
   assert.deepEqual(lost.lines.map((l) => l.key), ['wave'], '지면 웨이브 몫만 (첫 승리 2배도 없음)');
-  assert.equal(lost.total, 12);
+  assert.equal(lost.total, 18);
   assert.equal(runCoins({ mapIndex: 0, wave: 0, won: false, endless: false, newStars: 0, firstWinToday: false, achievements: 0 }).total, 0);
 });
 
@@ -86,4 +86,17 @@ test('기록 옮기기 코드에도 엽전·무늬가 담기고, 합치면 더 �
   assert.equal(m.shop.coins, Math.max(a.shop.coins, b.shop.coins));
   assert.deepEqual([...m.shop.discs].sort(), ['hanji', 'plum', 'wave']);
   assert.deepEqual(mergeSaves(m, m).shop, m.shop);
+});
+
+test('골드 보상 1.5배(§115): 출석·임무·광고·도감 별도 함께 올랐다', async () => {
+  const { ATT_DAYS, ATT_MILESTONES } = await import('../js/data/attendance.js');
+  const { QUEST_COINS } = await import('../js/data/quests.js');
+  const { AD } = await import('../js/core/ads.js');
+  const { STAR_REWARDS } = await import('../js/data/dexbook.js');
+  assert.deepEqual(ATT_DAYS.filter((d) => d.coins).map((d) => d.coins), [75, 120, 180, 225]);
+  assert.deepEqual(ATT_MILESTONES.filter((d) => d.coins).map((d) => d.coins), [300, 750]);
+  assert.equal(QUEST_COINS, 45);
+  assert.equal(AD.shopCoins, 75);
+  assert.deepEqual(STAR_REWARDS.slice(0, 2).map((r) => r.coins), [30, 75]);
+  assert.deepEqual(SHOP.earn.winBonus, [30, 60, 90, 150]);
 });

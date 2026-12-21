@@ -1,7 +1,7 @@
 // 오늘의 도전 (§81): 날짜마다 맵·길 모양·규칙 하나가 정해지는 20웨이브 판. 그날 하는 사람 모두 같은 판이다.
 // 규칙 효과(fx)는 core/game.js가 판 도중에 읽는다(ruleOf). 시작 값(골드·생명·몬스터 속도)은 core/daily.js가 판을 만들 때 넣는다.
 export const DAILY_WAVES = 20;
-export const DAILY_REWARD = 150; // 하루 첫 성공 엽전
+export const DAILY_REWARD = 225; // 하루 첫 성공 골드 (§115 1.5배)
 export const DAILY_STREAK_GOAL = 7; // 연속 성공 7일마다 신화 카드 1장
 
 export const DAILY_RULES = {

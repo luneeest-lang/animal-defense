@@ -134,12 +134,13 @@ test('연속 7일마다 신화 카드 1장', () => {
   assert.equal(got, 2);
 });
 
-test('엽전: 웨이브 몫 + 첫 성공 150 + 업적, 실패하거나 다시 깨면 웨이브 몫만', () => {
+test('골드: 웨이브 몫(1.5배) + 첫 성공 225 + 업적, 실패하거나 다시 깨면 웨이브 몫만', () => {
   const win = dailyCoins({ wave: 20, won: true, first: true, achievements: 1 });
   assert.deepEqual(win.lines.map((l) => l.key), ['wave', 'challenge', 'ach']);
-  assert.equal(win.total, 20 + DAILY_REWARD + 50);
-  assert.equal(dailyCoins({ wave: 20, won: true, first: false, achievements: 0 }).total, 20);
-  assert.equal(dailyCoins({ wave: 9, won: false, first: true, achievements: 0 }).total, 9);
+  assert.equal(DAILY_REWARD, 225);
+  assert.equal(win.total, 30 + DAILY_REWARD + 75);
+  assert.equal(dailyCoins({ wave: 20, won: true, first: false, achievements: 0 }).total, 30);
+  assert.equal(dailyCoins({ wave: 9, won: false, first: true, achievements: 0 }).total, 14);
 });
 
 test('저장 검사: 이상한 값은 기본값', () => {

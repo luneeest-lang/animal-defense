@@ -96,8 +96,8 @@ test('보상: 엽전·다이아·칭호를 받고, 칭호는 받은 뒤에 고�
   assert.equal(setTitle(picked, null).title, null, '빼기');
 });
 
-test('점수 상자: 처음 셋은 엽전 그대로, 뒤로 다이아도 나온다', () => {
-  assert.deepEqual(ACH_CHESTS.slice(0, 3).map((c) => [c.points, c.coins]), [[100, 50], [200, 100], [300, 200]]);
+test('점수 상자: 처음 셋은 골드(§115 1.5배), 뒤로 다이아도 나온다', () => {
+  assert.deepEqual(ACH_CHESTS.slice(0, 3).map((c) => [c.points, c.coins]), [[100, 75], [200, 150], [300, 300]]);
   assert.ok(ACH_CHESTS.some((c) => c.dia > 0));
   const i = ACH_CHESTS.findIndex((c) => c.dia);
   const s = { ...defaultSave(), achChest: i, achievements: Object.fromEntries(ACH_LINES.map((a) => [a.id, a.tiers.length])) };

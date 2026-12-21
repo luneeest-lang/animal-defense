@@ -14,5 +14,5 @@ export const QUESTS = [
   { id: 'upgrades', icon: '⚡', goal: 5 },
 ];
 export const QUEST_COUNT = 3;
-export const QUEST_COINS = 30; // 임무 하나
+export const QUEST_COINS = 45; // 임무 하나
 export const QUEST_DIA = 5; // 셋 다 하면

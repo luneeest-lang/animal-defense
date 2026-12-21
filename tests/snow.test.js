@@ -197,11 +197,11 @@ test('새 일반 몬스터 2종은 처음 나올 때 안내 카드가 뜬다', (
   assert.ok(INTRO_TYPES.includes('frost'));
 });
 
-test('설산을 이기면 엽전을 가장 많이 받는다', () => {
+test('설산을 이기면 골드를 가장 많이 받는다', () => {
   assert.equal(SHOP.earn.winBonus.length, 4);
   assert.ok(SHOP.earn.winBonus[3] > SHOP.earn.winBonus[2]);
   const coins = runCoins({ mapIndex: 3, wave: 30, won: true, endless: false, newStars: 0, firstWinToday: false, achievements: 0 });
-  assert.equal(coins.total, 30 + SHOP.earn.winBonus[3]);
+  assert.equal(coins.total, 45 + SHOP.earn.winBonus[3]);
 });
 
 test('설산 정복 업적: 설산에서 처음 이기면 달성', () => {

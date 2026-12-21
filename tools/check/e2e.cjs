@@ -177,7 +177,7 @@ async function flow(b, label, viewport, locale, url) {
   await m.click('#btn-close-ach'); await m.waitForTimeout(100);
   await m.reload(); await m.waitForTimeout(800);
   check('로비: 받을 업적이 있으면 빨간 점, 받기를 누르면 카드가 들어오고 점이 사라진다', dotBefore && claimBtns === 1 && /받았어요/.test(gotMsg) && claimed.k === 1 && claimed.cards === 3 && !(await m.isVisible('#btn-ach .new-dot')), JSON.stringify({ dotBefore, claimBtns, gotMsg, claimed }));
-  // §102 출석: 받을 게 있으면 빨간 점, 받기를 누르면 엽전이 들어오고 누적이 늘고 점이 사라진다. 영어 화면에도 한글이 없다
+  // §102 출석: 받을 게 있으면 빨간 점, 받기를 누르면 골드이 들어오고 누적이 늘고 점이 사라진다. 영어 화면에도 한글이 없다
   for (const loc of ['ko-KR', 'en-US']) {
     const ap = await b.newPage({ viewport: { width: 360, height: 600 }, locale: loc, isMobile: true, hasTouch: true });
     const aerr = [];
@@ -196,9 +196,9 @@ async function flow(b, label, viewport, locale, url) {
     const disabled = await ap.isDisabled('#btn-att-claim');
     await ap.click('#btn-close-att'); await ap.waitForTimeout(150);
     const dotAfter = await ap.isVisible('#btn-att .rail-dot');
-    // 7일째(누적 7일): 신수 카드 1 + 엽전 150, 누적 보너스 엽전 200
-    check(`출석 ${loc}: 빨간 점, 7칸 중 7일째, 받으면 신수 카드·엽전 350·점 사라짐, 글자가 읽힌다`, attDot && cells === 7 && nowIdx === 6 && after.total === 7 && after.coins === 450 && after.beasts === 1 && disabled && !dotAfter && lowAt.length === 0 && hanAt.length === 0 && aerr.length === 0, JSON.stringify({ attDot, cells, nowIdx, after, disabled, dotAfter, lowAt: lowAt.slice(0, 2), hanAt: hanAt.slice(0, 2), aerr }));
-    // §103 광고: 출석 받은 뒤 '광고 보고 한 번 더' → 7일째 보상(신수 카드 1 + 엽전 150)을 한 번 더, 단추는 사라진다
+    // 7일째(누적 7일): 신수 카드 1 + 골드 150, 누적 보너스 골드 200
+    check(`출석 ${loc}: 빨간 점, 7칸 중 7일째, 받으면 신수 카드·골드 525·점 사라짐, 글자가 읽힌다`, attDot && cells === 7 && nowIdx === 6 && after.total === 7 && after.coins === 625 && after.beasts === 1 && disabled && !dotAfter && lowAt.length === 0 && hanAt.length === 0 && aerr.length === 0, JSON.stringify({ attDot, cells, nowIdx, after, disabled, dotAfter, lowAt: lowAt.slice(0, 2), hanAt: hanAt.slice(0, 2), aerr }));
+    // §103 광고: 출석 받은 뒤 '광고 보고 한 번 더' → 7일째 보상(신수 카드 1 + 골드 150)을 한 번 더, 단추는 사라진다
     await ap.click('#btn-att'); await ap.waitForTimeout(250);
     const attAd = await ap.isVisible('#btn-att-ad');
     const lowAd = await lowContrast(ap, '#btn-att-ad');
@@ -208,8 +208,8 @@ async function flow(b, label, viewport, locale, url) {
     const adAfter = await ap.evaluate(() => { const s = JSON.parse(localStorage.getItem('td-save-v1')); return { coins: s.shop.coins, beasts: ['phoenix', 'gumiho', 'cheonma', 'haetae', 'girin'].reduce((a, id) => a + (s.collection[id] ?? 0), 0) }; });
     const attAdGone = await ap.isHidden('#btn-att-ad');
     await ap.click('#btn-close-att'); await ap.waitForTimeout(150);
-    check(`광고 ${loc}: 출석 한 번 더 받기 → 신수 카드·엽전 150 더, 단추 사라짐`, attAd && adAfter.coins === 600 && adAfter.beasts === 2 && attAdGone && lowAd.length === 0, JSON.stringify({ attAd, adAfter, attAdGone, lowAd }));
-    // §103 광고: 상점 무료 엽전 50, 남은 횟수 5 → 4
+    check(`광고 ${loc}: 출석 한 번 더 받기 → 신수 카드·골드 225 더, 단추 사라짐`, attAd && adAfter.coins === 850 && adAfter.beasts === 2 && attAdGone && lowAd.length === 0, JSON.stringify({ attAd, adAfter, attAdGone, lowAd }));
+    // §103 광고: 상점 무료 골드 50, 남은 횟수 5 → 4
     await ap.click('#btn-shop'); await ap.waitForTimeout(250);
     const lowShop = await lowContrast(ap, '#btn-shop-ad');
     await ap.click('#btn-shop-ad');
@@ -218,7 +218,7 @@ async function flow(b, label, viewport, locale, url) {
     const shopAfter = await ap.evaluate(() => JSON.parse(localStorage.getItem('td-save-v1')).shop.coins);
     const shopText = await ap.textContent('#btn-shop-ad');
     const hanShop = loc === 'en-US' ? await hangulIn(ap) : [];
-    check(`광고 ${loc}: 상점 무료 엽전 +50, 남은 횟수 4, 글자가 읽힌다, 오류 없음`, shopAfter === 650 && /4/.test(shopText) && lowShop.length === 0 && hanShop.length === 0 && aerr.length === 0, JSON.stringify({ shopAfter, shopText, lowShop, hanShop, aerr }));
+    check(`광고 ${loc}: 상점 무료 골드 +75, 남은 횟수 4, 글자가 읽힌다, 오류 없음`, shopAfter === 925 && /4/.test(shopText) && lowShop.length === 0 && hanShop.length === 0 && aerr.length === 0, JSON.stringify({ shopAfter, shopText, lowShop, hanShop, aerr }));
     await ap.close();
   }
   const playBefore = await m.textContent('#btn-play');
@@ -421,11 +421,11 @@ async function flow(b, label, viewport, locale, url) {
     const lowD = await lowContrast(rp2, '#dex');
     const hanD = loc === 'en-US' ? await hangulIn(rp2) : [];
     check(`도감 ${label}: 정령 5칸, 누르면 자세히(4단계 모습·특성 두 개·신수), 글자가 읽힌다`, cardsN === 5 && traitsN === 2 && stages === 7 && lowD.length === 0 && hanD.length === 0 && rerr.length === 0, [cardsN, traitsN, stages, ...lowD, ...hanD, ...rerr].slice(0, 3).join(', '));
-    // §99 카드+엽전으로 레벨 업
+    // §99 카드+골드으로 레벨 업
     const upOk = await rp2.locator('#dex-list .dex-card[data-id="squirrel"] .dex-up').count();
     await rp2.click('#dex-detail .dd-levelup'); await rp2.waitForTimeout(300);
     const after = await rp2.evaluate(() => { const s = JSON.parse(localStorage.getItem('td-save-v1')); return { lv: s.dex.squirrel, cards: s.collection.squirrel, coins: s.shop.coins }; });
-    check(`도감 ${label}: 카드 2장+엽전 10으로 레벨 업`, upOk === 1 && after.lv === 1 && after.cards === 7 && after.coins === 90, JSON.stringify({ upOk, ...after }));
+    check(`도감 ${label}: 카드 2장+골드 10으로 레벨 업`, upOk === 1 && after.lv === 1 && after.cards === 7 && after.coins === 90, JSON.stringify({ upOk, ...after }));
     // §98 요괴 탭과 업적 갈래
     await rp2.click('.dd-back'); await rp2.click('#dex-tabs [data-tab="yokai"]'); await rp2.waitForTimeout(250);
     const yokaiN = await rp2.locator('#dex-list .dex-card').count();
@@ -453,7 +453,7 @@ async function flow(b, label, viewport, locale, url) {
     check(`휴대폰 ${name}: 돌려 달라는 안내 ${want ? '보임' : '안 보임'}`, shown === want);
     await rp.close();
   }
-  // 상점(§78): 엽전으로 사면 줄고, 탭마다 글자가 읽히며, 영어 화면에 한글이 없다. 판 도움은 다음 판 시작에 쓰인다
+  // 상점(§78): 골드으로 사면 줄고, 탭마다 글자가 읽히며, 영어 화면에 한글이 없다. 판 도움은 다음 판 시작에 쓰인다
   for (const [loc, label] of [['ko-KR', '한국어'], ['en-US', '영어']]) {
     const sp = await b.newPage({ viewport: { width: 360, height: 740 }, locale: loc });
     const serr = [];
@@ -474,9 +474,9 @@ async function flow(b, label, viewport, locale, url) {
     await sp.click('.shop-tab[data-tab="cards"]'); await sp.click('.shop-item[data-id="eagle"]'); await sp.waitForTimeout(120);
     await sp.click('.shop-tab[data-tab="boosts"]'); await sp.click('.shop-item[data-id="gold"]'); await sp.waitForTimeout(120);
     const coins = await sp.evaluate(() => JSON.parse(localStorage.getItem('td-save-v1')).shop.coins);
-    check(`상점 ${label}: 카드(60)·판 도움(40)을 사면 엽전이 준다`, coins === 400, String(coins));
+    check(`상점 ${label}: 카드(60)·판 도움(40)을 사면 골드가 줄어든다`, coins === 400, String(coins));
     await sp.click('#btn-close-shop'); await sp.waitForTimeout(150);
-    check(`상점 ${label}: 로비 엽전 배지도 바뀐다`, (await num(sp, '#badge-coins')) === 400);
+    check(`상점 ${label}: 로비 골드 배지도 바뀐다`, (await num(sp, '#badge-coins')) === 400);
     await sp.click('#btn-play'); await sp.waitForTimeout(500);
     if (await sp.isVisible('#confirm')) { await sp.click('#confirm-ok'); await sp.waitForTimeout(400); }
     const gold = await num(sp, '#stat-gold');
@@ -509,7 +509,7 @@ async function flow(b, label, viewport, locale, url) {
       /3\/50/.test(keyTop) && shortPop && stillMenu && afterAd.n === 13 && afterAd.ad === 1 && /2/.test(adText) && afterFill.keys.n === 50 && afterFill.dia === 10 && lowKey.length === 0 && hanKey.length === 0,
       JSON.stringify({ keyTop, shortPop, stillMenu, afterAd, adText, k: afterFill.keys, dia: afterFill.dia, lowKey, hanKey }));
     await kp.click('#btn-key-wait'); await kp.waitForTimeout(150);
-    // 다이아·엽전 +는 상점 다이아 탭: 💎10 → 엽전 500, 결제 묶음은 앱에서만
+    // 다이아·골드 +는 상점 다이아 탭: 💎10 → 골드 500, 결제 묶음은 앱에서만
     await kp.click('#badge-coins'); await kp.waitForTimeout(250);
     const diaTab = await kp.getAttribute('.shop-tab[data-tab="dia"]', 'aria-selected');
     await kp.click('.shop-item[data-kind="diacoins"]'); await kp.waitForTimeout(150);
@@ -518,7 +518,7 @@ async function flow(b, label, viewport, locale, url) {
     const packMsg = await kp.textContent('#shop-msg');
     await kp.click('.shop-item[data-kind="diabox"]'); await kp.waitForTimeout(150);
     const poorMsg = await kp.textContent('#shop-msg');
-    check(`다이아 ${label}: 엽전 + → 다이아 탭, 💎10으로 엽전 500, 결제는 앱 안내, 모자라면 안내`,
+    check(`다이아 ${label}: 골드 + → 다이아 탭, 💎10으로 골드 500, 결제는 앱 안내, 모자라면 안내`,
       diaTab === 'true' && afterCoins.dia === 0 && afterCoins.shop.coins === 600 && packMsg.length > 0 && poorMsg.length > 0 && packMsg !== poorMsg,
       JSON.stringify({ diaTab, dia: afterCoins.dia, coins: afterCoins.shop.coins, packMsg, poorMsg }));
     await kp.click('#btn-close-shop'); await kp.waitForTimeout(150);
@@ -598,7 +598,7 @@ async function flow(b, label, viewport, locale, url) {
       JSON.stringify({ chips, top, lowName, hanName, terr: terr.slice(0, 2) }));
     await tp.close();
   }
-  // 도감 넓히기(§110): 정령 단계 칸 20개, 요괴 별 받기(엽전), 도감 점수 보상, 로비 도감 빨간 점
+  // 도감 넓히기(§110): 정령 단계 칸 20개, 요괴 별 받기(골드), 도감 점수 보상, 로비 도감 빨간 점
   for (const [loc, label] of [['ko-KR', '한국어'], ['en-US', '영어']]) {
     const xp = await b.newPage({ viewport: { width: 360, height: 740 }, locale: loc });
     const xerr = [];
@@ -627,8 +627,8 @@ async function flow(b, label, viewport, locale, url) {
     const han = loc === 'en-US' ? await hangulIn(xp) : [];
     await xp.click('#btn-close-dex'); await xp.waitForTimeout(150);
     check(`도감 넓히기 ${label}: 단계 칸 20개(연 칸 4), 점수 보상 🔘100, 보스 별 2개(🔘20+50), 글자가 읽힌다, 오류 없음`,
-      dot && cells === 20 && open === 4 && afterMs.dexMs === 1 && afterMs.shop.coins === 100 && msMsg.length > 0 && readyCards === 1
-        && afterStar.ystars.boss === 2 && afterStar.shop.coins === 170 && lowS.length === 0 && lowY.length === 0 && han.length === 0 && xerr.length === 0,
+      dot && cells === 20 && open === 4 && afterMs.dexMs === 1 && afterMs.shop.coins === 150 && msMsg.length > 0 && readyCards === 1
+        && afterStar.ystars.boss === 2 && afterStar.shop.coins === 255 && lowS.length === 0 && lowY.length === 0 && han.length === 0 && xerr.length === 0,
       JSON.stringify({ dot, cells, open, ms: afterMs.dexMs, c1: afterMs.shop.coins, msMsg, readyCards, ys: afterStar.ystars, c2: afterStar.shop.coins, lowS, lowY, han, xerr: xerr.slice(0, 2) }));
     await xp.close();
   }
@@ -718,7 +718,7 @@ async function flow(b, label, viewport, locale, url) {
       JSON.stringify({ skins, dia: bought.dia, skin: bought.skin, changed: worn !== before, off: off.skin, back: back === before, lowK, hanK, kerr2: kerr2.slice(0, 2) }));
     await kp2.close();
   }
-  // 오늘의 임무(§114): 로비 오른쪽 버튼 숫자, 창 3줄, 받기(엽전 +30), 셋 다 받으면 💎5
+  // 오늘의 임무(§114): 로비 오른쪽 버튼 숫자, 창 3줄, 받기(골드 +30), 셋 다 받으면 💎5
   for (const [loc, label] of [['ko-KR', '한국어'], ['en-US', '영어']]) {
     const qp = await b.newPage({ viewport: { width: 360, height: 740 }, locale: loc });
     const qerr = [];
@@ -751,8 +751,8 @@ async function flow(b, label, viewport, locale, url) {
     const s2 = await sv();
     await qp.click('#btn-close-quest'); await qp.waitForTimeout(200);
     const tagHidden = await qp.isHidden('#btn-quest .rail-tag');
-    check(`오늘의 임무 ${label}: 업적 보상 버튼 대신 임무 버튼(숫자 2), 3줄·남은 시간, 받으면 엽전 +60, 셋 다 받으면 💎5, 글자가 읽힌다`,
-      tag === '2' && noAchReward && rows === 3 && /\d\d:\d\d:\d\d/.test(time) && s1.shop.coins === coins0 + 60 && s1.quest.got === 3 && bonusOff
+    check(`오늘의 임무 ${label}: 업적 보상 버튼 대신 임무 버튼(숫자 2), 3줄·남은 시간, 받으면 골드 +90, 셋 다 받으면 💎5, 글자가 읽힌다`,
+      tag === '2' && noAchReward && rows === 3 && /\d\d:\d\d:\d\d/.test(time) && s1.shop.coins === coins0 + 90 && s1.quest.got === 3 && bonusOff
         && s2.quest.got === 7 && s2.quest.bonus === 1 && s2.dia === (s1.dia ?? 0) + 5 && tagHidden && lowQ.length === 0 && hanQ.length === 0 && qerr.length === 0,
       JSON.stringify({ tag, noAchReward, rows, time, coins: [coins0, s1.shop.coins], got: [s1.quest.got, s2.quest.got], dia: s2.dia, bonusOff, tagHidden, lowQ, hanQ, qerr: qerr.slice(0, 2) }));
     await qp.close();
