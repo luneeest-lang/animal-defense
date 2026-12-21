@@ -993,8 +993,9 @@ html, body { background: #efe3c8; }
   background: linear-gradient(#f7e9c9 0%, #f2dfb6 42%, #cfd9a6 66%, #a9c07e 100%);
 }
 #screen-menu[hidden] { display: none; }
-.lobby-top { position: relative; z-index: 3; display: flex; gap: 20px; align-items: center; padding: 2px 12px 4px 8px; flex: none; }
-.lobby-top .stat.badge:first-of-type { margin-left: auto; }
+/* §107 두 줄: 윗줄 사진+닉네임, 아랫줄 열쇠·다이아·엽전 (칸이 화면 너비를 나눠 쓴다) */
+.lobby-top { position: relative; z-index: 3; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 6px; align-items: center; padding: 6px 8px 8px; flex: none; }
+.lobby-top .pcard { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; min-width: 0; }
 .prof {
   flex: none; width: 50px; height: 50px; margin-right: 4px; padding: 0; border: 3px solid var(--gold); border-radius: 50%; overflow: hidden;
   background: var(--hanji); box-shadow: 0 0 0 2.5px var(--ink), 0 3px 0 2.5px var(--ink); cursor: pointer; touch-action: manipulation;
@@ -1502,17 +1503,51 @@ html, body { font-family: 'Jua', system-ui, -apple-system, "Noto Sans KR", sans-
 }
 #app :is(.btn, .continue-btn, .play-btn, .shop-tab, .summon-btn, .rail-btn, .tab-btn):active:not(:disabled) { transform: translateY(3px) scale(0.96); filter: brightness(1.08); }
 
-/* 위 자원 막대(로비): 나무색 알약, 엽전 옆 초록 + */
-#app .lobby-top .stat.badge {
+/* 위 자원 막대(로비, §107): 나무색 알약 안에 아이콘·숫자·초록 +. 열쇠 아래에 다음 1개까지 남은 시간 */
+#app .lobby-top .prof { width: 44px; height: 44px; margin: 0; }
+#app .lobby-top .stat.badge.res {
+  margin: 0; min-width: 0; height: 34px; padding: 0 3px; gap: 3px; border: 0; cursor: pointer; touch-action: manipulation; font-family: inherit;
+  display: inline-flex; align-items: center; overflow: visible;
   background: linear-gradient(#4a2e1a, #2e1b0e); color: #fff6d8; text-shadow: var(--ol-s); font-size: 1.1rem;
   box-shadow: 0 0 0 3px var(--wood-d), inset 0 2px 0 rgba(255, 255, 255, 0.18), 0 4px 0 3px var(--wood-d);
 }
-#app .lobby-top #badge-coins { padding-right: 30px; overflow: visible; }
-#app .lobby-top #badge-coins::after {
-  content: '+'; position: absolute; right: -8px; top: 50%; width: 26px; height: 26px; margin-top: -13px; border-radius: 8px;
-  background: linear-gradient(#7ee04f, #3c9a24); box-shadow: 0 0 0 2px var(--wood-d), inset 0 2px 0 rgba(255, 255, 255, 0.5);
-  color: #fff; font-size: 1.25rem; line-height: 26px; text-align: center; text-shadow: var(--ol-s);
+#app .lobby-top .stat.badge.res:active { transform: translateY(2px); }
+#app .lobby-top .res .px-icon { position: static; flex: none; width: 22px; height: 22px; margin: 0 0 0 2px; }
+#app .lobby-top .res-n { flex: 1; min-width: 0; text-align: center; white-space: nowrap; font-size: 1.05rem; }
+#app .lobby-top .res-n small { font-size: 0.72rem; opacity: 0.9; }
+#app .lobby-top .res-plus {
+  flex: none; width: 22px; height: 22px; border-radius: 7px; line-height: 22px; font-size: 1.1rem; text-align: center; color: #fff;
+  background: linear-gradient(#7ee04f, #3c9a24); box-shadow: 0 0 0 2px var(--wood-d), inset 0 2px 0 rgba(255, 255, 255, 0.5); text-shadow: var(--ol-s);
 }
+#app .lobby-top .key-time {
+  position: absolute; left: 50%; bottom: -11px; transform: translateX(-50%); z-index: 2; padding: 1px 6px; border-radius: 6px;
+  font-size: 0.66rem; line-height: 1.15; white-space: nowrap; background: #2a1608; color: #fff; text-shadow: none; box-shadow: 0 0 0 1.5px #fff4d6;
+}
+#app .lobby-top .nm {
+  display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; height: 30px; padding: 0 4px 0 12px; border: 0; border-radius: 15px; cursor: pointer;
+  font-family: inherit; font-size: 1rem; color: #fff6d8; text-shadow: var(--ol-s); touch-action: manipulation;
+  background: linear-gradient(#4a2e1a, #2e1b0e); box-shadow: 0 0 0 3px var(--wood-d), inset 0 2px 0 rgba(255, 255, 255, 0.18);
+}
+#app .lobby-top .nm b { font-weight: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#app .lobby-top .nm-ed { flex: none; width: 20px; height: 20px; border-radius: 6px; line-height: 20px; font-size: 0.7rem; text-align: center; background: #6b4426; box-shadow: 0 0 0 2px var(--wood-d); }
+#app .lobby-top .nm:active { transform: translateY(2px); }
+@media (max-width: 374px) {
+  #app .lobby-top { gap: 6px 5px; padding: 6px 6px 8px; }
+  #app .lobby-top .stat.badge.res { height: 32px; gap: 2px; }
+  #app .lobby-top .res .px-icon { width: 19px; height: 19px; }
+  #app .lobby-top .res-plus { width: 19px; height: 19px; line-height: 19px; font-size: 1rem; border-radius: 6px; }
+}
+/* 열쇠 창·닉네임 창 (§107) */
+#key-pop, #name-pop { position: fixed; z-index: 40; }
+.key-now { margin: 4px 0 10px; text-align: center; white-space: pre-line; line-height: 1.5; }
+#app .btn.poor { filter: saturate(0.5) brightness(0.85); }
+.name-input {
+  display: block; width: 100%; box-sizing: border-box; margin: 6px 0 0; padding: 10px 12px; border: 0; border-radius: 12px; font: inherit; font-size: 1.15rem;
+  text-align: center; background: #fff8e6; color: #2a1608; box-shadow: inset 0 0 0 3px #2a1608;
+}
+/* 상점 다이아 탭: 칸 제목, 가격표 */
+.shop-sec { grid-column: 1 / -1; margin: 6px 0 0; font-size: 0.95rem; color: #fff6d8; text-shadow: var(--ol-s); }
+#shop-dia { background: #e4f3ff; box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px #4aa8ff; color: var(--ink); }
 
 /* 옆 아이콘: 금색 동그란 단추 + 외곽선 이름 */
 #app .rail-btn .rail-ico {

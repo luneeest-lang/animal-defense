@@ -21,13 +21,14 @@ import { DEX_IDS, DEX_MAX, DEX_BONUS, dexInfo } from '../core/dex.js';
 import { ATT_DAYS, ATT_MILESTONES, ATT_CYCLE } from '../data/attendance.js';
 import { attInfo } from '../core/attendance.js';
 import { adsToday, AD } from '../core/ads.js';
+import { KEY, DIA, DIA_PACKS, keysNow, keyAdsLeft, shortNum, cleanName, NAME_MAX } from '../core/wallet.js';
 import { setRich, iconize, iconHTML, richText } from './icons.js';
 import { ACHIEVEMENTS, progressOf, achPoints, claimedTiers, tierCount, nextChest, claimable, seenEnemies } from '../core/achievements.js';
 import { DEX_ENEMIES } from '../data/achLines.js';
 import { playTarget } from './menuPlay.js';
 import { createMenuHero, paintMythic } from './menuHero.js';
 import { waveButton } from './battleHud.js';
-import { lobbyBadges, focusTarget, newAchCount, dexReadyCount, timeLeft, leadMythic } from './lobby.js';
+import { focusTarget, newAchCount, dexReadyCount, timeLeft, leadMythic } from './lobby.js';
 import { drawMinhwaBoard } from './minhwaBoard.js';
 
 const stars = (n) => '⭐'.repeat(n) + '☆'.repeat(3 - n);
@@ -51,7 +52,9 @@ export function createHud(root, handlers) {
     resultDetail: $('result-detail'), resultStats: $('result-stats'), resultRewards: $('result-rewards'), resultAch: $('result-ach'),
     btnAch: $('btn-ach'), ach: $('ach'), achList: $('ach-list'), achSum: $('ach-sum'), achTabs: $('ach-tabs'), achMsg: $('ach-msg'),
     dexTabs: $('dex-tabs'), dexSum: $('dex-sum'), dexHelp: $('dex-help'), dexDetail: $('dex-detail'), btnCloseAch: $('btn-close-ach'),
-    badgeDex: $('badge-dex'), badgeStars: $('badge-stars'), badgeCoins: $('badge-coins'),
+    badgeKeys: $('badge-keys'), badgeDia: $('badge-dia'), badgeCoins: $('badge-coins'), btnName: $('btn-name'), nmText: $('nm-text'), shopDia: $('shop-dia'),
+    keyPop: $('key-pop'), keyTitle: $('key-title'), keyNow: $('key-now'), btnKeyAd: $('btn-key-ad'), btnKeyFill: $('btn-key-fill'), btnKeyWait: $('btn-key-wait'), btnCloseKey: $('btn-close-key'), keyMsg: $('key-msg'),
+    namePop: $('name-pop'), nameInput: $('name-input'), btnNameOk: $('btn-name-ok'), btnCloseName: $('btn-close-name'), nameHelp: $('name-help'),
     shop: $('shop'), btnShop: $('btn-shop'), btnCloseShop: $('btn-close-shop'), shopCoins: $('shop-coins'), shopTabs: $('shop-tabs'),
     shopHelp: $('shop-help'), shopList: $('shop-list'), shopMsg: $('shop-msg'), resultCoins: $('result-coins'), dots: $('map-dots'), achDot: root.querySelector('#btn-ach .new-dot'), dexDot: root.querySelector('#btn-dex .new-dot'),
     settings: $('settings'), btnSettings: $('btn-settings'), btnCloseSettings: $('btn-close-settings'), setMusic: $('set-music'), setSound: $('set-sound'),
@@ -754,9 +757,6 @@ export function createHud(root, handlers) {
   // 로비의 도감 빨간 점(§99): 지금 레벨 업할 수 있는 칸이 있으면
   function paintDexBadge(save) {
     el.dexDot.hidden = !dexReadyCount(save);
-    const b = lobbyBadges(save);
-    setText(el.badgeDex, `📖 ${b.dexLevel}`);
-    el.badgeDex.setAttribute('aria-label', `${t('lobby.dex')} ${b.dexLevel}/${b.dexMax}`);
   }
 
   // 로비의 업적 빨간 점·받을 보상 숫자: 받을 수 있는 단계와 열 수 있는 상자 수
@@ -828,9 +828,100 @@ export function createHud(root, handlers) {
   // 결과 화면의 업적 달성: 이름과 받은 카드
   // 상점 창(§78): 탭마다 물건 칸. 누르면 handlers.onShop(종류, id)로 사거나(무늬는 고르기) 한다
   let shopSave = null;
-  let shopTab = 'cards';
+  let shopTab = 'dia';
   const today = () => new Date().toLocaleDateString('sv-SE');
   const coinText = (n) => `🔘 ${n}`;
+
+  // §107 위 자원 막대: 열쇠(남은 시간)·다이아·엽전. 큰 숫자는 12.3K처럼, 그래도 넘치면 글자를 줄인다
+  let walletSave = null;
+  const mmss = (ms) => { const s2 = Math.ceil(ms / 1000); return `${Math.floor(s2 / 60)}:${String(s2 % 60).padStart(2, '0')}`; };
+  function fitNum(node) {
+    const n = node.querySelector('.res-n');
+    if (!n || !n.clientWidth) return;
+    n.style.fontSize = '';
+    let f = parseFloat(getComputedStyle(n).fontSize);
+    while (n.scrollWidth > n.clientWidth && f > 10) { f -= 0.5; n.style.fontSize = `${f}px`; }
+  }
+  function resBadge(node, icon, html, label, extra = '') {
+    const key = `${icon}|${html}|${extra}`;
+    if (node.__res === key) return;
+    node.__res = key;
+    node.innerHTML = `${iconHTML(icon)}<span class="res-n">${html}</span><span class="res-plus" aria-hidden="true">+</span>${extra}`;
+    node.setAttribute('aria-label', label);
+    fitNum(node);
+  }
+  function paintKeys() {
+    if (!walletSave) return;
+    const k = keysNow(walletSave);
+    resBadge(el.badgeKeys, 'key', `${k.n}<small>/${k.max}</small>`, `${t('lobby.keys')} ${k.n}/${k.max}`,
+      k.next ? `<small class="key-time">${mmss(k.next)}</small>` : '');
+    if (!el.keyPop.hidden) paintKeyPop();
+  }
+  function paintWallet(save) {
+    walletSave = save;
+    paintKeys();
+    const dia = save.dia ?? 0;
+    resBadge(el.badgeDia, 'dia', shortNum(dia), `${t('lobby.dia')} ${dia}`);
+    resBadge(el.badgeCoins, 'yeopjeon', shortNum(save.shop.coins), `${t('lobby.coins')} ${save.shop.coins}`);
+    setText(el.nmText, cleanName(save.name) || t('name.default'));
+    el.btnName.setAttribute('aria-label', `${cleanName(save.name) || t('name.default')} · ${t('lobby.name')}`);
+  }
+  setInterval(() => { if (walletSave && !document.hidden) paintKeys(); }, 1000);
+
+  // 열쇠 창: short면 "열쇠가 모자라요"
+  let keyShort = false;
+  function paintKeyPop() {
+    const k = keysNow(walletSave);
+    setText(el.keyTitle, t(keyShort && k.n < KEY.cost ? 'key.short' : 'key.title'));
+    setRich(el.keyNow, `${t('key.now', { n: k.n, max: k.max, cost: KEY.cost })}\n${k.next ? t('key.next', { time: mmss(k.next) }) : t('key.full')}`);
+    const left = keyAdsLeft(walletSave, today());
+    setRich(el.btnKeyAd, left ? t('key.ad', { n: KEY.adGive, left }) : t('key.adDone'));
+    el.btnKeyAd.disabled = !left || k.n >= k.max || el.btnKeyAd.dataset.busy === '1';
+    setRich(el.btnKeyFill, t('key.fill', { n: DIA.fill }));
+    el.btnKeyFill.disabled = k.n >= k.max;
+    el.btnKeyFill.classList.toggle('poor', (walletSave.dia ?? 0) < DIA.fill);
+  }
+  function openKeyPop(short = false) {
+    keyShort = short;
+    setText(el.keyMsg, '');
+    el.btnKeyAd.dataset.busy = '';
+    paintKeyPop();
+    el.keyPop.hidden = false;
+  }
+  el.badgeKeys.addEventListener('click', () => openKeyPop(false));
+  el.btnKeyAd.addEventListener('click', () => { el.btnKeyAd.dataset.busy = '1'; el.btnKeyAd.disabled = true; handlers.onKeyAd?.(today()); });
+  el.btnKeyFill.addEventListener('click', () => handlers.onKeyFill?.());
+  for (const b of [el.btnKeyWait, el.btnCloseKey]) b.addEventListener('click', () => { el.keyPop.hidden = true; });
+  el.keyPop.addEventListener('click', (e) => { if (e.target === el.keyPop) el.keyPop.hidden = true; });
+  // 다이아·엽전 +: 상점 다이아 탭
+  function openDiaShop() {
+    shopTab = 'dia';
+    setText(el.shopMsg, '');
+    renderShop();
+    el.shop.hidden = false;
+  }
+  el.badgeDia.addEventListener('click', openDiaShop);
+  el.badgeCoins.addEventListener('click', openDiaShop);
+
+  // 닉네임 창
+  el.nameInput.maxLength = NAME_MAX;
+  el.btnName.addEventListener('click', () => {
+    el.nameInput.value = cleanName(walletSave?.name);
+    el.nameInput.placeholder = t('name.default');
+    setText(el.nameHelp, t('name.help'));
+    el.namePop.hidden = false;
+    el.nameInput.focus();
+  });
+  const saveName = () => {
+    const name = cleanName(el.nameInput.value);
+    if (!name) { setText(el.nameHelp, t('name.empty')); return; }
+    el.namePop.hidden = true;
+    handlers.onName?.(name);
+  };
+  el.btnNameOk.addEventListener('click', saveName);
+  el.nameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') saveName(); });
+  el.btnCloseName.addEventListener('click', () => { el.namePop.hidden = true; });
+  el.namePop.addEventListener('click', (e) => { if (e.target === el.namePop) el.namePop.hidden = true; });
   function discArt(id) {
     const c = document.createElement('canvas');
     c.width = 112; c.height = 72;
@@ -873,7 +964,8 @@ export function createHud(root, handlers) {
   function renderShop() {
     if (!shopSave) return;
     const s = shopSave.shop;
-    setText(el.shopCoins, coinText(s.coins));
+    setText(el.shopCoins, coinText(shortNum(s.coins)));
+    setText(el.shopDia, `💎 ${shortNum(shopSave.dia ?? 0)}`);
     for (const tab of el.shopTabs.children) {
       const on = tab.dataset.tab === shopTab;
       tab.classList.toggle('on', on);
@@ -885,7 +977,26 @@ export function createHud(root, handlers) {
     setText(el.btnShopAd, shopLeft ? t('ad.shop', { n: AD.shopCoins, left: shopLeft }) : t('ad.shopDone'));
     el.btnShopAd.disabled = !shopLeft;
     let items = [];
-    if (shopTab === 'cards') {
+    if (shopTab === 'dia') {
+      // §107 다이아 사기(앱에서만 결제) + 다이아 쓰기
+      const head = (key) => { const h = document.createElement('p'); h.className = 'shop-sec'; setText(h, t(key)); return h; };
+      const ico = (name, n = '') => { const a = document.createElement('span'); a.className = 'shop-art shop-ico'; a.innerHTML = `${iconHTML(name)}${n}`; return a; };
+      const diaItem = ({ art, name, desc, price, kind, id, cost = 0, state = null }) => {
+        const b = shopItem({ art, name, desc, price: 0, kind, id, state: state ?? { cls: 'dia-price', text: price } });
+        if (cost > (shopSave.dia ?? 0)) b.classList.add('poor');
+        return b;
+      };
+      items = [
+        head('dia.buy'),
+        ...DIA_PACKS.map((pk) => diaItem({
+          art: ico('dia'), name: t('dia.pack', { n: pk.dia }), desc: pk.bonus ? t('dia.bonus', { n: pk.bonus }) : '', price: pk.price, kind: 'diapack', id: pk.id,
+        })),
+        head('dia.spend'),
+        diaItem({ art: ico('key'), name: t('dia.fill'), desc: t('dia.fillDesc', { n: KEY.max }), price: `💎 ${DIA.fill}`, cost: DIA.fill, kind: 'diafill', id: 'fill' }),
+        diaItem({ art: ico('yeopjeon'), name: t('dia.coins', { n: DIA.coins }), desc: t('dia.coinsDesc'), price: `💎 ${DIA.coinsCost}`, cost: DIA.coinsCost, kind: 'diacoins', id: 'coins' }),
+        diaItem({ art: ico('gift'), name: t('dia.box'), desc: t('dia.boxDesc', { n: DIA.boxCards }), price: `💎 ${DIA.boxCost}`, cost: DIA.boxCost, kind: 'diabox', id: 'box' }),
+      ];
+    } else if (shopTab === 'cards') {
       items = DEX_IDS.map((id) => shopItem({
         art: Object.assign(dexArt(id, 48), { className: 'shop-art' }), name: t('shop.card', { name: nameOf(id) }), desc: t('shop.cardDesc'),
         price: MYTHICS[id] ? SHOP.cardPrice.mythic : SHOP.cardPrice.animal, kind: 'card', id,
@@ -1084,16 +1195,8 @@ export function createHud(root, handlers) {
       dexSave = save;
       achSave = save;
       lobbySave = save;
-      const badges = lobbyBadges(save);
-      setText(el.badgeDex, `📖 ${badges.dexLevel}`);
-      el.badgeDex.title = t('lobby.dex');
-      el.badgeDex.setAttribute('aria-label', `${t('lobby.dex')} ${badges.dexLevel}/${badges.dexMax}`);
-      setText(el.badgeStars, `⭐ ${badges.stars}/${badges.starsMax}`);
-      el.badgeStars.title = t('lobby.stars');
       shopSave = save;
-      setText(el.badgeCoins, coinText(save.shop.coins));
-      el.badgeCoins.title = t('lobby.coins');
-      el.badgeCoins.setAttribute('aria-label', `${t('lobby.coins')} ${save.shop.coins}`);
+      paintWallet(save);
       el.shop.hidden = true;
       paintAchBadge(save);
       paintDexBadge(save);
@@ -1201,18 +1304,30 @@ export function createHud(root, handlers) {
     // 상점에서 사고 난 뒤: 엽전 배지와 상점 창을 다시 그린다. msg: 아래 안내 글
     refreshShop(save, msg = '') {
       shopSave = save;
-      setText(el.badgeCoins, coinText(save.shop.coins));
-      el.badgeCoins.setAttribute('aria-label', `${t('lobby.coins')} ${save.shop.coins}`);
+      paintWallet(save);
       dexSave = save; achSave = save; lobbySave = save;
       paintDexBadge(save);
       renderShop();
       setText(el.shopMsg, msg);
     },
+    // §107 열쇠·다이아·닉네임이 바뀐 뒤. msg: 열쇠 창 아래 글
+    refreshWallet(save, msg = '') {
+      shopSave = save; dexSave = save; achSave = save; lobbySave = save;
+      paintWallet(save);
+      el.btnKeyAd.dataset.busy = '';
+      setText(el.keyMsg, msg);
+      if (!el.keyPop.hidden) paintKeyPop();
+      if (!el.shop.hidden) renderShop();
+    },
+    // 열쇠가 모자라 판을 시작하지 못했을 때
+    showKeys(save) {
+      paintWallet(save);
+      openKeyPop(true);
+    },
     // 도감 레벨 업 뒤(§99): 엽전 배지·도감 점·그 칸 자세히를 다시 그린다
     refreshDex(save, id) {
       dexSave = save; shopSave = save; achSave = save; lobbySave = save;
-      setText(el.badgeCoins, coinText(save.shop.coins));
-      el.badgeCoins.setAttribute('aria-label', `${t('lobby.coins')} ${save.shop.coins}`);
+      paintWallet(save);
       paintDexBadge(save);
       paintAchBadge(save);
       openDexDetail(id);
@@ -1238,8 +1353,7 @@ export function createHud(root, handlers) {
     refreshAtt(save, got) {
       if (!got) { renderAtt(t('ad.fail')); return; }
       attSave = save; achSave = save; dexSave = save; shopSave = save; lobbySave = save;
-      setText(el.badgeCoins, coinText(save.shop.coins));
-      el.badgeCoins.setAttribute('aria-label', `${t('lobby.coins')} ${save.shop.coins}`);
+      paintWallet(save);
       paintAttBadge(save, attToday);
       paintDexBadge(save);
       paintAchBadge(save);
@@ -1251,8 +1365,7 @@ export function createHud(root, handlers) {
     // 업적 받기·상자 열기 뒤(§98): 업적 창·엽전 배지·로비 숫자를 다시 그린다. got: { cards } 또는 { coins }
     refreshAch(save, got = null) {
       achSave = save; dexSave = save; shopSave = save; lobbySave = save;
-      setText(el.badgeCoins, coinText(save.shop.coins));
-      el.badgeCoins.setAttribute('aria-label', `${t('lobby.coins')} ${save.shop.coins}`);
+      paintWallet(save);
       paintAchBadge(save);
       paintDexBadge(save);
       let msg = '';

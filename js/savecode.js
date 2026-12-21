@@ -5,6 +5,7 @@ import { cleanShop } from './core/shop.js';
 import { cleanDaily } from './core/daily.js';
 import { mergeAtt } from './core/attendance.js';
 import { mergeAds } from './core/ads.js';
+import { mergeKeys, cleanDia, cleanName } from './core/wallet.js';
 
 export const CODE_PREFIX = 'TMS1.';
 
@@ -28,7 +29,7 @@ const check = (s) => {
 
 export function exportCode(save) {
   const body = toB64(JSON.stringify({
-    unlocked: save.unlocked, records: save.records, collection: save.collection ?? {}, dex: save.dex ?? {}, achievements: save.achievements ?? {}, totals: save.totals, shop: save.shop, daily: save.daily, att: save.att, ads: save.ads, ...(save.achChest ? { achChest: save.achChest } : {}),
+    unlocked: save.unlocked, records: save.records, collection: save.collection ?? {}, dex: save.dex ?? {}, achievements: save.achievements ?? {}, totals: save.totals, shop: save.shop, daily: save.daily, att: save.att, ads: save.ads, keys: save.keys, dia: save.dia, name: save.name, ...(save.achChest ? { achChest: save.achChest } : {}),
   }));
   return `${CODE_PREFIX}${body}.${check(body)}`;
 }
@@ -43,7 +44,7 @@ export function importCode(code) {
     const data = JSON.parse(fromB64(body));
     if (!data || typeof data !== 'object' || typeof data.unlocked !== 'number') return null;
     const raw = JSON.stringify({
-      version: 1, unlocked: data.unlocked, records: data.records, collection: data.collection, dex: data.dex, achievements: data.achievements, totals: data.totals, shop: data.shop, daily: data.daily, att: data.att, ads: data.ads, achChest: data.achChest,
+      version: 1, unlocked: data.unlocked, records: data.records, collection: data.collection, dex: data.dex, achievements: data.achievements, totals: data.totals, shop: data.shop, daily: data.daily, att: data.att, ads: data.ads, keys: data.keys, dia: data.dia, name: data.name, achChest: data.achChest,
     });
     return loadSave({ getItem: () => raw });
   } catch {
@@ -100,6 +101,10 @@ export function mergeSaves(a, b) {
   const [da, db] = [cleanDaily(a.daily), cleanDaily(b.daily)];
   out.att = mergeAtt(a.att, b.att);
   out.ads = mergeAds(a.ads, b.ads);
+  // 열쇠는 많은 쪽, 다이아도 많은 쪽(더하면 두 번 불러올 때 늘어난다), 이름은 지금 기기 것(없으면 다른 쪽)
+  out.keys = mergeKeys(a.keys, b.keys);
+  out.dia = Math.max(cleanDia(a.dia), cleanDia(b.dia));
+  out.name = cleanName(a.name) || cleanName(b.name);
   out.daily = (da.last ?? '') > (db.last ?? '') || ((da.last ?? '') === (db.last ?? '') && da.streak >= db.streak) ? da : db;
   return out;
 }

@@ -464,12 +464,12 @@ async function flow(b, label, viewport, locale, url) {
     await sp.goto(BASE); await sp.waitForTimeout(600);
     await sp.click('#btn-shop'); await sp.waitForTimeout(250);
     const bad = [];
-    for (const tab of ['cards', 'boosts', 'discs']) {
+    for (const tab of ['dia', 'cards', 'boosts', 'discs']) {
       await sp.click(`.shop-tab[data-tab="${tab}"]`); await sp.waitForTimeout(120);
       bad.push(...(await lowContrast(sp, '#shop')), ...(loc === 'en-US' ? await hangulIn(sp) : []));
       bad.push(...(await sp.evaluate(() => [...document.querySelectorAll('#shop .shop-item')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.dataset.id))));
     }
-    check(`상점 ${label}: 세 탭 글자가 읽히고 넘치지 않는다`, bad.length === 0, bad.slice(0, 3).join(', '));
+    check(`상점 ${label}: 네 탭(다이아 포함) 글자가 읽히고 넘치지 않는다`, bad.length === 0, bad.slice(0, 3).join(', '));
     await sp.click('.shop-tab[data-tab="cards"]'); await sp.click('.shop-item[data-id="eagle"]'); await sp.waitForTimeout(120);
     await sp.click('.shop-tab[data-tab="boosts"]'); await sp.click('.shop-item[data-id="gold"]'); await sp.waitForTimeout(120);
     const coins = await num(sp, '#shop-coins');
@@ -481,6 +481,77 @@ async function flow(b, label, viewport, locale, url) {
     const gold = await num(sp, '#stat-gold');
     check(`상점 ${label}: 두둑한 주머니로 다음 판 시작 골드 +50 (250→300)`, gold === 300 && serr.length === 0, `${gold} ${serr.slice(0, 1)}`);
     await sp.close();
+  }
+  // 열쇠·다이아·닉네임(§107): 판마다 열쇠 5개, 모자라면 열쇠 창(광고 +10·💎30 가득), 다이아 탭, 닉네임, 큰 숫자가 잘리지 않는다
+  for (const [loc, label] of [['ko-KR', '한국어'], ['en-US', '영어']]) {
+    const kp = await b.newPage({ viewport: { width: 360, height: 740 }, locale: loc });
+    const kerr = [];
+    kp.on('pageerror', (e) => kerr.push(e.message));
+    await kp.addInitScript(() => {
+      localStorage.setItem('td-tutorial', 'done');
+      if (!localStorage.getItem('td-save-v1')) localStorage.setItem('td-save-v1', JSON.stringify({ version: 1, unlocked: 1, records: {}, collection: {}, shop: { coins: 100 }, dia: 40, keys: { n: 3, t: Date.now() }, att: { last: new Date().toLocaleDateString('sv-SE'), total: 1 } }));
+    });
+    await kp.goto(BASE); await kp.waitForTimeout(700);
+    const sv = () => kp.evaluate(() => JSON.parse(localStorage.getItem('td-save-v1')));
+    const keyTop = await kp.textContent('#badge-keys');
+    await kp.click('#btn-play'); await kp.waitForTimeout(300);
+    const shortPop = await kp.isVisible('#key-pop');
+    const stillMenu = await kp.isVisible('#screen-menu') && !(await kp.isVisible('#screen-game'));
+    const lowKey = await lowContrast(kp, '#key-pop');
+    const hanKey = loc === 'en-US' ? await hangulIn(kp) : [];
+    await kp.click('#btn-key-ad'); await kp.waitForTimeout(1500);
+    const afterAd = (await sv()).keys;
+    const adText = await kp.textContent('#btn-key-ad');
+    await kp.click('#btn-key-fill'); await kp.waitForTimeout(300);
+    const afterFill = await sv();
+    check(`열쇠 ${label}: 3개면 시작 안 되고 열쇠 창 → 광고 +10(남은 2번) → 💎30으로 가득, 글자가 읽힌다`,
+      /3\/50/.test(keyTop) && shortPop && stillMenu && afterAd.n === 13 && afterAd.ad === 1 && /2/.test(adText) && afterFill.keys.n === 50 && afterFill.dia === 10 && lowKey.length === 0 && hanKey.length === 0,
+      JSON.stringify({ keyTop, shortPop, stillMenu, afterAd, adText, k: afterFill.keys, dia: afterFill.dia, lowKey, hanKey }));
+    await kp.click('#btn-key-wait'); await kp.waitForTimeout(150);
+    // 다이아·엽전 +는 상점 다이아 탭: 💎10 → 엽전 500, 결제 묶음은 앱에서만
+    await kp.click('#badge-coins'); await kp.waitForTimeout(250);
+    const diaTab = await kp.getAttribute('.shop-tab[data-tab="dia"]', 'aria-selected');
+    await kp.click('.shop-item[data-kind="diacoins"]'); await kp.waitForTimeout(150);
+    const afterCoins = await sv();
+    await kp.click('.shop-item[data-kind="diapack"]'); await kp.waitForTimeout(150);
+    const packMsg = await kp.textContent('#shop-msg');
+    await kp.click('.shop-item[data-kind="diabox"]'); await kp.waitForTimeout(150);
+    const poorMsg = await kp.textContent('#shop-msg');
+    check(`다이아 ${label}: 엽전 + → 다이아 탭, 💎10으로 엽전 500, 결제는 앱 안내, 모자라면 안내`,
+      diaTab === 'true' && afterCoins.dia === 0 && afterCoins.shop.coins === 600 && packMsg.length > 0 && poorMsg.length > 0 && packMsg !== poorMsg,
+      JSON.stringify({ diaTab, dia: afterCoins.dia, coins: afterCoins.shop.coins, packMsg, poorMsg }));
+    await kp.click('#btn-close-shop'); await kp.waitForTimeout(150);
+    // 닉네임
+    await kp.click('#btn-name'); await kp.waitForTimeout(200);
+    const lowName = await lowContrast(kp, '#name-pop');
+    await kp.fill('#name-input', '  꼬미대장  ');
+    await kp.click('#btn-name-ok'); await kp.waitForTimeout(200);
+    const nm = await kp.textContent('#nm-text');
+    check(`닉네임 ${label}: 정하면 위에 보이고 저장된다`, nm === '꼬미대장' && (await sv()).name === '꼬미대장' && lowName.length === 0, JSON.stringify({ nm, lowName }));
+    // 판 시작하면 열쇠 5개
+    await kp.click('#btn-play'); await kp.waitForTimeout(500);
+    const started = await kp.isVisible('#screen-game');
+    const k2 = (await sv()).keys.n;
+    check(`열쇠 ${label}: 판을 시작하면 5개 줄어든다(50→45), 오류 없음`, started && k2 === 45 && kerr.length === 0, JSON.stringify({ started, k2, kerr: kerr.slice(0, 2) }));
+    await kp.close();
+  }
+  // 위 자원 막대: 좁은 폰(320)에서 큰 숫자·긴 닉네임도 칸 안에 들어간다
+  {
+    const np = await b.newPage({ viewport: { width: 320, height: 640 }, locale: 'ko-KR' });
+    await np.addInitScript(() => {
+      localStorage.setItem('td-tutorial', 'done');
+      localStorage.setItem('td-save-v1', JSON.stringify({ version: 1, unlocked: 1, records: {}, collection: {}, shop: { coins: 9876543 }, dia: 125000, name: '쪼꼬미신수단장님입니다', keys: { n: 12, t: Date.now() }, att: { last: new Date().toLocaleDateString('sv-SE'), total: 1 } }));
+    });
+    await np.goto(BASE); await np.waitForTimeout(800);
+    const fit = await np.evaluate(() => {
+      const out = [];
+      for (const n of document.querySelectorAll('.lobby-top .res-n')) if (n.scrollWidth > n.clientWidth + 1) out.push(n.textContent);
+      const top = document.querySelector('.lobby-top').getBoundingClientRect();
+      for (const e of document.querySelectorAll('.lobby-top .res, .lobby-top .nm')) { const r = e.getBoundingClientRect(); if (r.right > top.right + 1 || r.left < top.left - 1) out.push(e.id || 'nm'); }
+      return { out, dia: document.querySelector('#badge-dia').textContent, coins: document.querySelector('#badge-coins').textContent };
+    });
+    check('위 자원 막대(320): 125K·9.88M처럼 줄여 쓰고 칸 밖으로 넘치지 않는다', fit.out.length === 0 && /125K/.test(fit.dia) && /9\.88M/.test(fit.coins), JSON.stringify(fit));
+    await np.close();
   }
   // 오늘의 도전·운 시험(§81): 로비 띠와 창, 도전 판 규칙, 운 시험 창과 걸기, 강화 금지 자물쇠, 도전 결과
   for (const [loc, label] of [['ko-KR', '한국어'], ['en-US', '영어']]) {

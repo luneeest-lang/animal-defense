@@ -25,10 +25,14 @@
       <!-- 로비(§93 무대형): 화면 가득 산수 무대에 대표 신수가 받침돌 위에 서고, 양옆에 동그란 아이콘,
            아래 맵 한 줄 → 큰 플레이 → 탭 막대. 맵 카드 넘기기는 맵 고르기 창 안에 있다 -->
       <div class="lobby-top">
-        <button id="btn-prof" class="prof" type="button" aria-label="대표 신수" data-i18n-label="lobby.leadTag"><canvas class="prof-av" width="128" height="128" aria-hidden="true"></canvas></button>
-        <span id="badge-stars" class="stat badge"></span>
-        <span id="badge-dex" class="stat badge"></span>
-        <span id="badge-coins" class="stat badge coins"></span>
+        <!-- §107 두 줄: 윗줄 대표 신수 사진 + 닉네임, 아랫줄 열쇠·다이아·엽전 -->
+        <div class="pcard">
+          <button id="btn-prof" class="prof" type="button" aria-label="대표 신수" data-i18n-label="lobby.leadTag"><canvas class="prof-av" width="128" height="128" aria-hidden="true"></canvas></button>
+          <button id="btn-name" class="nm" type="button"><b id="nm-text"></b><span class="nm-ed" aria-hidden="true">✏️</span></button>
+        </div>
+        <button id="badge-keys" class="stat badge res" type="button"></button>
+        <button id="badge-dia" class="stat badge res" type="button"></button>
+        <button id="badge-coins" class="stat badge coins res" type="button"></button>
       </div>
       <div id="lobby-stage" class="lobby-stage">
         <!-- 무대 그림: 해·먼 산·언덕·받침돌, 대표 신수와 나머지 신수, 아기 동물 (ui/menuHero.js) -->
@@ -109,12 +113,14 @@
         <div class="sheet-inner">
           <div class="dex-head">
             <h2 data-i18n="shop.title">상점</h2>
+            <span id="shop-dia" class="stat badge dia"></span>
             <span id="shop-coins" class="stat badge coins"></span>
             <button id="btn-close-shop" class="btn" type="button" aria-label="닫기" data-i18n-label="common.close">✕</button>
           </div>
           <button id="btn-shop-ad" class="btn ad-btn shop-ad" type="button"></button>
           <div id="shop-tabs" class="shop-tabs" role="tablist">
-            <button type="button" class="shop-tab on" data-tab="cards" data-i18n="shop.tab.cards">도감 카드</button>
+            <button type="button" class="shop-tab on" data-tab="dia" data-i18n="shop.tab.dia">다이아</button>
+            <button type="button" class="shop-tab" data-tab="cards" data-i18n="shop.tab.cards">도감 카드</button>
             <button type="button" class="shop-tab" data-tab="boosts" data-i18n="shop.tab.boosts">판 도움</button>
             <button type="button" class="shop-tab" data-tab="discs" data-i18n="shop.tab.discs">꾸미기</button>
           </div>
@@ -322,6 +328,28 @@
         </div>
       </div>
     </section>
+    <!-- §107 열쇠 창: 광고 +10(하루 3번) · 다이아 30으로 가득 · 기다리기 -->
+    <div id="key-pop" class="pop-back" hidden role="dialog" aria-modal="true" aria-labelledby="key-title">
+      <div class="pop pause-pop key-pop">
+        <h2 id="key-title" class="ribbon"></h2>
+        <button id="btn-close-key" class="pop-x" type="button" aria-label="닫기" data-i18n-label="common.close">✕</button>
+        <p id="key-now" class="key-now"></p>
+        <button id="btn-key-ad" class="btn ad-btn big-btn" type="button"></button>
+        <button id="btn-key-fill" class="btn primary big-btn" type="button"></button>
+        <button id="btn-key-wait" class="btn big-btn" type="button" data-i18n="key.wait">기다리기</button>
+        <p id="key-msg" class="shop-msg" aria-live="polite"></p>
+      </div>
+    </div>
+    <!-- §107 닉네임 창 -->
+    <div id="name-pop" class="pop-back" hidden role="dialog" aria-modal="true" aria-labelledby="name-title">
+      <div class="pop pause-pop name-pop">
+        <h2 id="name-title" class="ribbon" data-i18n="name.title">닉네임</h2>
+        <button id="btn-close-name" class="pop-x" type="button" aria-label="닫기" data-i18n-label="common.close">✕</button>
+        <input id="name-input" class="name-input" type="text" maxlength="10" autocomplete="off" spellcheck="false">
+        <p id="name-help" class="key-now" data-i18n="name.help">10글자까지 쓸 수 있어요</p>
+        <button id="btn-name-ok" class="btn primary big-btn" type="button" data-i18n="name.ok">정하기</button>
+      </div>
+    </div>
   </div>
   <!-- 게임 안 확인 창(§71): 브라우저 확인창 대신 -->
   <div id="confirm" class="pop-back" hidden role="dialog" aria-modal="true" aria-labelledby="confirm-text">

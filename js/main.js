@@ -13,6 +13,7 @@ import { evaluate as evaluateAchievements, claim as claimAchievement, claimChest
 import { claimAtt } from './core/attendance.js';
 import { useShopAd, useAttDouble, doubleCoins, canContinue, continueGame, AD } from './core/ads.js';
 import { createAds } from './ui/ads.js';
+import { KEY, DIA, keysNow, spendKeys, adKeys, fillKeys, diaToCoins, diaCardBox } from './core/wallet.js';
 import {
   loadSave, writeSave, recordResult, starsFor, loadRun, writeRun, clearRun,
 } from './storage.js';
@@ -167,6 +168,26 @@ const ads = createAds({
 });
 let resultCoins = null; // 지금 결과 창의 엽전(2배 받기용)
 let continueAsk = false; // 이어하기 창이 떠 있는 동안 결과를 미룬다
+const todayStr = () => new Date().toLocaleDateString('sv-SE');
+
+// §107 다이아 쓰기: 열쇠 가득·엽전 500·신수 카드 상자
+function spendDia(kind) {
+  if (kind === 'diafill' && keysNow(save).n >= KEY.max) { hud.refreshShop(save, t('dia.full')); return; }
+  let next = null;
+  let msg = '';
+  if (kind === 'diafill') { next = fillKeys(save); msg = t('key.filled'); }
+  else if (kind === 'diacoins') { next = diaToCoins(save); msg = t('shop.bought', { name: t('dia.coins', { n: DIA.coins }) }); }
+  else {
+    const r = diaCardBox(save);
+    next = r?.save ?? null;
+    if (r) msg = t('dia.boxGot', { cards: Object.entries(r.cards).map(([id, n]) => `${unitName(id)}×${n}`).join(' ') });
+  }
+  if (!next) { hud.refreshShop(save, t('dia.notEnough')); return; }
+  save = next;
+  hud.showSaveWarning(!writeSave(store, save));
+  sound.play('upgrade');
+  hud.refreshShop(save, msg);
+}
 
 const hud = createHud(document.getElementById('app'), {
   onSummon: summon,
@@ -185,6 +206,9 @@ const hud = createHud(document.getElementById('app'), {
   onPickTrait: (key) => pickTrait(key),
   // 상점: kind는 card·boost·disc. 무늬는 가진 것이면 고르기
   onShop: (kind, id) => {
+    // §107 다이아 탭: 결제는 앱(스토어 결제 연결 뒤)에서만
+    if (kind === 'diapack') { hud.refreshShop(save, t('dia.appOnly')); return; }
+    if (kind === 'diafill' || kind === 'diacoins' || kind === 'diabox') { spendDia(kind); return; }
     const s = save.shop;
     let next = null;
     let name = '';
@@ -308,6 +332,29 @@ const hud = createHud(document.getElementById('app'), {
     hud.showSaveWarning(!writeSave(store, save));
     sound.play('upgrade');
     hud.refreshShop(save, t('ad.shopGot', { n: AD.shopCoins }));
+  },
+  // §107 열쇠: 광고 +10(하루 3번), 다이아 30으로 가득
+  onKeyAd: async (today) => {
+    if (!(await ads.showRewarded())) { hud.refreshWallet(save, t('ad.fail')); return; }
+    const next = adKeys(save, today ?? todayStr());
+    if (!next) { hud.refreshWallet(save, ''); return; }
+    save = next;
+    hud.showSaveWarning(!writeSave(store, save));
+    sound.play('upgrade');
+    hud.refreshWallet(save, t('key.got', { n: KEY.adGive }));
+  },
+  onKeyFill: () => {
+    const next = fillKeys(save);
+    if (!next) { hud.refreshWallet(save, t(keysNow(save).n >= KEY.max ? 'dia.full' : 'dia.notEnough')); return; }
+    save = next;
+    hud.showSaveWarning(!writeSave(store, save));
+    sound.play('upgrade');
+    hud.refreshWallet(save, t('key.filled'));
+  },
+  onName: (name) => {
+    save = { ...save, name };
+    hud.showSaveWarning(!writeSave(store, save));
+    hud.refreshWallet(save);
   },
   // 업적 받기·점수 상자(§98)
   onClaimAch: (id) => {
@@ -472,6 +519,11 @@ function startMap(id, endless = false) {
   const map = MAPS.find((m) => m.id === id);
   if (!map || MAPS.indexOf(map) >= save.unlocked) return;
   if (endless && !save.records[id]?.stars) return;
+  // §107 보통·무한 한 판에 열쇠 5개. 모자라면 열쇠 창
+  const paid = spendKeys(save);
+  if (!paid) { hud.showKeys(save); return; }
+  save = paid;
+  hud.showSaveWarning(!writeSave(store, save));
   run = null;
   clearRun(store);
   // 길 모양은 판마다 무작위 (바로 전 판과 같은 모양은 피한다)
@@ -488,7 +540,6 @@ function startMap(id, endless = false) {
   tutorial = tutorialStarts(store, id, endless) ? createTutorial() : null;
 }
 
-const todayStr = () => new Date().toLocaleDateString('sv-SE');
 
 // 오늘의 도전(§81): 날짜로 정해진 맵·길·규칙으로 20웨이브. 상점 판 도움은 쓰지 않는다
 function startDaily() {
