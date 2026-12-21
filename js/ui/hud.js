@@ -52,10 +52,10 @@ export function createHud(root, handlers) {
     resultDetail: $('result-detail'), resultStats: $('result-stats'), resultRewards: $('result-rewards'), resultAch: $('result-ach'),
     btnAch: $('btn-ach'), ach: $('ach'), achList: $('ach-list'), achSum: $('ach-sum'), achTabs: $('ach-tabs'), achMsg: $('ach-msg'),
     dexTabs: $('dex-tabs'), dexSum: $('dex-sum'), dexHelp: $('dex-help'), dexDetail: $('dex-detail'), btnCloseAch: $('btn-close-ach'),
-    badgeKeys: $('badge-keys'), badgeDia: $('badge-dia'), badgeCoins: $('badge-coins'), btnName: $('btn-name'), nmText: $('nm-text'), shopDia: $('shop-dia'),
+    badgeKeys: $('badge-keys'), badgeDia: $('badge-dia'), badgeCoins: $('badge-coins'), btnName: $('btn-name'), nmText: $('nm-text'),
     keyPop: $('key-pop'), keyTitle: $('key-title'), keyNow: $('key-now'), btnKeyAd: $('btn-key-ad'), btnKeyFill: $('btn-key-fill'), btnKeyWait: $('btn-key-wait'), btnCloseKey: $('btn-close-key'), keyMsg: $('key-msg'),
     namePop: $('name-pop'), nameInput: $('name-input'), btnNameOk: $('btn-name-ok'), btnCloseName: $('btn-close-name'), nameHelp: $('name-help'),
-    shop: $('shop'), btnShop: $('btn-shop'), btnCloseShop: $('btn-close-shop'), shopCoins: $('shop-coins'), shopTabs: $('shop-tabs'),
+    shop: $('shop'), btnShop: $('btn-shop'), btnCloseShop: $('btn-close-shop'), shopTabs: $('shop-tabs'),
     shopHelp: $('shop-help'), shopList: $('shop-list'), shopMsg: $('shop-msg'), resultCoins: $('result-coins'), dots: $('map-dots'), achDot: root.querySelector('#btn-ach .new-dot'), dexDot: root.querySelector('#btn-dex .new-dot'),
     settings: $('settings'), btnSettings: $('btn-settings'), btnCloseSettings: $('btn-close-settings'), setMusic: $('set-music'), setSound: $('set-sound'),
     dailyBanner: $('daily-banner'), dailyPop: $('daily-pop'), dailyDate: root.querySelector('.daily-date'), dailyRows: root.querySelector('.daily-rows'),
@@ -964,8 +964,6 @@ export function createHud(root, handlers) {
   function renderShop() {
     if (!shopSave) return;
     const s = shopSave.shop;
-    setText(el.shopCoins, coinText(shortNum(s.coins)));
-    setText(el.shopDia, `💎 ${shortNum(shopSave.dia ?? 0)}`);
     for (const tab of el.shopTabs.children) {
       const on = tab.dataset.tab === shopTab;
       tab.classList.toggle('on', on);

@@ -472,7 +472,7 @@ async function flow(b, label, viewport, locale, url) {
     check(`상점 ${label}: 네 탭(다이아 포함) 글자가 읽히고 넘치지 않는다`, bad.length === 0, bad.slice(0, 3).join(', '));
     await sp.click('.shop-tab[data-tab="cards"]'); await sp.click('.shop-item[data-id="eagle"]'); await sp.waitForTimeout(120);
     await sp.click('.shop-tab[data-tab="boosts"]'); await sp.click('.shop-item[data-id="gold"]'); await sp.waitForTimeout(120);
-    const coins = await num(sp, '#shop-coins');
+    const coins = await sp.evaluate(() => JSON.parse(localStorage.getItem('td-save-v1')).shop.coins);
     check(`상점 ${label}: 카드(60)·판 도움(40)을 사면 엽전이 준다`, coins === 400, String(coins));
     await sp.click('#btn-close-shop'); await sp.waitForTimeout(150);
     check(`상점 ${label}: 로비 엽전 배지도 바뀐다`, (await num(sp, '#badge-coins')) === 400);

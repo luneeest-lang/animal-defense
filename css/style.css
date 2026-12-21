@@ -1547,7 +1547,6 @@ html, body { font-family: 'Jua', system-ui, -apple-system, "Noto Sans KR", sans-
 }
 /* 상점 다이아 탭: 칸 제목, 가격표 */
 .shop-sec { grid-column: 1 / -1; margin: 6px 0 0; font-size: 0.95rem; color: #fff6d8; text-shadow: var(--ol-s); }
-#shop-dia { background: #e4f3ff; box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px #4aa8ff; color: var(--ink); }
 
 /* 옆 아이콘: 금색 동그란 단추 + 외곽선 이름 */
 #app .rail-btn .rail-ico {
