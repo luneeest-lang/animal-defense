@@ -3,6 +3,7 @@ import { MAPS } from '../data/maps.js';
 import { DEX_IDS, DEX_MAX, dexInfo } from '../core/dex.js';
 import { claimableCount, nextChest } from '../core/achievements.js';
 import { MYTHICS } from '../data/mythics.js';
+import { starReadyCount, nextMilestone } from '../core/dexbook.js';
 import { HERO_LINEUP } from './menuPlay.js';
 
 
@@ -13,7 +14,8 @@ export function lobbyBadges(save) {
 }
 
 // 도감 빨간 점(§99): 지금 레벨 업할 수 있는 도감 칸 수
-export const dexReadyCount = (save) => DEX_IDS.filter((id) => dexInfo(save, id).ready).length;
+// §110: 받을 요괴 별과 도감 점수 보상도 센다
+export const dexReadyCount = (save) => DEX_IDS.filter((id) => dexInfo(save, id).ready).length + starReadyCount(save) + (nextMilestone(save).ready ? 1 : 0);
 
 // 업적 빨간 점·숫자(§98): 받을 수 있는 업적 단계 + 열 수 있는 점수 상자
 export const newAchCount = (save) => claimableCount(save) + (nextChest(save).ready ? 1 : 0);

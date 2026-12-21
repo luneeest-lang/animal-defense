@@ -1374,6 +1374,27 @@ html, body { background: #efe3c8; }
 .dex-mini { display: block; width: 80%; height: 4px; margin-top: 2px; border-radius: 3px; background: rgba(42, 36, 32, 0.15); overflow: hidden; }
 .dex-mini span { display: block; height: 100%; background: #e0a82e; }
 .dex-detail[hidden] { display: none; }
+/* 도감 넓히기(§110): 점수 줄, 정령 단계 칸, 요괴 별 */
+.dex-score { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+.dex-score .dex-ms { min-height: 34px; padding: 0 10px; font-size: 0.84rem; }
+.dex-sum .dex-msg:empty { display: none; }
+.dex-sum .dex-msg { color: #1f6a2a; font-weight: 800; white-space: pre-line; }
+.dex-stages { grid-column: 1 / -1; margin-top: 6px; padding: 8px; border-radius: 12px; border: 2px solid var(--ink); background: #fff4e0; color: var(--ink); text-align: center; }
+.dex-stages > small { display: block; margin-bottom: 6px; font-size: 0.78rem; color: #4d4339; }
+.stage-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-top: 4px; }
+.stage-cell { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 2px 0; border-radius: 8px; background: #f3e2c2; }
+.stage-cell canvas { width: 40px; height: 40px; }
+.stage-cell small { font-size: 0.66rem; line-height: 1.1; }
+.stage-cell.unseen canvas { filter: brightness(0) opacity(0.3); }
+.stage-cell.unseen small { color: #6a5a48; }
+.dex-card { position: relative; }
+.dex-card .dex-stars { margin: 0; font-size: 0.8rem; letter-spacing: 1px; line-height: 1; }
+.ys { font-style: normal; color: #d8ccb8; text-shadow: 1px 0 #4d4339, -1px 0 #4d4339, 0 1px #4d4339, 0 -1px #4d4339; }
+.ys.on { color: #ffc21a; text-shadow: 1px 0 #6a3a00, -1px 0 #6a3a00, 0 1px #6a3a00, 0 -1px #6a3a00; }
+.dd-star { display: flex; justify-content: space-between; gap: 6px; padding: 3px 2px; border-bottom: 1px dashed rgba(42, 36, 32, 0.2); font-size: 0.86rem; }
+.dd-star.got { color: #1f6a2a; }
+.dd-star-claim { width: 100%; margin-top: 8px; min-height: 40px; }
+.dd-msg { margin: 6px 0 0; text-align: center; color: #1f6a2a; font-weight: 800; }
 .dd-back { margin: 6px 0; min-height: 40px; padding: 0 14px; }
 .dd-head { display: flex; flex-direction: column; align-items: center; }
 .dd-art { width: 120px; height: 120px; image-rendering: pixelated; }

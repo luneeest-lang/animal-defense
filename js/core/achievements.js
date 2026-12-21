@@ -11,6 +11,8 @@ import { addCards, DEX_MAX } from './dex.js';
 import { addCoins } from './shop.js';
 import { addDia } from './wallet.js';
 import { TITLES } from '../data/titles.js';
+import { DEX_MILESTONES } from '../data/dexbook.js';
+import { stagesFromGame } from './dexbook.js';
 import { emptyTotals } from '../storage.js';
 
 const clearedMaps = (save) => MAPS.filter((m) => save.records?.[m.id]?.stars > 0).length;
@@ -85,6 +87,7 @@ export function addTotals(save, game, run = {}) {
   const add = (k, n) => t[k] + Math.max(0, Math.floor(n ?? 0));
   return {
     ...save,
+    stages: stagesFromGame(save, game),
     totals: {
       kills: add('kills', c.kills), golden: add('golden', c.golden), mythicsUsed: [...used], enemyKills,
       waves: add('waves', run.wave), awakens: add('awakens', c.awakens),
@@ -165,6 +168,8 @@ export function ownedTitles(save) {
     const n = claimedOf(save, a.id);
     for (let i = 0; i < n; i++) if (a.tiers[i].reward.title) out.push(a.tiers[i].reward.title);
   }
+  // 도감 점수 보상(§110)의 칭호
+  DEX_MILESTONES.slice(0, Number(save.dexMs) || 0).forEach((m) => { if (m.title && !out.includes(m.title)) out.push(m.title); });
   for (const id of save.titles ?? []) if (TITLES[id] && !out.includes(id)) out.push(id);
   return out;
 }

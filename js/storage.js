@@ -8,13 +8,15 @@ import { defaultAds, cleanAds } from './core/ads.js';
 import { defaultKeys, cleanKeys, cleanDia, cleanName } from './core/wallet.js';
 import { ACH_LINES, LEGACY, ACH_CHESTS, DEX_ENEMIES } from './data/achLines.js';
 import { TITLES } from './data/titles.js';
+import { TOWERS } from './data/towers.js';
+import { DEX_MILESTONES } from './data/dexbook.js';
 
 export const SAVE_KEY = 'td-save-v1';
 // 진행 중인 한 판(이어하기). 내용 검사는 core/snapshot.js의 restoreGame이 한다
 export const RUN_KEY = 'td-run-v1';
 
 export function defaultSave() {
-  return { version: 1, unlocked: 1, records: {}, collection: {}, dex: {}, achievements: {}, totals: emptyTotals(), shop: defaultShop(), daily: defaultDaily(), att: defaultAtt(), ads: defaultAds(), keys: defaultKeys(), dia: 0, name: '', title: null };
+  return { version: 1, unlocked: 1, records: {}, collection: {}, dex: {}, achievements: {}, totals: emptyTotals(), shop: defaultShop(), daily: defaultDaily(), att: defaultAtt(), ads: defaultAds(), keys: defaultKeys(), dia: 0, name: '', title: null, stages: {}, ystars: {}, dexMs: 0 };
 }
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
@@ -91,6 +93,14 @@ function cleanTotals(raw) {
     ...Object.fromEntries(MORE_TOTALS.map((k) => [k, ok(raw?.[k])])), made: cleanMade(raw?.made),
   };
 }
+function cleanDexbook(data) {
+  const stages = {};
+  for (const id of Object.keys(TOWERS)) { const v = data.stages?.[id]; if (isNum(v) && v >= 1) stages[id] = Math.floor(v) & 15; }
+  const ystars = {};
+  for (const id of DEX_ENEMIES) { const v = data.ystars?.[id]; if (isNum(v) && v >= 1) ystars[id] = Math.min(3, Math.floor(v)); }
+  const ms = data.dexMs;
+  return { stages, ystars, dexMs: isNum(ms) && ms >= 1 ? Math.min(DEX_MILESTONES.length, Math.floor(ms)) : 0 };
+}
 const cleanChest = (v) => (isNum(v) && v >= 1 ? Math.min(ACH_CHESTS.length, Math.floor(v)) : 0);
 
 export function loadSave(store) {
@@ -117,6 +127,8 @@ export function loadSave(store) {
       name: cleanName(data.name),
       // 칭호(§109): 있는 칭호 id만 (가졌는지는 고를 때 본다)
       title: TITLES[data.title] ? data.title : null,
+      // 도감 넓히기(§110): 정령 단계 비트, 받은 요괴 별, 받은 점수 보상
+      ...cleanDexbook(data),
       ...(cleanChest(data.achChest) ? { achChest: cleanChest(data.achChest) } : {}),
     };
   } catch {

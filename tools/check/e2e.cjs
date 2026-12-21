@@ -597,6 +597,40 @@ async function flow(b, label, viewport, locale, url) {
       JSON.stringify({ chips, top, lowName, hanName, terr: terr.slice(0, 2) }));
     await tp.close();
   }
+  // 도감 넓히기(§110): 정령 단계 칸 20개, 요괴 별 받기(엽전), 도감 점수 보상, 로비 도감 빨간 점
+  for (const [loc, label] of [['ko-KR', '한국어'], ['en-US', '영어']]) {
+    const xp = await b.newPage({ viewport: { width: 360, height: 740 }, locale: loc });
+    const xerr = [];
+    xp.on('pageerror', (e) => xerr.push(e.message));
+    await xp.addInitScript(() => {
+      localStorage.setItem('td-tutorial', 'done');
+      if (!localStorage.getItem('td-save-v1')) localStorage.setItem('td-save-v1', JSON.stringify({ version: 1, unlocked: 2, records: { meadow: { bestWave: 30, stars: 3 } }, collection: {}, dex: { squirrel: 2 }, stages: { squirrel: 15 }, totals: { enemyKills: { boss: 12, soldier: 5 } }, att: { last: new Date().toLocaleDateString('sv-SE'), total: 1 } }));
+    });
+    await xp.goto(BASE); await xp.waitForTimeout(800);
+    const sv = () => xp.evaluate(() => JSON.parse(localStorage.getItem('td-save-v1')));
+    const dot = await xp.isVisible('#btn-dex .new-dot');
+    await xp.click('#btn-dex'); await xp.waitForTimeout(250);
+    const cells = await xp.locator('#dex-list .stage-cell').count();
+    const open = await xp.locator('#dex-list .stage-cell:not(.unseen)').count();
+    const lowS = await lowContrast(xp, '#dex');
+    await xp.click('#dex-sum .dex-ms'); await xp.waitForTimeout(200);
+    const afterMs = await sv();
+    const msMsg = await xp.textContent('#dex-sum .dex-msg');
+    await xp.click('#dex-tabs .shop-tab[data-tab="yokai"]'); await xp.waitForTimeout(150);
+    const readyCards = await xp.locator('#dex-list .dex-card.ready').count();
+    await xp.click('#dex-list .dex-card[data-id="boss"]'); await xp.waitForTimeout(200);
+    await xp.click('.dd-star-claim'); await xp.waitForTimeout(150);
+    await xp.click('.dd-star-claim'); await xp.waitForTimeout(150);
+    const afterStar = await sv();
+    const lowY = await lowContrast(xp, '#dex');
+    const han = loc === 'en-US' ? await hangulIn(xp) : [];
+    await xp.click('#btn-close-dex'); await xp.waitForTimeout(150);
+    check(`도감 넓히기 ${label}: 단계 칸 20개(연 칸 4), 점수 보상 🔘100, 보스 별 2개(🔘20+50), 글자가 읽힌다, 오류 없음`,
+      dot && cells === 20 && open === 4 && afterMs.dexMs === 1 && afterMs.shop.coins === 100 && msMsg.length > 0 && readyCards === 1
+        && afterStar.ystars.boss === 2 && afterStar.shop.coins === 170 && lowS.length === 0 && lowY.length === 0 && han.length === 0 && xerr.length === 0,
+      JSON.stringify({ dot, cells, open, ms: afterMs.dexMs, c1: afterMs.shop.coins, msMsg, readyCards, ys: afterStar.ystars, c2: afterStar.shop.coins, lowS, lowY, han, xerr: xerr.slice(0, 2) }));
+    await xp.close();
+  }
   // 오늘의 도전·운 시험(§81): 로비 띠와 창, 도전 판 규칙, 운 시험 창과 걸기, 강화 금지 자물쇠, 도전 결과
   for (const [loc, label] of [['ko-KR', '한국어'], ['en-US', '영어']]) {
     const dp = await b.newPage({ viewport: { width: 360, height: 740 }, locale: loc });

@@ -6,6 +6,7 @@ import { cleanDaily } from './core/daily.js';
 import { mergeAtt } from './core/attendance.js';
 import { mergeAds } from './core/ads.js';
 import { mergeKeys, cleanDia, cleanName } from './core/wallet.js';
+import { mergeStages } from './core/dexbook.js';
 
 export const CODE_PREFIX = 'TMS1.';
 
@@ -29,7 +30,7 @@ const check = (s) => {
 
 export function exportCode(save) {
   const body = toB64(JSON.stringify({
-    unlocked: save.unlocked, records: save.records, collection: save.collection ?? {}, dex: save.dex ?? {}, achievements: save.achievements ?? {}, totals: save.totals, shop: save.shop, daily: save.daily, att: save.att, ads: save.ads, keys: save.keys, dia: save.dia, name: save.name, title: save.title ?? null, ...(save.achChest ? { achChest: save.achChest } : {}),
+    unlocked: save.unlocked, records: save.records, collection: save.collection ?? {}, dex: save.dex ?? {}, achievements: save.achievements ?? {}, totals: save.totals, shop: save.shop, daily: save.daily, att: save.att, ads: save.ads, keys: save.keys, dia: save.dia, name: save.name, title: save.title ?? null, stages: save.stages ?? {}, ystars: save.ystars ?? {}, dexMs: save.dexMs ?? 0, ...(save.achChest ? { achChest: save.achChest } : {}),
   }));
   return `${CODE_PREFIX}${body}.${check(body)}`;
 }
@@ -44,7 +45,7 @@ export function importCode(code) {
     const data = JSON.parse(fromB64(body));
     if (!data || typeof data !== 'object' || typeof data.unlocked !== 'number') return null;
     const raw = JSON.stringify({
-      version: 1, unlocked: data.unlocked, records: data.records, collection: data.collection, dex: data.dex, achievements: data.achievements, totals: data.totals, shop: data.shop, daily: data.daily, att: data.att, ads: data.ads, keys: data.keys, dia: data.dia, name: data.name, title: data.title, achChest: data.achChest,
+      version: 1, unlocked: data.unlocked, records: data.records, collection: data.collection, dex: data.dex, achievements: data.achievements, totals: data.totals, shop: data.shop, daily: data.daily, att: data.att, ads: data.ads, keys: data.keys, dia: data.dia, name: data.name, title: data.title, stages: data.stages, ystars: data.ystars, dexMs: data.dexMs, achChest: data.achChest,
     });
     return loadSave({ getItem: () => raw });
   } catch {
@@ -109,6 +110,11 @@ export function mergeSaves(a, b) {
   out.dia = Math.max(cleanDia(a.dia), cleanDia(b.dia));
   out.name = cleanName(a.name) || cleanName(b.name);
   out.title = a.title ?? b.title ?? null;
+  // 도감 넓히기(§110): 단계 칸은 합치고, 별·점수 보상은 더 많이 받은 쪽
+  out.stages = mergeStages(a.stages, b.stages);
+  out.ystars = {};
+  for (const id of new Set([...Object.keys(a.ystars ?? {}), ...Object.keys(b.ystars ?? {})])) out.ystars[id] = max(a.ystars?.[id], b.ystars?.[id]);
+  out.dexMs = max(a.dexMs, b.dexMs);
   out.daily = (da.last ?? '') > (db.last ?? '') || ((da.last ?? '') === (db.last ?? '') && da.streak >= db.streak) ? da : db;
   return out;
 }

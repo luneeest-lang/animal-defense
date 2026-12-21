@@ -9,6 +9,7 @@ import { craftMythic, canFeed, feedGain, feedMythic, snapFeedTarget } from './co
 import { snapshotGame, restoreGame, isBetweenWaves } from './core/snapshot.js';
 import { resultStats } from './core/stats.js';
 import { clearRewards, addCards, dexLevels, mapIndexOf, levelUp } from './core/dex.js';
+import { claimStar, claimMilestone } from './core/dexbook.js';
 import { evaluate as evaluateAchievements, claim as claimAchievement, claimChest, setTitle } from './core/achievements.js';
 import { claimAtt } from './core/attendance.js';
 import { useShopAd, useAttDouble, doubleCoins, canContinue, continueGame, AD } from './core/ads.js';
@@ -22,7 +23,7 @@ import { createRenderer } from './ui/render.js';
 import { loadSpiritArt } from './ui/pixel.js';
 import { attachInput } from './ui/input.js';
 import { createHud } from './ui/hud.js';
-import { LANG_KEY, pickLang, setLang, lang, t, applyStatic, unitName, boostName, discName } from './i18n.js';
+import { LANG_KEY, pickLang, setLang, lang, t, applyStatic, unitName, boostName, discName, mythicName } from './i18n.js';
 import { setRich } from './ui/icons.js';
 import { exportCode, importCode, mergeSaves } from './savecode.js';
 import { createTutorial, advance as advanceTutorial, next as nextTutorial, blocking as tutorialBlocks, shouldStart as tutorialStarts, TUTORIAL_KEY } from './ui/tutorial.js';
@@ -282,6 +283,24 @@ const hud = createHud(document.getElementById('app'), {
     hud.showSaveWarning(!writeSave(store, save));
     sound.play('upgrade');
     hud.refreshDex(save, id);
+  },
+  // 요괴 별·도감 점수 보상(§110)
+  onClaimStar: (id) => {
+    const r = claimStar(save, id);
+    if (!r) return;
+    save = r.save;
+    hud.showSaveWarning(!writeSave(store, save));
+    sound.play('upgrade');
+    hud.refreshDex(save, id, t('dex.starGot', { n: r.star, reward: r.dia ? `💎${r.dia}` : `🔘${r.coins}` }));
+  },
+  onDexMs: () => {
+    const r = claimMilestone(save);
+    if (!r) return;
+    save = r.save;
+    hud.showSaveWarning(!writeSave(store, save));
+    sound.play('upgrade');
+    const reward = [r.coins && `🔘${r.coins}`, r.dia && `💎${r.dia}`, ...Object.entries(r.cards).map(([id, n]) => `${mythicName(id)}×${n}`), r.title && `🏅${t(`ttl.${r.title}`)}`].filter(Boolean).join(' ');
+    hud.refreshDex(save, null, t('dex.msGot', { reward }));
   },
   // 출석 보상 받기(§102)
   onClaimAtt: (today) => {

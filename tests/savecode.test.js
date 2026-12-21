@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { defaultSave } from '../js/storage.js';
 import { exportCode, importCode, mergeSaves, CODE_PREFIX } from '../js/savecode.js';
 
-const blank = { dex: {}, achievements: {}, totals: defaultSave().totals, shop: defaultSave().shop, daily: defaultSave().daily, att: defaultSave().att, ads: defaultSave().ads, keys: defaultSave().keys, dia: 0, name: '', title: null };
+const blank = { dex: {}, achievements: {}, totals: defaultSave().totals, shop: defaultSave().shop, daily: defaultSave().daily, att: defaultSave().att, ads: defaultSave().ads, keys: defaultSave().keys, dia: 0, name: '', title: null, stages: {}, ystars: {}, dexMs: 0 };
 const phone = {
   ...blank, version: 1, unlocked: 3,
   records: { meadow: { bestWave: 30, stars: 3, endlessBest: 41 }, forest: { bestWave: 30, stars: 1 } },

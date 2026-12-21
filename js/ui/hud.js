@@ -25,6 +25,7 @@ import { KEY, DIA, DIA_PACKS, keysNow, keyAdsLeft, shortNum, cleanName, NAME_MAX
 import { setRich, iconize, iconHTML, richText } from './icons.js';
 import { ACHIEVEMENTS, progressOf, achPoints, claimedTiers, tierCount, nextChest, claimable, seenEnemies, ownedTitles } from '../core/achievements.js';
 import { TITLES, TITLE_IDS } from '../data/titles.js';
+import { STAGE_SPIRITS, STAGES, stageOpen, stagesOpen, starInfo, starGoals, STAR_REWARDS, dexScore, nextMilestone } from '../core/dexbook.js';
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
 import { DEX_ENEMIES } from '../data/achLines.js';
@@ -613,6 +614,11 @@ export function createHud(root, handlers) {
   const killsOf = (id) => dexSave.totals?.enemyKills?.[id] ?? 0;
   // 만난 정령·신수: 레벨이 있거나 카드가 있으면
   const countOf = (id) => (dexSave.collection?.[id] ?? 0) + (dexSave.dex?.[id] ?? 0);
+  // 보상 글자(§110): 엽전·다이아·신수 카드·칭호
+  const msReward = (r) => [r.coins && `🔘${r.coins}`, r.dia && `💎${r.dia}`, r.mythic && `${iconOf('phoenix')}×${r.mythic}`, r.title && `🏅${t(`ttl.${r.title}`)}`].filter(Boolean).join(' ');
+  let dexMsg = '';
+  // 받은 별은 금색, 아직은 회색 (☆ 글자는 글꼴마다 달라 색으로 나눈다)
+  const starRow = (i) => [0, 1, 2].map((k) => `<i class="ys${k < i.claimed ? ' on' : ''}">★</i>`).join('');
   function dexTabs() {
     const spiritsHave = SPIRITS.filter((id) => countOf(id)).length;
     const beastsHave = BEASTS.filter((id) => countOf(id)).length;
@@ -628,8 +634,19 @@ export function createHud(root, handlers) {
     const pct = Math.round(((spiritsHave + beastsHave + counts.yokai[0]) / all) * 100);
     const total = DEX_IDS.reduce((s, id) => s + dexInfo(dexSave, id).level, 0);
     const sub = dexTab === 'yokai' ? t('dex.yokaiSum', { have: counts.yokai[0], total: DEX_ENEMIES.length }) : t('dex.levelSum', { total, max: DEX_IDS.length * DEX_MAX });
-    el.dexSum.innerHTML = `<b>${t('dex.progress', { pct })}</b><div class="dex-bar"><span style="width:${pct}%"></span></div><small></small>`;
+    el.dexSum.innerHTML = `<b>${t('dex.progress', { pct })}</b><div class="dex-bar"><span style="width:${pct}%"></span></div><small></small>`
+      + '<div class="dex-score"><b></b><button type="button" class="btn dex-ms"></button></div><small class="dex-msg"></small>';
     setText(el.dexSum.querySelector('small'), sub);
+    // 도감 점수와 점수 보상(§110)
+    const ms = nextMilestone(dexSave);
+    setText(el.dexSum.querySelector('.dex-score b'), t('dex.score', { score: dexScore(dexSave) }));
+    const mb = el.dexSum.querySelector('.dex-ms');
+    setRich(mb, ms.done ? t('dex.msDone') : ms.ready ? t('dex.msGo', { reward: msReward(ms) }) : t('dex.ms', { score: ms.score, reward: msReward(ms) }));
+    mb.disabled = !ms.ready;
+    mb.classList.toggle('primary', ms.ready);
+    mb.addEventListener('click', () => handlers.onDexMs?.());
+    setRich(el.dexSum.querySelector('.dex-msg'), dexMsg);
+    dexMsg = '';
     el.dexHelp.hidden = dexTab === 'yokai';
   }
   function dexCard(id) {
@@ -646,7 +663,18 @@ export function createHud(root, handlers) {
     setText(name, seen || (!yokai && !MYTHICS[id]) ? (yokai ? enemyName(id) : nameOf(id)) : '???');
     const lv = document.createElement('small');
     lv.className = 'dex-lv';
-    if (yokai) setText(lv, seen ? t('dex.kills', { n: killsOf(id) }) : t('dex.unseen'));
+    let stars = null;
+    if (yokai) {
+      setText(lv, seen ? t('dex.kills', { n: shortNum(killsOf(id)) }) : t('dex.unseen'));
+      // 처치 별(§110): 받은 별은 ★, 받을 수 있으면 ★ 딱지
+      const si = starInfo(dexSave, id);
+      const st = document.createElement('small');
+      st.className = 'dex-stars';
+      st.innerHTML = starRow(si);
+      st.setAttribute('aria-label', `★${si.claimed}/3`);
+      stars = st;
+      if (si.ready) { b.classList.add('ready'); b.insertAdjacentHTML('beforeend', '<span class="dex-up">★</span>'); }
+    }
     else {
       const d = dexInfo(dexSave, id);
       setText(lv, seen ? (d.max ? 'MAX' : `Lv.${d.level}`) : MYTHICS[id] ? t('dex.unseen') : '?');
@@ -655,6 +683,7 @@ export function createHud(root, handlers) {
       if (d.ready) { b.classList.add('ready'); b.insertAdjacentHTML('beforeend', '<span class="dex-up">UP</span>'); }
     }
     b.append(art, name, lv);
+    if (stars) b.append(stars);
     if (!yokai) {
       const bar = document.createElement('i');
       bar.className = 'dex-mini';
@@ -671,6 +700,33 @@ export function createHud(root, handlers) {
     const ids = dexTab === 'spirits' ? SPIRITS : dexTab === 'mythics' ? BEASTS : DEX_ENEMIES;
     el.dexList.classList.toggle('yokai', dexTab === 'yokai');
     el.dexList.replaceChildren(...ids.map(dexCard));
+    if (dexTab === 'spirits') el.dexList.append(stageBlock());
+  }
+  // 정령 단계 도감(§110): 5종×4단계, 판에서 처음 만든 단계가 열린다
+  function stageBlock() {
+    const wrap = document.createElement('div');
+    wrap.className = 'dex-stages';
+    wrap.innerHTML = '<b class="dd-title"></b><small></small>';
+    setText(wrap.querySelector('b'), t('dex.stages', { have: stagesOpen(dexSave), total: STAGE_SPIRITS.length * STAGES }));
+    setText(wrap.querySelector('small'), t('dex.stagesHelp'));
+    for (const id of STAGE_SPIRITS) {
+      const row = document.createElement('div');
+      row.className = 'stage-row';
+      for (let k = 0; k < STAGES; k++) {
+        const open = stageOpen(dexSave, id, k);
+        const cell = document.createElement('span');
+        cell.className = `stage-cell${open ? '' : ' unseen'}`;
+        cell.dataset.cell = `${id}:${k}`;
+        const c = artCanvas(bakeAnimals()[id][k], 40);
+        const nm = document.createElement('small');
+        setText(nm, open ? stageName(k) : '?');
+        cell.setAttribute('aria-label', `${nameOf(id)} ${stageName(k)}${open ? '' : ' ?'}`);
+        cell.append(c, nm);
+        row.append(cell);
+      }
+      wrap.append(row);
+    }
+    return wrap;
   }
   const box = (title, html) => `<div class="dd-box"><b class="dd-title">${title}</b>${html}</div>`;
   function openDexDetail(id) {
@@ -697,6 +753,14 @@ export function createHud(root, handlers) {
       if (!seen) html += `<p class="dd-note">${t('dex.notMet')}</p>`;
       else {
         html += `<p class="dd-lv">${t('dex.killCount', { n: killsOf(id) })}</p>`;
+        // 처치 별(§110): 별마다 목표·보상, 받을 수 있으면 받기
+        const si = starInfo(dexSave, id);
+        const goals = starGoals(id);
+        html += `<div class="dd-box dd-stars${si.ready ? ' ready' : ''}"><b class="dd-title">${t('dex.stars')} ${starRow(si)}</b>`
+          + goals.map((g, k) => `<div class="dd-star${k < si.claimed ? ' got' : ''}"><span>${t('dex.starGoal', { n: k + 1, goal: g })}</span><span>${k < si.claimed ? '✔' : iconize(msReward(STAR_REWARDS[k]))}</span></div>`).join('')
+          + (si.ready ? `<button type="button" class="btn primary dd-star-claim">${iconize(t('dex.starClaim', { reward: msReward(STAR_REWARDS[si.claimed]) }))}</button>` : '')
+          + `${dexMsg ? `<p class="dd-msg">${iconize(dexMsg)}</p>` : ''}</div>`;
+        dexMsg = '';
         const about = def.boss ? bossSkill(id) : enemyTip(id);
         if (about) html += box(t('dex.skill'), `<p>${about}</p>`);
         html += box(t('dex.stat', { hp: def.hp, speed: def.speed }), '');
@@ -741,6 +805,7 @@ export function createHud(root, handlers) {
       s.prepend(c);
     }
     body.querySelector('.dd-levelup')?.addEventListener('click', () => handlers.onDexLevelUp?.(id));
+    body.querySelector('.dd-star-claim')?.addEventListener('click', () => handlers.onClaimStar?.(id));
     d.append(back, head, body);
     el.dexList.hidden = true;
     el.dexSum.hidden = true;
@@ -1354,14 +1419,16 @@ export function createHud(root, handlers) {
       openKeyPop(true);
     },
     // 도감 레벨 업 뒤(§99): 엽전 배지·도감 점·그 칸 자세히를 다시 그린다
-    refreshDex(save, id) {
+    // id가 없으면 목록을 다시 그린다(점수 보상). msg: 받은 것 안내(§110)
+    refreshDex(save, id, msg = '') {
       dexSave = save; shopSave = save; achSave = save; lobbySave = save;
       paintWallet(save);
       paintDexBadge(save);
       paintAchBadge(save);
+      dexMsg = msg;
+      if (!id) { renderDex(); return; }
       openDexDetail(id);
-      const lv = el.dexDetail.querySelector('.dd-lv');
-      lv?.classList.add('dd-pop');
+      if (!msg) el.dexDetail.querySelector('.dd-lv')?.classList.add('dd-pop');
     },
     // 출석 받기 뒤(§102): 출석 창·엽전 배지·빨간 점을 다시 그린다. got: claimAtt 결과
     // 결과 창 엽전 다시 그리기(§103 2배 뒤). failed면 단추를 다시 누를 수 있게

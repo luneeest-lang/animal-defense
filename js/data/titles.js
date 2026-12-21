@@ -25,5 +25,6 @@ export const TITLES = {
   flawless: { color: '#ef9a9a' },
   dailyHero: { color: '#ffe082' },
   lastStand: { color: '#e53935' },
+  collector: { color: '#80cbc4' }, // §110 도감 점수 200
 };
 export const TITLE_IDS = Object.keys(TITLES);

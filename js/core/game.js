@@ -73,7 +73,9 @@ export function createGame(map, waves = buildWaves(map), { endless = false, dex 
     waveLeaked: false, // 이번 웨이브에 생명을 잃었는지 (무손실 미션)
     // 미션 진행을 세는 카운터
     // §109: 합치기·번 골드·운 시험 대박·팔기·먹이기·신수별 만들기(m_신수)도 센다 (이어하기 저장 때문에 모두 정수 한 칸)
-    counters: { kills: 0, golden: 0, skips: 0, upgrades: 0, awakens: 0, mythics: 0, star3: 0, merges: 0, gold: 0, luck: 0, sells: 0, feeds: 0, m_phoenix: 0, m_gumiho: 0, m_cheonma: 0, m_haetae: 0, m_girin: 0 },
+    counters: { kills: 0, golden: 0, skips: 0, upgrades: 0, awakens: 0, mythics: 0, star3: 0, merges: 0, gold: 0, luck: 0, sells: 0, feeds: 0, m_phoenix: 0, m_gumiho: 0, m_cheonma: 0, m_haetae: 0, m_girin: 0,
+      // §110 정령 단계 칸: 처음 만든 단계 비트(아기 1·청년 2·성체 4·각성 8)
+      ...Object.fromEntries(Object.keys(TOWERS).map((id) => [`s_${id}`, 0])) },
     killsBy: {}, // §98 요괴 도감: 종류마다 처치 수
     // 결과 화면 통계 (core/stats.js). playTime은 화면(main.js)이 실제 흐른 시간으로 센다
     stats: emptyStats(),
@@ -121,7 +123,14 @@ export function addTower(game, typeId, col, row, level = 0) {
   if (!TOWERS[typeId] || !canBuild(game.map, col, row, occupiedCells(game))) return null;
   const tower = { id: game.nextId++, type: typeId, col, row, level, cooldown: 0, invested: 0 };
   game.towers.push(tower);
+  markStage(game, tower);
   return tower;
+}
+
+// 정령 단계 칸(§110): 이 판에서 만든 정령 단계를 비트로 모은다
+export function markStage(game, tower) {
+  const k = `s_${tower.type}`;
+  if (!tower.mythic && game.counters && k in game.counters) game.counters[k] |= 1 << tower.level;
 }
 
 const pick = (list, rng) => list[Math.min(list.length - 1, Math.floor(rng() * list.length))];
@@ -205,6 +214,7 @@ export function summonTower(game, rng = Math.random, type = undefined) {
   const up = game.upgrades[tower.type] ?? 0;
   if (up > 0 && rng() < CONFIG.upgradeYoung * up) {
     tower.level = 1;
+    markStage(game, tower);
     game.events.push({ type: 'youngSummon', towerId: tower.id, animal: tower.type, x: tower.col + 0.5, y: tower.row + 0.5 });
   }
   return tower;
@@ -224,6 +234,7 @@ export function tryLuck(game, rng = Math.random) {
   const tower = placeRandom(game, rng, null, false);
   tower.level = level;
   tower.invested = cost;
+  markStage(game, tower);
   if (level === MAX_LEVEL) {
     game.counters.awakens += 1;
     game.counters.luck += 1;
@@ -283,6 +294,7 @@ export function mergeTowers(game, fromId, toId, rng = Math.random) {
   const to = findTower(game, toId);
   to.type = pick(Object.keys(TOWERS), rng);
   to.level += 1;
+  markStage(game, to);
   if (to.level === MAX_LEVEL) {
     game.counters.awakens += 1;
     askTrait(game, to.type);
