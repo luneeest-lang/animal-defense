@@ -50,6 +50,7 @@ export function snapshotGame(game) {
     counters: { ...game.counters },
     killsBy: { ...game.killsBy },
     ...(game.adContinued ? { adContinued: true } : {}),
+    ...(game.diaContinued ? { diaContinued: true } : {}),
     stats: JSON.parse(JSON.stringify(game.stats)),
     towers: game.towers.map((t) => ({
       id: t.id, type: t.type, level: t.level, col: t.col, row: t.row, invested: t.invested, mythic: !!t.mythic,
@@ -131,6 +132,7 @@ export function restoreGame(snap, { dex = {} } = {}) {
   if (daily) game.daily = { date: daily.date, rule: daily.rule };
   game.traits = { ...traits };
   if (snap.adContinued === true) game.adContinued = true;
+  if (snap.diaContinued === true) game.diaContinued = true;
   game.traitChoice = traitChoice;
   game.traitQueue = [...traitQueue];
   Object.assign(game, { gold, lives, waveNumber, clearedWave, summons });

@@ -11,7 +11,10 @@ export const KEY = {
   regenMs: 6 * 60 * 1000, // 6분에 1개
   adGive: 10, // 광고 한 번
   adPerDay: 3,
+  plus: 20, // §111 열쇠 최대 +20(다이아로 한 번 사면 계속)
 };
+// 이 기록의 열쇠 최대 (50, 사면 70)
+export const keyMaxOf = (save) => KEY.max + (save?.keyUp === true ? KEY.plus : 0);
 export const DIA = {
   fill: 30, // 열쇠 가득
   coinsCost: 10, coins: 500, // 엽전 500
@@ -29,10 +32,10 @@ const isNum = (n) => typeof n === 'number' && Number.isFinite(n);
 // 가득일 때 t는 쓰지 않는다(0). 쓰기 시작할 때 그 시각으로 바뀐다
 export const defaultKeys = () => ({ n: KEY.max, t: 0, day: null, ad: 0 });
 
-export function cleanKeys(raw, now = Date.now()) {
+export function cleanKeys(raw, now = Date.now(), max = KEY.max) {
   if (!raw || typeof raw !== 'object' || !isNum(raw.n)) return defaultKeys();
-  const n = Math.min(KEY.max, Math.max(0, Math.floor(raw.n)));
-  const t = n >= KEY.max ? 0 : isNum(raw.t) && raw.t >= 0 && raw.t <= now ? raw.t : now;
+  const n = Math.min(max, Math.max(0, Math.floor(raw.n)));
+  const t = n >= max ? 0 : isNum(raw.t) && raw.t >= 0 && raw.t <= now ? raw.t : now;
   const day = typeof raw.day === 'string' && DAY_RE.test(raw.day) ? raw.day : null;
   const ad = day && Number.isInteger(raw.ad) ? Math.min(KEY.adPerDay, Math.max(0, raw.ad)) : 0;
   return { n, t, day, ad };
@@ -40,15 +43,17 @@ export function cleanKeys(raw, now = Date.now()) {
 
 // 지금 열쇠 수와 다음 1개까지 남은 시간(ms, 가득이면 0). 저장 값 keys도 지금 기준으로 맞춰 돌려준다
 function settle(save, now) {
-  const k = cleanKeys(save.keys, now);
-  if (k.n >= KEY.max) return { ...k, t: now };
+  const max = keyMaxOf(save);
+  const k = cleanKeys(save.keys, now, max);
+  if (k.n >= max) return { ...k, t: now };
   const got = Math.floor((now - k.t) / KEY.regenMs);
-  const n = Math.min(KEY.max, k.n + got);
-  return { ...k, n, t: n >= KEY.max ? now : k.t + got * KEY.regenMs };
+  const n = Math.min(max, k.n + got);
+  return { ...k, n, t: n >= max ? now : k.t + got * KEY.regenMs };
 }
 export function keysNow(save, now = Date.now()) {
   const k = settle(save, now);
-  return { n: k.n, max: KEY.max, next: k.n >= KEY.max ? 0 : KEY.regenMs - (now - k.t) };
+  const max = keyMaxOf(save);
+  return { n: k.n, max, next: k.n >= max ? 0 : KEY.regenMs - (now - k.t) };
 }
 
 export function spendKeys(save, now = Date.now()) {
@@ -63,19 +68,21 @@ export function adKeys(save, today, now = Date.now()) {
   const k = settle(save, now);
   const used = adToday(k, today);
   if (used >= KEY.adPerDay) return null;
-  const n = Math.min(KEY.max, k.n + KEY.adGive);
-  return { ...save, keys: { ...k, n, t: n >= KEY.max ? now : k.t, day: today, ad: used + 1 } };
+  const max = keyMaxOf(save);
+  const n = Math.min(max, k.n + KEY.adGive);
+  return { ...save, keys: { ...k, n, t: n >= max ? now : k.t, day: today, ad: used + 1 } };
 }
 
 export const cleanDia = (v) => (isNum(v) && v > 0 ? Math.min(1e7, Math.floor(v)) : 0);
 export const addDia = (save, n) => ({ ...save, dia: cleanDia(cleanDia(save.dia) + Math.max(0, Math.floor(n))) });
-const payDia = (save, n) => (cleanDia(save.dia) >= n ? { ...save, dia: cleanDia(save.dia) - n } : null);
+export const payDia = (save, n) => (cleanDia(save.dia) >= n ? { ...save, dia: cleanDia(save.dia) - n } : null);
 
 export function fillKeys(save, now = Date.now()) {
   const k = settle(save, now);
-  if (k.n >= KEY.max) return null;
+  const max = keyMaxOf(save);
+  if (k.n >= max) return null;
   const paid = payDia(save, DIA.fill);
-  return paid && { ...paid, keys: { ...k, n: KEY.max, t: now } };
+  return paid && { ...paid, keys: { ...k, n: max, t: now } };
 }
 
 export function diaToCoins(save) {
@@ -107,7 +114,7 @@ export function cleanName(raw) {
 
 // 두 기기 합치기: 열쇠가 많은 쪽, 광고 횟수는 늦은 날·많이 본 쪽
 export function mergeKeys(a, b) {
-  const [x, y] = [cleanKeys(a), cleanKeys(b)];
+  const [x, y] = [cleanKeys(a, undefined, KEY.max + KEY.plus), cleanKeys(b, undefined, KEY.max + KEY.plus)];
   const base = x.n >= y.n ? x : y;
   const [dx, dy] = [x.day ?? '', y.day ?? ''];
   const day = dx > dy ? x.day : y.day;

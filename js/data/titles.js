@@ -26,5 +26,6 @@ export const TITLES = {
   dailyHero: { color: '#ffe082' },
   lastStand: { color: '#e53935' },
   collector: { color: '#80cbc4' }, // §110 도감 점수 200
+  noble: { color: '#b388ff' }, // §111 다이아로 사는 칭호
 };
 export const TITLE_IDS = Object.keys(TITLES);

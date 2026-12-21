@@ -631,6 +631,61 @@ async function flow(b, label, viewport, locale, url) {
       JSON.stringify({ dot, cells, open, ms: afterMs.dexMs, c1: afterMs.shop.coins, msMsg, readyCards, ys: afterStar.ystars, c2: afterStar.shop.coins, lowS, lowY, han, xerr: xerr.slice(0, 2) }));
     await xp.close();
   }
+  // 다이아 상품(§111): 고르기 상자·테·칭호·열쇠 +20, 확률 표시, 광고 이어하기 뒤 💎20 이어하기
+  for (const [loc, label] of [['ko-KR', '한국어'], ['en-US', '영어']]) {
+    const dp2 = await b.newPage({ viewport: { width: 360, height: 740 }, locale: loc });
+    const derr2 = [];
+    dp2.on('pageerror', (e) => derr2.push(e.message));
+    await dp2.addInitScript(() => {
+      localStorage.setItem('td-tutorial', 'done');
+      if (!localStorage.getItem('td-save-v1')) localStorage.setItem('td-save-v1', JSON.stringify({ version: 1, unlocked: 2, records: { meadow: { bestWave: 30, stars: 3 } }, collection: {}, dia: 1000, att: { last: new Date().toLocaleDateString('sv-SE'), total: 1 } }));
+    });
+    await dp2.goto(BASE); await dp2.waitForTimeout(700);
+    const sv = () => dp2.evaluate(() => JSON.parse(localStorage.getItem('td-save-v1')));
+    await dp2.click('#badge-dia'); await dp2.waitForTimeout(250);
+    const odds = await dp2.textContent('.shop-item[data-kind="diabox"] small');
+    await dp2.click('.shop-item[data-kind="diapickOpen"]'); await dp2.waitForTimeout(150);
+    const picks = await dp2.locator('.shop-item[data-kind="diapick"]').count();
+    await dp2.click('.shop-item[data-kind="diapick"][data-id="haetae"]'); await dp2.waitForTimeout(150);
+    await dp2.click('.shop-item[data-kind="frame"][data-id="gold"]'); await dp2.waitForTimeout(150);
+    await dp2.click('.shop-item[data-kind="dtitle"]'); await dp2.waitForTimeout(150);
+    await dp2.click('.shop-item[data-kind="keyup"]'); await dp2.waitForTimeout(150);
+    const lowD = await lowContrast(dp2, '#shop');
+    const hanD = loc === 'en-US' ? await hangulIn(dp2) : [];
+    const after = await sv();
+    await dp2.click('#btn-close-shop'); await dp2.waitForTimeout(150);
+    const top = await dp2.evaluate(() => ({ framed: document.getElementById('btn-prof').classList.contains('framed'), title: document.getElementById('nm-title').textContent, keys: document.getElementById('badge-keys').textContent }));
+    check(`다이아 상품 ${label}: 확률 표시, 해태 5장(💎120)·황금 테(100)·칭호(150)·열쇠 +20(500) → 💎130, 로비에 테·칭호·70, 글자가 읽힌다`,
+      /20%/.test(odds) && picks === 5 && after.collection.haetae === 5 && after.frame === 'gold' && after.title === 'noble' && after.keyUp === true && after.dia === 130
+        && top.framed && top.title.length > 0 && /70\/70/.test(top.keys) && lowD.length === 0 && hanD.length === 0 && derr2.length === 0,
+      JSON.stringify({ odds, picks, h: after.collection.haetae, f: after.frame, tt: after.title, ku: after.keyUp, dia: after.dia, top, lowD, hanD, derr2: derr2.slice(0, 2) }));
+    if (loc === 'ko-KR') {
+      // 광고 이어하기를 이미 쓴 판(생명 1)에서 지면 💎20 이어하기 창
+      await dp2.evaluate(async () => {
+        const { createGame } = await import('./js/core/game.js');
+        const { withLayout } = await import('./js/core/layouts.js');
+        const { MAPS } = await import('./js/data/maps.js');
+        const { snapshotGame } = await import('./js/core/snapshot.js');
+        const g = createGame(withLayout(MAPS[0], 0));
+        g.lives = 1;
+        g.adContinued = true;
+        localStorage.setItem('td-run-v1', JSON.stringify(snapshotGame(g)));
+      });
+      await dp2.goto(BASE); await dp2.waitForTimeout(700);
+      await dp2.click('#btn-continue'); await dp2.waitForTimeout(500);
+      await dp2.click('#btn-wave');
+      await dp2.click('#btn-speed').catch(() => {});
+      await dp2.waitForSelector('#continue-pop:not([hidden])', { timeout: 40000 }).catch(() => {});
+      const shown = await dp2.isVisible('#btn-dia-continue') && await dp2.isHidden('#btn-ad-continue');
+      const lowC = await lowContrast(dp2, '#continue-pop');
+      await dp2.click('#btn-dia-continue').catch(() => {});
+      await dp2.waitForTimeout(200);
+      const lives = await num(dp2, '#stat-lives');
+      const dia = (await sv()).dia;
+      check('다이아 이어하기: 광고 이어하기 뒤 또 지면 💎20 창, 누르면 생명 5·💎110', shown && lives > 0 && lives <= 5 && dia === 110 && lowC.length === 0, JSON.stringify({ shown, lives, dia, lowC }));
+    }
+    await dp2.close();
+  }
   // 오늘의 도전·운 시험(§81): 로비 띠와 창, 도전 판 규칙, 운 시험 창과 걸기, 강화 금지 자물쇠, 도전 결과
   for (const [loc, label] of [['ko-KR', '한국어'], ['en-US', '영어']]) {
     const dp = await b.newPage({ viewport: { width: 360, height: 740 }, locale: loc });

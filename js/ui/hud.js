@@ -25,6 +25,8 @@ import { KEY, DIA, DIA_PACKS, keysNow, keyAdsLeft, shortNum, cleanName, NAME_MAX
 import { setRich, iconize, iconHTML, richText } from './icons.js';
 import { ACHIEVEMENTS, progressOf, achPoints, claimedTiers, tierCount, nextChest, claimable, seenEnemies, ownedTitles } from '../core/achievements.js';
 import { TITLES, TITLE_IDS } from '../data/titles.js';
+import { FRAMES } from '../data/frames.js';
+import { DIA2, SHOP_TITLES, boxOdds } from '../core/diashop.js';
 import { STAGE_SPIRITS, STAGES, stageOpen, stagesOpen, starInfo, starGoals, STAR_REWARDS, dexScore, nextMilestone } from '../core/dexbook.js';
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
@@ -71,7 +73,7 @@ export function createHud(root, handlers) {
     achTag: root.querySelector('#btn-ach-reward .rail-tag'),
     btnAtt: $('btn-att'), attDot: root.querySelector('#btn-att .rail-dot'), att: $('att'), attGrid: $('att-grid'), attSum: $('att-sum'), attMsg: $('att-msg'),
     btnAttClaim: $('btn-att-claim'), btnAttAd: $('btn-att-ad'), btnShopAd: $('btn-shop-ad'),
-    continuePop: $('continue-pop'), btnAdContinue: $('btn-ad-continue'), btnContinueNo: $('btn-continue-no'), btnCloseAtt: $('btn-close-att'),
+    continuePop: $('continue-pop'), btnAdContinue: $('btn-ad-continue'), btnDiaContinue: $('btn-dia-continue'), continueText: root.querySelector('#continue-pop .continue-text'), continueMsg: $('continue-msg'), btnContinueNo: $('btn-continue-no'), btnCloseAtt: $('btn-close-att'),
     btnDex: $('btn-dex'), dex: $('dex'), dexList: $('dex-list'), btnCloseDex: $('btn-close-dex'), btnRetry: $('btn-retry'), btnResultMenu: $('btn-result-menu'),
   };
   let shownTower = null;
@@ -943,6 +945,14 @@ export function createHud(root, handlers) {
     el.btnName.classList.toggle('has-title', !!ttl);
     if (ttl) { setText(el.nmTitle, t(`ttl.${ttl}`)); el.nmTitle.style.color = TITLES[ttl].color; }
     if (!el.namePop.hidden) paintTitles();
+    // 프로필 테(§111): 대표 신수 사진 둘레
+    const fr = FRAMES[save.frame] && (save.frames ?? []).includes(save.frame) ? FRAMES[save.frame] : null;
+    el.btnProf.classList.toggle('framed', !!fr);
+    if (fr) {
+      el.btnProf.style.setProperty('--ring1', fr.ring[0]);
+      el.btnProf.style.setProperty('--ring2', fr.ring[1]);
+      el.btnProf.style.setProperty('--glow', fr.glow);
+    }
     el.btnName.setAttribute('aria-label', `${cleanName(save.name) || t('name.default')} · ${t('lobby.name')}`);
   }
   setInterval(() => { if (walletSave && !document.hidden) paintKeys(); }, 1000);
@@ -1054,9 +1064,11 @@ export function createHud(root, handlers) {
     const d = document.createElement('small');
     setText(d, desc);
     b.append(art, n, d, tag);
-    b.addEventListener('click', () => handlers.onShop?.(kind, id));
+    // 신수 고르기 상자(§111)는 눌러서 신수 다섯을 펼치고 접는다
+    b.addEventListener('click', () => { if (kind === 'diapickOpen') { pickOpen = !pickOpen; renderShop(); return; } handlers.onShop?.(kind, id); });
     return b;
   }
+  let pickOpen = false; // 신수 고르기 상자를 펼쳤는지(§111)
   function renderShop() {
     if (!shopSave) return;
     const s = shopSave.shop;
@@ -1086,9 +1098,33 @@ export function createHud(root, handlers) {
           art: ico('dia'), name: t('dia.pack', { n: pk.dia }), desc: pk.bonus ? t('dia.bonus', { n: pk.bonus }) : '', price: pk.price, kind: 'diapack', id: pk.id,
         })),
         head('dia.spend'),
-        diaItem({ art: ico('key'), name: t('dia.fill'), desc: t('dia.fillDesc', { n: KEY.max }), price: `💎 ${DIA.fill}`, cost: DIA.fill, kind: 'diafill', id: 'fill' }),
+        diaItem({ art: ico('key'), name: t('dia.fill'), desc: t('dia.fillDesc', { n: keysNow(shopSave).max }), price: `💎 ${DIA.fill}`, cost: DIA.fill, kind: 'diafill', id: 'fill' }),
         diaItem({ art: ico('yeopjeon'), name: t('dia.coins', { n: DIA.coins }), desc: t('dia.coinsDesc'), price: `💎 ${DIA.coinsCost}`, cost: DIA.coinsCost, kind: 'diacoins', id: 'coins' }),
-        diaItem({ art: ico('gift'), name: t('dia.box'), desc: t('dia.boxDesc', { n: DIA.boxCards }), price: `💎 ${DIA.boxCost}`, cost: DIA.boxCost, kind: 'diabox', id: 'box' }),
+        diaItem({ art: ico('gift'), name: t('dia.box'), desc: `${t('dia.boxDesc', { n: DIA.boxCards })}\n${t('dia.odds', { list: Object.entries(boxOdds()).map(([id, p]) => `${mythicName(id)} ${p}%`).join(' · ') })}`, price: `💎 ${DIA.boxCost}`, cost: DIA.boxCost, kind: 'diabox', id: 'box' }),
+        // §111 편의 상품: 신수 고르기 상자(누르면 신수 다섯이 펼쳐진다), 열쇠 최대 +20
+        diaItem({ art: ico('gift'), name: t('dia.pick', { n: DIA2.pickCards }), desc: t('dia.pickDesc'), price: `💎 ${DIA2.pick}`, cost: DIA2.pick, kind: 'diapickOpen', id: 'pick',
+          state: pickOpen ? { cls: 'using', text: '▲' } : null }),
+        ...(pickOpen ? Object.keys(MYTHICS).map((id) => diaItem({
+          art: Object.assign(dexArt(id, 48), { className: 'shop-art' }), name: t('dia.pickOne', { name: mythicName(id), n: DIA2.pickCards }), desc: '', price: `💎 ${DIA2.pick}`, cost: DIA2.pick, kind: 'diapick', id,
+        })) : []),
+        diaItem({ art: ico('key'), name: t('dia.keyUp', { n: DIA2.keyUpN }), desc: t('dia.keyUpDesc', { from: KEY.max, to: KEY.max + DIA2.keyUpN }), price: `💎 ${DIA2.keyUp}`, cost: shopSave.keyUp ? 0 : DIA2.keyUp, kind: 'keyup', id: 'keyup',
+          state: shopSave.keyUp ? { cls: 'owned', text: t('dia.have') } : null }),
+        // §111 꾸미기·프로필: 사진 테, 칭호
+        head('dia.profile'),
+        ...Object.entries(FRAMES).map(([id, f]) => {
+          const owned = (shopSave.frames ?? []).includes(id);
+          const art = document.createElement('span');
+          art.className = 'shop-art frame-art';
+          art.style.setProperty('--ring1', f.ring[0]); art.style.setProperty('--ring2', f.ring[1]); art.style.setProperty('--glow', f.glow);
+          const state = shopSave.frame === id ? { cls: 'using', text: t('shop.using') } : owned ? { cls: 'owned', text: t('shop.use') } : null;
+          return diaItem({ art, name: t(`frame.${id}`), desc: t('dia.frameDesc'), price: `💎 ${f.price}`, cost: owned ? 0 : f.price, kind: 'frame', id, state });
+        }),
+        ...SHOP_TITLES.map((id) => {
+          const owned = (shopSave.titles ?? []).includes(id);
+          const art = ico('medal');
+          return diaItem({ art, name: t('dia.title', { name: t(`ttl.${id}`) }), desc: t('dia.titleDesc'), price: `💎 ${DIA2.title}`, cost: owned ? 0 : DIA2.title, kind: 'dtitle', id,
+            state: owned ? { cls: 'owned', text: t('dia.have') } : null });
+        }),
       ];
     } else if (shopTab === 'cards') {
       items = DEX_IDS.map((id) => shopItem({
@@ -1114,6 +1150,7 @@ export function createHud(root, handlers) {
   }
   el.btnShopAd.addEventListener('click', () => { el.btnShopAd.disabled = true; handlers.onAdShop?.(today()); });
   el.btnAdContinue.addEventListener('click', () => { el.btnAdContinue.disabled = true; handlers.onAdContinue?.(true); });
+  el.btnDiaContinue.addEventListener('click', () => { el.btnDiaContinue.disabled = true; handlers.onDiaContinue?.(); });
   el.btnContinueNo.addEventListener('click', () => handlers.onAdContinue?.(false));
   el.btnShop.addEventListener('click', () => { setText(el.shopMsg, ''); renderShop(); el.shop.hidden = false; });
   el.btnCloseShop.addEventListener('click', () => { el.shop.hidden = true; });
@@ -1442,10 +1479,20 @@ export function createHud(root, handlers) {
       }
     },
     // 졌을 때 이어하기 창(§103)
-    showContinue(show) {
+    // mode: 'ad'(광고 이어하기) 또는 'dia'(§111 두 번째 이어하기 💎20). msg: 다이아가 모자랄 때 등
+    showContinue(show, mode = 'ad', save = null, msg = '') {
       el.continuePop.hidden = !show;
-      if (show) el.btnAdContinue.disabled = false;
+      if (!show) return;
+      el.btnAdContinue.disabled = false;
+      el.btnDiaContinue.disabled = false;
+      el.btnAdContinue.hidden = mode !== 'ad';
+      el.btnDiaContinue.hidden = mode !== 'dia';
+      setText(el.continueText, mode === 'dia' ? t('dia.contText', { n: DIA2.contLives }) : t('ad.continueText'));
+      setRich(el.btnDiaContinue, t('dia.cont', { cost: DIA2.cont, have: save?.dia ?? 0 }));
+      setText(el.continueMsg, msg);
     },
+    // 상점 열기(외부에서): 다이아 탭
+    openDiaShop() { openDiaShop(); },
     refreshAtt(save, got) {
       if (!got) { renderAtt(t('ad.fail')); return; }
       attSave = save; achSave = save; dexSave = save; shopSave = save; lobbySave = save;

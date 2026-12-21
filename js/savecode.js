@@ -30,7 +30,7 @@ const check = (s) => {
 
 export function exportCode(save) {
   const body = toB64(JSON.stringify({
-    unlocked: save.unlocked, records: save.records, collection: save.collection ?? {}, dex: save.dex ?? {}, achievements: save.achievements ?? {}, totals: save.totals, shop: save.shop, daily: save.daily, att: save.att, ads: save.ads, keys: save.keys, dia: save.dia, name: save.name, title: save.title ?? null, stages: save.stages ?? {}, ystars: save.ystars ?? {}, dexMs: save.dexMs ?? 0, ...(save.achChest ? { achChest: save.achChest } : {}),
+    unlocked: save.unlocked, records: save.records, collection: save.collection ?? {}, dex: save.dex ?? {}, achievements: save.achievements ?? {}, totals: save.totals, shop: save.shop, daily: save.daily, att: save.att, ads: save.ads, keys: save.keys, dia: save.dia, name: save.name, title: save.title ?? null, stages: save.stages ?? {}, ystars: save.ystars ?? {}, dexMs: save.dexMs ?? 0, frames: save.frames ?? [], frame: save.frame ?? null, titles: save.titles ?? [], keyUp: save.keyUp === true, ...(save.achChest ? { achChest: save.achChest } : {}),
   }));
   return `${CODE_PREFIX}${body}.${check(body)}`;
 }
@@ -45,7 +45,7 @@ export function importCode(code) {
     const data = JSON.parse(fromB64(body));
     if (!data || typeof data !== 'object' || typeof data.unlocked !== 'number') return null;
     const raw = JSON.stringify({
-      version: 1, unlocked: data.unlocked, records: data.records, collection: data.collection, dex: data.dex, achievements: data.achievements, totals: data.totals, shop: data.shop, daily: data.daily, att: data.att, ads: data.ads, keys: data.keys, dia: data.dia, name: data.name, title: data.title, stages: data.stages, ystars: data.ystars, dexMs: data.dexMs, achChest: data.achChest,
+      version: 1, unlocked: data.unlocked, records: data.records, collection: data.collection, dex: data.dex, achievements: data.achievements, totals: data.totals, shop: data.shop, daily: data.daily, att: data.att, ads: data.ads, keys: data.keys, dia: data.dia, name: data.name, title: data.title, stages: data.stages, ystars: data.ystars, dexMs: data.dexMs, frames: data.frames, frame: data.frame, titles: data.titles, keyUp: data.keyUp, achChest: data.achChest,
     });
     return loadSave({ getItem: () => raw });
   } catch {
@@ -115,6 +115,11 @@ export function mergeSaves(a, b) {
   out.ystars = {};
   for (const id of new Set([...Object.keys(a.ystars ?? {}), ...Object.keys(b.ystars ?? {})])) out.ystars[id] = max(a.ystars?.[id], b.ystars?.[id]);
   out.dexMs = max(a.dexMs, b.dexMs);
+  // 다이아 상품(§111): 가진 것은 합집합, 쓰는 테는 지금 기기 것(없으면 다른 쪽)
+  out.frames = [...new Set([...(a.frames ?? []), ...(b.frames ?? [])])];
+  out.frame = a.frame ?? b.frame ?? null;
+  out.titles = [...new Set([...(a.titles ?? []), ...(b.titles ?? [])])];
+  out.keyUp = a.keyUp === true || b.keyUp === true;
   out.daily = (da.last ?? '') > (db.last ?? '') || ((da.last ?? '') === (db.last ?? '') && da.streak >= db.streak) ? da : db;
   return out;
 }

@@ -10,6 +10,7 @@ import { snapshotGame, restoreGame, isBetweenWaves } from './core/snapshot.js';
 import { resultStats } from './core/stats.js';
 import { clearRewards, addCards, dexLevels, mapIndexOf, levelUp } from './core/dex.js';
 import { claimStar, claimMilestone } from './core/dexbook.js';
+import { buyFrame, useFrame, buyTitle, pickBox, buyKeyUp, canDiaContinue, diaContinue, DIA2 } from './core/diashop.js';
 import { evaluate as evaluateAchievements, claim as claimAchievement, claimChest, setTitle } from './core/achievements.js';
 import { claimAtt } from './core/attendance.js';
 import { useShopAd, useAttDouble, doubleCoins, canContinue, continueGame, AD } from './core/ads.js';
@@ -173,7 +174,7 @@ const todayStr = () => new Date().toLocaleDateString('sv-SE');
 
 // §107 다이아 쓰기: 열쇠 가득·엽전 500·신수 카드 상자
 function spendDia(kind) {
-  if (kind === 'diafill' && keysNow(save).n >= KEY.max) { hud.refreshShop(save, t('dia.full')); return; }
+  if (kind === 'diafill' && keysNow(save).n >= keysNow(save).max) { hud.refreshShop(save, t('dia.full')); return; }
   let next = null;
   let msg = '';
   if (kind === 'diafill') { next = fillKeys(save); msg = t('key.filled'); }
@@ -182,6 +183,31 @@ function spendDia(kind) {
     const r = diaCardBox(save);
     next = r?.save ?? null;
     if (r) msg = t('dia.boxGot', { cards: Object.entries(r.cards).map(([id, n]) => `${unitName(id)}×${n}`).join(' ') });
+  }
+  if (!next) { hud.refreshShop(save, t('dia.notEnough')); return; }
+  save = next;
+  hud.showSaveWarning(!writeSave(store, save));
+  sound.play('upgrade');
+  hud.refreshShop(save, msg);
+}
+
+// §111 다이아 상품: 테(사기·쓰기·빼기), 칭호, 신수 고르기 상자, 열쇠 최대 +20
+function spendDia2(kind, id) {
+  let next = null;
+  let msg = '';
+  if (kind === 'frame') {
+    if ((save.frames ?? []).includes(id)) { next = useFrame(save, save.frame === id ? null : id); msg = t(save.frame === id ? 'dia.frameOff' : 'dia.frameOn', { name: t(`frame.${id}`) }); }
+    else { next = buyFrame(save, id); msg = t('shop.bought', { name: t(`frame.${id}`) }); }
+  } else if (kind === 'dtitle') {
+    if ((save.titles ?? []).includes(id)) { hud.refreshShop(save, t('dia.titleHave')); return; }
+    next = buyTitle(save, id); msg = t('dia.titleGot', { name: t(`ttl.${id}`) });
+  } else if (kind === 'diapick') {
+    const r = pickBox(save, id);
+    next = r?.save ?? null;
+    if (r) msg = t('dia.boxGot', { cards: `${unitName(id)}×${r.cards[id]}` });
+  } else if (kind === 'keyup') {
+    if (save.keyUp) { hud.refreshShop(save, t('dia.have')); return; }
+    next = buyKeyUp(save); msg = t('dia.keyUpGot', { n: keysNow({ ...save, keyUp: true }).max });
   }
   if (!next) { hud.refreshShop(save, t('dia.notEnough')); return; }
   save = next;
@@ -210,6 +236,7 @@ const hud = createHud(document.getElementById('app'), {
     // §107 다이아 탭: 결제는 앱(스토어 결제 연결 뒤)에서만
     if (kind === 'diapack') { hud.refreshShop(save, t('dia.appOnly')); return; }
     if (kind === 'diafill' || kind === 'diacoins' || kind === 'diabox') { spendDia(kind); return; }
+    if (['frame', 'dtitle', 'diapick', 'keyup'].includes(kind)) { spendDia2(kind, id); return; }
     const s = save.shop;
     let next = null;
     let name = '';
@@ -334,6 +361,16 @@ const hud = createHud(document.getElementById('app'), {
     hud.showContinue(false);
     finish();
   },
+  onDiaContinue: () => {
+    if (!continueAsk || !game) return;
+    const next = diaContinue(save, game);
+    if (!next) { hud.showContinue(true, 'dia', save, t('dia.notEnough')); return; }
+    save = next;
+    hud.showSaveWarning(!writeSave(store, save));
+    continueAsk = false;
+    hud.showContinue(false);
+    sound.play('upgrade');
+  },
   onAdAtt: async (today) => {
     if (!(await ads.showRewarded())) { hud.refreshAtt(save, null); return; }
     const r = useAttDouble(save, today ?? new Date().toLocaleDateString('sv-SE'));
@@ -364,7 +401,7 @@ const hud = createHud(document.getElementById('app'), {
   },
   onKeyFill: () => {
     const next = fillKeys(save);
-    if (!next) { hud.refreshWallet(save, t(keysNow(save).n >= KEY.max ? 'dia.full' : 'dia.notEnough')); return; }
+    if (!next) { hud.refreshWallet(save, t(keysNow(save).n >= keysNow(save).max ? 'dia.full' : 'dia.notEnough')); return; }
     save = next;
     hud.showSaveWarning(!writeSave(store, save));
     sound.play('upgrade');
@@ -781,6 +818,8 @@ function frame(ts) {
     // 졌을 때 한 판에 한 번, 광고 보고 이어하기(§103). 튜토리얼·오늘의 도전은 빼고
     if (game.status !== 'running' && !finished && !continueAsk) {
       if (canContinue(game) && !tutorial && !game.daily) { continueAsk = true; hud.showContinue(true); }
+      // §111 광고 이어하기를 쓴 판에서 또 지면 💎20으로 한 번 더 (다이아가 있을 때만 묻는다)
+      else if (canDiaContinue(game) && (save.dia ?? 0) >= DIA2.cont && !tutorial && !game.daily) { continueAsk = true; hud.showContinue(true, 'dia', save); }
       else finish();
     }
   }

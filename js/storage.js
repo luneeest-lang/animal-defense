@@ -5,7 +5,11 @@ import { defaultShop, cleanShop } from './core/shop.js';
 import { defaultDaily, cleanDaily } from './core/daily.js';
 import { defaultAtt, cleanAtt } from './core/attendance.js';
 import { defaultAds, cleanAds } from './core/ads.js';
-import { defaultKeys, cleanKeys, cleanDia, cleanName } from './core/wallet.js';
+import { defaultKeys, cleanKeys, cleanDia, cleanName, KEY } from './core/wallet.js';
+import { FRAMES } from './data/frames.js';
+
+// 다이아로 살 수 있는 칭호(§111, core/diashop.js와 같게)
+const SHOP_TITLES = ['noble'];
 import { ACH_LINES, LEGACY, ACH_CHESTS, DEX_ENEMIES } from './data/achLines.js';
 import { TITLES } from './data/titles.js';
 import { TOWERS } from './data/towers.js';
@@ -16,7 +20,7 @@ export const SAVE_KEY = 'td-save-v1';
 export const RUN_KEY = 'td-run-v1';
 
 export function defaultSave() {
-  return { version: 1, unlocked: 1, records: {}, collection: {}, dex: {}, achievements: {}, totals: emptyTotals(), shop: defaultShop(), daily: defaultDaily(), att: defaultAtt(), ads: defaultAds(), keys: defaultKeys(), dia: 0, name: '', title: null, stages: {}, ystars: {}, dexMs: 0 };
+  return { version: 1, unlocked: 1, records: {}, collection: {}, dex: {}, achievements: {}, totals: emptyTotals(), shop: defaultShop(), daily: defaultDaily(), att: defaultAtt(), ads: defaultAds(), keys: defaultKeys(), dia: 0, name: '', title: null, stages: {}, ystars: {}, dexMs: 0, frames: [], frame: null, titles: [], keyUp: false };
 }
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
@@ -93,6 +97,11 @@ function cleanTotals(raw) {
     ...Object.fromEntries(MORE_TOTALS.map((k) => [k, ok(raw?.[k])])), made: cleanMade(raw?.made),
   };
 }
+function cleanDiaShop(data) {
+  const frames = Array.isArray(data.frames) ? Object.keys(FRAMES).filter((id) => data.frames.includes(id)) : [];
+  const titles = Array.isArray(data.titles) ? SHOP_TITLES.filter((id) => data.titles.includes(id)) : [];
+  return { frames, frame: frames.includes(data.frame) ? data.frame : null, titles, keyUp: data.keyUp === true };
+}
 function cleanDexbook(data) {
   const stages = {};
   for (const id of Object.keys(TOWERS)) { const v = data.stages?.[id]; if (isNum(v) && v >= 1) stages[id] = Math.floor(v) & 15; }
@@ -122,13 +131,15 @@ export function loadSave(store) {
       att: cleanAtt(data.att),
       ads: cleanAds(data.ads),
       // 열쇠·다이아·닉네임(§107). 예전 저장은 열쇠 가득
-      keys: cleanKeys(data.keys),
+      keys: cleanKeys(data.keys, undefined, data.keyUp === true ? KEY.max + KEY.plus : KEY.max),
       dia: cleanDia(data.dia),
       name: cleanName(data.name),
       // 칭호(§109): 있는 칭호 id만 (가졌는지는 고를 때 본다)
       title: TITLES[data.title] ? data.title : null,
       // 도감 넓히기(§110): 정령 단계 비트, 받은 요괴 별, 받은 점수 보상
       ...cleanDexbook(data),
+      // 다이아 상품(§111): 가진 테·쓰는 테·산 칭호·열쇠 +20
+      ...cleanDiaShop(data),
       ...(cleanChest(data.achChest) ? { achChest: cleanChest(data.achChest) } : {}),
     };
   } catch {

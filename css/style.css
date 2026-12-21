@@ -1570,6 +1570,12 @@ html, body { font-family: 'Jua', system-ui, -apple-system, "Noto Sans KR", sans-
   display: block; width: 100%; box-sizing: border-box; margin: 6px 0 0; padding: 10px 12px; border: 0; border-radius: 12px; font: inherit; font-size: 1.15rem;
   text-align: center; background: #fff8e6; color: #2a1608; box-shadow: inset 0 0 0 3px #2a1608;
 }
+/* 프로필 테(§111): 대표 신수 사진 둘레, 상점 미리보기 */
+#app .lobby-top .prof.framed, .frame-art {
+  border: 3px solid var(--ring2); box-shadow: 0 0 0 2.5px var(--ink), 0 0 0 5px var(--ring1), 0 0 10px 5px var(--glow), 0 3px 0 5px var(--ink);
+}
+.frame-art { display: inline-block; width: 34px; height: 34px; margin: 4px 0 8px; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #fff8e6, #f0dcb4); }
+#shop .shop-item small { white-space: pre-line; }
 /* 칭호 고르기(§109) */
 .ttl-sec { margin-top: 14px; text-align: center; }
 .title-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 8px 0 0; max-height: 34vh; overflow-y: auto; padding: 4px; }
