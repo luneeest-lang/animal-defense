@@ -23,7 +23,10 @@ import { attInfo } from '../core/attendance.js';
 import { adsToday, AD } from '../core/ads.js';
 import { KEY, DIA, DIA_PACKS, keysNow, keyAdsLeft, shortNum, cleanName, NAME_MAX } from '../core/wallet.js';
 import { setRich, iconize, iconHTML, richText } from './icons.js';
-import { ACHIEVEMENTS, progressOf, achPoints, claimedTiers, tierCount, nextChest, claimable, seenEnemies } from '../core/achievements.js';
+import { ACHIEVEMENTS, progressOf, achPoints, claimedTiers, tierCount, nextChest, claimable, seenEnemies, ownedTitles } from '../core/achievements.js';
+import { TITLES, TITLE_IDS } from '../data/titles.js';
+
+const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
 import { DEX_ENEMIES } from '../data/achLines.js';
 import { playTarget } from './menuPlay.js';
 import { createMenuHero, paintMythic } from './menuHero.js';
@@ -52,7 +55,7 @@ export function createHud(root, handlers) {
     resultDetail: $('result-detail'), resultStats: $('result-stats'), resultRewards: $('result-rewards'), resultAch: $('result-ach'),
     btnAch: $('btn-ach'), ach: $('ach'), achList: $('ach-list'), achSum: $('ach-sum'), achTabs: $('ach-tabs'), achMsg: $('ach-msg'),
     dexTabs: $('dex-tabs'), dexSum: $('dex-sum'), dexHelp: $('dex-help'), dexDetail: $('dex-detail'), btnCloseAch: $('btn-close-ach'),
-    badgeKeys: $('badge-keys'), badgeDia: $('badge-dia'), badgeCoins: $('badge-coins'), btnName: $('btn-name'), nmText: $('nm-text'),
+    badgeKeys: $('badge-keys'), badgeDia: $('badge-dia'), badgeCoins: $('badge-coins'), btnName: $('btn-name'), nmText: $('nm-text'), nmTitle: $('nm-title'), titleList: $('title-list'), titleHelp: $('title-help'),
     keyPop: $('key-pop'), keyTitle: $('key-title'), keyNow: $('key-now'), btnKeyAd: $('btn-key-ad'), btnKeyFill: $('btn-key-fill'), btnKeyWait: $('btn-key-wait'), btnCloseKey: $('btn-close-key'), keyMsg: $('key-msg'),
     namePop: $('name-pop'), nameInput: $('name-input'), btnNameOk: $('btn-name-ok'), btnCloseName: $('btn-close-name'), nameHelp: $('name-help'),
     shop: $('shop'), btnShop: $('btn-shop'), btnCloseShop: $('btn-close-shop'), shopTabs: $('shop-tabs'),
@@ -767,11 +770,16 @@ export function createHud(root, handlers) {
     el.achTag.textContent = String(n);
   }
 
-  // 업적 창(§98): 점수·상자, 갈래 탭, 줄마다 단계(I~III)·진행 막대·받기 버튼
+  // 업적 창(§98, §109 단계 I~V): 점수·상자, 갈래 탭, 줄마다 단계·진행 막대·받기 버튼
+  // 신수별(made_*)·맵별(map_*) 줄은 이름을 넣어 한 글자 틀로 쓴다
+  const achName = (id) => (id.startsWith('made_') ? t('ach.made', { name: mythicName(id.slice(5)) })
+    : id.startsWith('map_') ? t('ach.map', { name: mapPlace(id.slice(4)) }) : t(`ach.${id}`));
+  const achDesc = (id, goal) => (id.startsWith('made_') ? t('ach.made.desc', { name: mythicName(id.slice(5)), goal })
+    : id.startsWith('map_') ? t('ach.map.desc', { goal }) : t(`ach.${id}.desc`, { goal }));
   let achSave = null;
   let achTab = 'battle';
-  const ROMAN = ['I', 'II', 'III'];
-  const achRewardText = (r) => [r.common && `${iconOf('squirrel')}×${r.common}`, r.mythic && `${iconOf('phoenix')}×${r.mythic}`].filter(Boolean).join(' ');
+  const achRewardText = (r) => [r.common && `${iconOf('squirrel')}×${r.common}`, r.mythic && `${iconOf('phoenix')}×${r.mythic}`,
+    r.coins && `🔘${r.coins}`, r.dia && `💎${r.dia}`, r.title && '🏅'].filter(Boolean).join(' ');
   function renderAch(msg = '') {
     const points = achPoints(achSave);
     const chest = nextChest(achSave);
@@ -780,7 +788,7 @@ export function createHud(root, handlers) {
     el.achSum.innerHTML = `<b></b><div class="dex-bar"><span style="width:${pct}%"></span></div><button type="button" class="btn ach-chest"></button>`;
     setText(el.achSum.querySelector('b'), t('ach.points', { points, have: claimedTiers(achSave), total }));
     const cb = el.achSum.querySelector('.ach-chest');
-    setRich(cb, chest.done ? t('ach.chestDone') : chest.ready ? t('ach.chestGo', { coins: chest.coins }) : t('ach.chest', { points: chest.points, coins: chest.coins }));
+    setRich(cb, chest.done ? t('ach.chestDone') : chest.ready ? t('ach.chestGo', chest) : t('ach.chest', chest));
     cb.disabled = !chest.ready;
     cb.classList.toggle('primary', chest.ready);
     cb.addEventListener('click', () => handlers.onClaimChest?.());
@@ -806,10 +814,10 @@ export function createHud(root, handlers) {
       const side = p.ready ? `<button type="button" class="btn primary ach-claim">${t('ach.claim')}<small>${achRewardText(reward)}</small></button>`
         : p.done ? '<span class="ach-ok">✔</span>' : `<span class="ach-rw">${achRewardText(reward)}</span>`;
       row.innerHTML = iconize(`<span class="ach-icon">${a.icon}</span><div class="ach-info">`
-        + `<div class="dex-name">${t(`ach.${a.id}`)}${roman}</div>`
-        + `<div class="dex-sub">${t(`ach.${a.id}.desc`, { goal: p.goal })}</div>`
+        + `<div class="dex-name">${achName(a.id)}${roman}</div>`
+        + `<div class="dex-sub">${achDesc(a.id, p.goal)}</div>`
         + `<div class="dex-bar"><span style="width:${Math.min(100, (p.have / p.goal) * 100)}%"></span></div>`
-        + `<div class="dex-sub">${Math.min(p.have, p.goal)}/${p.goal}</div></div>${side}`);
+        + `<div class="dex-sub">${shortNum(Math.min(p.have, p.goal))}/${shortNum(p.goal)}</div></div>${side}`);
       row.querySelector('.ach-claim')?.addEventListener('click', () => handlers.onClaimAch?.(a.id));
       return row;
     }));
@@ -864,6 +872,12 @@ export function createHud(root, handlers) {
     resBadge(el.badgeDia, 'dia', shortNum(dia), `${t('lobby.dia')} ${dia}`);
     resBadge(el.badgeCoins, 'yeopjeon', shortNum(save.shop.coins), `${t('lobby.coins')} ${save.shop.coins}`);
     setText(el.nmText, cleanName(save.name) || t('name.default'));
+    // 칭호(§109): 닉네임 위 작은 색 글씨
+    const ttl = ownedTitles(save).includes(save.title) ? save.title : null;
+    el.nmTitle.hidden = !ttl;
+    el.btnName.classList.toggle('has-title', !!ttl);
+    if (ttl) { setText(el.nmTitle, t(`ttl.${ttl}`)); el.nmTitle.style.color = TITLES[ttl].color; }
+    if (!el.namePop.hidden) paintTitles();
     el.btnName.setAttribute('aria-label', `${cleanName(save.name) || t('name.default')} · ${t('lobby.name')}`);
   }
   setInterval(() => { if (walletSave && !document.hidden) paintKeys(); }, 1000);
@@ -903,12 +917,29 @@ export function createHud(root, handlers) {
   el.badgeDia.addEventListener('click', openDiaShop);
   el.badgeCoins.addEventListener('click', openDiaShop);
 
-  // 닉네임 창
+  // 닉네임 창 + 칭호 고르기(§109): 가진 칭호를 눌러 바로 단다
+  function paintTitles() {
+    const owned = ownedTitles(walletSave);
+    const cur = owned.includes(walletSave.title) ? walletSave.title : null;
+    setText(el.titleHelp, t('ttl.help', { n: owned.length, total: TITLE_IDS.length }));
+    el.titleList.replaceChildren(...[null, ...owned].map((id) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `ttl-chip${id === cur ? ' on' : ''}`;
+      b.dataset.title = id ?? '';
+      b.setAttribute('aria-pressed', String(id === cur));
+      setText(b, id ? t(`ttl.${id}`) : t('ttl.none'));
+      if (id) b.style.color = TITLES[id].color;
+      b.addEventListener('click', () => handlers.onTitle?.(id));
+      return b;
+    }));
+  }
   el.nameInput.maxLength = NAME_MAX;
   el.btnName.addEventListener('click', () => {
     el.nameInput.value = cleanName(walletSave?.name);
     el.nameInput.placeholder = t('name.default');
     setText(el.nameHelp, t('name.help'));
+    paintTitles();
     el.namePop.hidden = false;
     el.nameInput.focus();
   });
@@ -1108,8 +1139,8 @@ export function createHud(root, handlers) {
       const row = document.createElement('div');
       row.className = 'ach-got';
       const line = ACHIEVEMENTS.find((a) => a.id === u.id);
-      const roman = line.tiers.length > 1 ? ` ${['I', 'II', 'III'][u.tier]}` : '';
-      row.innerHTML = iconize(`<b>${u.icon} ${t(`ach.${u.id}`)}${roman}</b><span>${t('ach.ready')}</span>`);
+      const roman = line.tiers.length > 1 ? ` ${ROMAN[u.tier]}` : '';
+      row.innerHTML = iconize(`<b>${u.icon} ${achName(u.id)}${roman}</b><span>${t('ach.ready')}</span>`);
       el.resultAch.append(row);
     }
   }
@@ -1360,15 +1391,18 @@ export function createHud(root, handlers) {
       renderAtt(`${got.milestone ? `${t('att.gotMs', { day: got.milestone.day })} ` : ''}${t('att.got', { list })}`);
       replay(el.attGrid.children[got.dayIndex], 'att-pop');
     },
-    // 업적 받기·상자 열기 뒤(§98): 업적 창·엽전 배지·로비 숫자를 다시 그린다. got: { cards } 또는 { coins }
+    // 업적 받기·상자 열기 뒤(§98): 업적 창·엽전 배지·로비 숫자를 다시 그린다. got: { cards, coins, dia, title } 또는 상자 { coins, dia }
     refreshAch(save, got = null) {
       achSave = save; dexSave = save; shopSave = save; lobbySave = save;
       paintWallet(save);
       paintAchBadge(save);
       paintDexBadge(save);
       let msg = '';
-      if (got?.cards) msg = t('ach.got', { cards: Object.entries(got.cards).map(([id, n]) => `${iconOf(id)}${nameOf(id)}×${n}`).join(' ') });
-      else if (got?.coins) msg = t('ach.gotCoins', { coins: got.coins });
+      if (got?.cards) {
+        const extra = [got.coins && `🔘${got.coins}`, got.dia && `💎${got.dia}`].filter(Boolean).join(' ');
+        msg = t('ach.got', { cards: `${Object.entries(got.cards).map(([id, n]) => `${iconOf(id)}${nameOf(id)}×${n}`).join(' ')}${extra ? ` ${extra}` : ''}` });
+        if (got.title) msg += `\n${t('ach.gotTitle', { name: t(`ttl.${got.title}`) })}`;
+      } else if (got?.coins || got?.dia) msg = t('ach.gotCoins', got);
       renderAch(msg);
     },
     showResult({ won, wave, lives, starCount, endless = null, stats = null, rewards = null, achievements = null, coins = null, traits = null, daily = null }) {

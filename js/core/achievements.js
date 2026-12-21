@@ -9,6 +9,8 @@ import { ENEMIES } from '../data/enemies.js';
 import { ACH_LINES, ACH_POINTS, ACH_CHESTS, DEX_ENEMIES } from '../data/achLines.js';
 import { addCards, DEX_MAX } from './dex.js';
 import { addCoins } from './shop.js';
+import { addDia } from './wallet.js';
+import { TITLES } from '../data/titles.js';
 import { emptyTotals } from '../storage.js';
 
 const clearedMaps = (save) => MAPS.filter((m) => save.records?.[m.id]?.stars > 0).length;
@@ -18,6 +20,9 @@ const maxDexLevel = (save) => Math.min(DEX_MAX, Math.max(0, ...Object.values(sav
 const tot = (save, k) => save.totals?.[k] ?? 0;
 const kills = (save) => save.totals?.enemyKills ?? {};
 export const seenEnemies = (save) => DEX_ENEMIES.filter((id) => kills(save)[id] > 0).length;
+const bossTypes = (save) => Object.entries(kills(save)).filter(([id, n]) => ENEMIES[id]?.boss && n > 0).length;
+const dexTotal = (save) => Object.values(save.dex ?? {}).reduce((s, n) => s + (Number(n) || 0), 0);
+const mapStars = (id) => (s) => s.records?.[id]?.stars ?? 0;
 const bossKills = (save) => Object.entries(kills(save)).filter(([id]) => ENEMIES[id]?.boss).reduce((s, [, n]) => s + n, 0);
 
 // 줄마다 지금까지 이룬 정도
@@ -38,6 +43,24 @@ const HAVE = {
   snowClear: (s) => (s.records?.snow?.stars > 0 ? 1 : 0),
   endless: endlessBest,
   perfect: (s) => tot(s, 'perfect'),
+  // §109
+  summons: (s) => tot(s, 'summons'),
+  merges: (s) => tot(s, 'merges'),
+  gold: (s) => tot(s, 'gold'),
+  upgrades: (s) => tot(s, 'upgrades'),
+  bossTypes,
+  luck: (s) => tot(s, 'luck'),
+  skips: (s) => tot(s, 'skips'),
+  plays: (s) => tot(s, 'plays'),
+  feeds: (s) => tot(s, 'feeds'),
+  dexTotal,
+  attendance: (s) => s.att?.total ?? 0,
+  dailyWins: (s) => tot(s, 'dailyWins'),
+  dailyBest: (s) => Math.max(tot(s, 'dailyBest'), s.daily?.streak ?? 0),
+  lastStand: (s) => tot(s, 'lastStand'),
+  noSell: (s) => tot(s, 'noSell'),
+  ...Object.fromEntries(Object.keys(MYTHICS).map((id) => [`made_${id}`, (s) => s.totals?.made?.[id] ?? 0])),
+  ...Object.fromEntries(MAPS.map((m) => [`map_${m.id}`, mapStars(m.id)])),
 };
 
 export const ACHIEVEMENTS = ACH_LINES.map((a) => ({ ...a, have: HAVE[a.id] }));
@@ -47,7 +70,7 @@ export const tierCount = () => ACHIEVEMENTS.reduce((s, a) => s + a.tiers.length,
 
 export { emptyTotals };
 
-// 판이 끝날 때 누적 기록을 더한다. run: { won, endless, wave }
+// 판이 끝날 때 누적 기록을 더한다. run: { won, endless, wave, daily }
 export function addTotals(save, game, run = {}) {
   const t = { ...emptyTotals(), ...(save.totals ?? {}) };
   const used = new Set(t.mythicsUsed);
@@ -55,13 +78,25 @@ export function addTotals(save, game, run = {}) {
   const enemyKills = { ...t.enemyKills };
   for (const [id, n] of Object.entries(game.killsBy ?? {})) if (ENEMIES[id] && n > 0) enemyKills[id] = (enemyKills[id] ?? 0) + n;
   const c = game.counters ?? {};
-  const perfect = run.won && !run.endless && game.lives >= 20 ? 1 : 0;
+  const won = run.won && !run.endless;
+  const perfect = won && game.lives >= 20 ? 1 : 0;
+  const made = { ...t.made };
+  for (const id of Object.keys(MYTHICS)) if (c[`m_${id}`] > 0) made[id] = (made[id] ?? 0) + c[`m_${id}`];
+  const add = (k, n) => t[k] + Math.max(0, Math.floor(n ?? 0));
   return {
     ...save,
     totals: {
-      kills: t.kills + (c.kills ?? 0), golden: t.golden + (c.golden ?? 0), mythicsUsed: [...used], enemyKills,
-      waves: t.waves + Math.max(0, Math.floor(run.wave ?? 0)), awakens: t.awakens + (c.awakens ?? 0),
-      mythics: t.mythics + (c.mythics ?? 0), star3: t.star3 + (c.star3 ?? 0), perfect: t.perfect + perfect,
+      kills: add('kills', c.kills), golden: add('golden', c.golden), mythicsUsed: [...used], enemyKills,
+      waves: add('waves', run.wave), awakens: add('awakens', c.awakens),
+      mythics: add('mythics', c.mythics), star3: add('star3', c.star3), perfect: t.perfect + perfect,
+      // §109
+      summons: add('summons', game.summons), merges: add('merges', c.merges), gold: add('gold', c.gold),
+      upgrades: add('upgrades', c.upgrades), luck: add('luck', c.luck), skips: add('skips', c.skips),
+      feeds: add('feeds', c.feeds), plays: t.plays + 1, made,
+      lastStand: t.lastStand + (won && game.lives <= 3 ? 1 : 0),
+      noSell: t.noSell + (won && !(c.sells > 0) ? 1 : 0),
+      dailyWins: t.dailyWins + (run.daily && run.won ? 1 : 0),
+      dailyBest: Math.max(t.dailyBest, save.daily?.streak ?? 0),
     },
   };
 }
@@ -108,26 +143,49 @@ function rewardCards(reward, rng) {
   return cards;
 }
 
-// 받기: 다음 단계 하나의 보상 카드를 넣는다. 받을 것이 없으면 null
+// 받기: 다음 단계 하나의 보상(카드·엽전·다이아·칭호)을 넣는다. 받을 것이 없으면 null
 export function claim(save, id, rng = Math.random) {
   const a = byId[id];
   if (!a) return null;
   const tier = claimedOf(save, id);
   if (tier >= reachedOf(save, a)) return null;
-  const cards = rewardCards(a.tiers[tier].reward, rng);
+  const reward = a.tiers[tier].reward;
+  const cards = rewardCards(reward, rng);
   const added = addCards({ ...save, achievements: { ...(save.achievements ?? {}), [id]: tier + 1 } }, cards);
-  return { save: added.save, cards, ready: added.ready, tier };
+  let next = added.save;
+  if (reward.coins) next = addCoins(next, reward.coins);
+  if (reward.dia) next = addDia(next, reward.dia);
+  return { save: next, cards, ready: added.ready, tier, coins: reward.coins ?? 0, dia: reward.dia ?? 0, title: reward.title ?? null };
 }
 
-// 업적 점수 상자: 다음 상자와 받을 수 있는지
+// 가진 칭호: 받은 업적 단계에 붙은 칭호 (§111에서 산 칭호도 더한다)
+export function ownedTitles(save) {
+  const out = [];
+  for (const a of ACHIEVEMENTS) {
+    const n = claimedOf(save, a.id);
+    for (let i = 0; i < n; i++) if (a.tiers[i].reward.title) out.push(a.tiers[i].reward.title);
+  }
+  for (const id of save.titles ?? []) if (TITLES[id] && !out.includes(id)) out.push(id);
+  return out;
+}
+// 칭호 달기(null이면 빼기). 가지지 않은 칭호면 null
+export function setTitle(save, id) {
+  if (id === null) return { ...save, title: null };
+  return ownedTitles(save).includes(id) ? { ...save, title: id } : null;
+}
+
+// 업적 점수 상자: 다음 상자와 받을 수 있는지 (엽전 또는 다이아)
 export function nextChest(save) {
   const i = Number(save.achChest) || 0;
   const c = ACH_CHESTS[i];
-  if (!c) return { index: i, ready: false, done: true, points: ACH_CHESTS.at(-1).points, coins: 0 };
-  return { index: i, ready: achPoints(save) >= c.points, done: false, points: c.points, coins: c.coins };
+  if (!c) return { index: i, ready: false, done: true, points: ACH_CHESTS.at(-1).points, coins: 0, dia: 0 };
+  return { index: i, ready: achPoints(save) >= c.points, done: false, points: c.points, coins: c.coins ?? 0, dia: c.dia ?? 0 };
 }
 export function claimChest(save) {
   const n = nextChest(save);
   if (!n.ready) return null;
-  return { save: { ...addCoins(save, n.coins), achChest: n.index + 1 }, coins: n.coins };
+  let next = { ...save, achChest: n.index + 1 };
+  if (n.coins) next = addCoins(next, n.coins);
+  if (n.dia) next = addDia(next, n.dia);
+  return { save: next, coins: n.coins, dia: n.dia };
 }

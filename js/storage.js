@@ -7,13 +7,14 @@ import { defaultAtt, cleanAtt } from './core/attendance.js';
 import { defaultAds, cleanAds } from './core/ads.js';
 import { defaultKeys, cleanKeys, cleanDia, cleanName } from './core/wallet.js';
 import { ACH_LINES, LEGACY, ACH_CHESTS, DEX_ENEMIES } from './data/achLines.js';
+import { TITLES } from './data/titles.js';
 
 export const SAVE_KEY = 'td-save-v1';
 // 진행 중인 한 판(이어하기). 내용 검사는 core/snapshot.js의 restoreGame이 한다
 export const RUN_KEY = 'td-run-v1';
 
 export function defaultSave() {
-  return { version: 1, unlocked: 1, records: {}, collection: {}, dex: {}, achievements: {}, totals: emptyTotals(), shop: defaultShop(), daily: defaultDaily(), att: defaultAtt(), ads: defaultAds(), keys: defaultKeys(), dia: 0, name: '' };
+  return { version: 1, unlocked: 1, records: {}, collection: {}, dex: {}, achievements: {}, totals: emptyTotals(), shop: defaultShop(), daily: defaultDaily(), att: defaultAtt(), ads: defaultAds(), keys: defaultKeys(), dia: 0, name: '', title: null };
 }
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
@@ -60,7 +61,10 @@ function cleanCollection(raw) {
 // 업적 { 줄 id: 받은 단계 수 }과 누적 기록(§98). 모르는 업적·이상한 값은 버린다.
 // 예전 저장의 { 옛 id: true }는 LEGACY로 새 줄의 단계 수로 바꾼다 (업적 목록은 data/achLines.js)
 const MYTHIC_IDS = ['phoenix', 'gumiho', 'cheonma', 'haetae', 'girin'];
-export const emptyTotals = () => ({ kills: 0, golden: 0, mythicsUsed: [], enemyKills: {}, waves: 0, awakens: 0, mythics: 0, star3: 0, perfect: 0 });
+// §109: 소환·합치기·번 골드·강화·운 시험·건너뛰기·먹이기·판 수·신수별 만들기·아슬아슬·안 팔기·오늘의 도전
+const MORE_TOTALS = ['summons', 'merges', 'gold', 'upgrades', 'luck', 'skips', 'feeds', 'plays', 'lastStand', 'noSell', 'dailyWins', 'dailyBest'];
+export const emptyTotals = () => ({ kills: 0, golden: 0, mythicsUsed: [], enemyKills: {}, waves: 0, awakens: 0, mythics: 0, star3: 0, perfect: 0,
+  ...Object.fromEntries(MORE_TOTALS.map((k) => [k, 0])), made: {} });
 function cleanAchievements(raw) {
   const out = {};
   if (!raw || typeof raw !== 'object') return out;
@@ -70,6 +74,12 @@ function cleanAchievements(raw) {
   }
   return out;
 }
+function cleanMade(raw) {
+  const out = {};
+  for (const id of MYTHIC_IDS) if (isNum(raw?.[id]) && raw[id] >= 1) out[id] = Math.floor(raw[id]);
+  return out;
+}
+export const MERGE_TOTALS = MORE_TOTALS;
 function cleanTotals(raw) {
   const ok = (v) => (isNum(v) && v > 0 ? Math.floor(v) : 0);
   const used = Array.isArray(raw?.mythicsUsed) ? MYTHIC_IDS.filter((id) => raw.mythicsUsed.includes(id)) : [];
@@ -78,6 +88,7 @@ function cleanTotals(raw) {
   return {
     kills: ok(raw?.kills), golden: ok(raw?.golden), mythicsUsed: used, enemyKills,
     waves: ok(raw?.waves), awakens: ok(raw?.awakens), mythics: ok(raw?.mythics), star3: ok(raw?.star3), perfect: ok(raw?.perfect),
+    ...Object.fromEntries(MORE_TOTALS.map((k) => [k, ok(raw?.[k])])), made: cleanMade(raw?.made),
   };
 }
 const cleanChest = (v) => (isNum(v) && v >= 1 ? Math.min(ACH_CHESTS.length, Math.floor(v)) : 0);
@@ -104,6 +115,8 @@ export function loadSave(store) {
       keys: cleanKeys(data.keys),
       dia: cleanDia(data.dia),
       name: cleanName(data.name),
+      // 칭호(§109): 있는 칭호 id만 (가졌는지는 고를 때 본다)
+      title: TITLES[data.title] ? data.title : null,
       ...(cleanChest(data.achChest) ? { achChest: cleanChest(data.achChest) } : {}),
     };
   } catch {

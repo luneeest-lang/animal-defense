@@ -72,7 +72,8 @@ export function createGame(map, waves = buildWaves(map), { endless = false, dex 
     lastMission: null,
     waveLeaked: false, // 이번 웨이브에 생명을 잃었는지 (무손실 미션)
     // 미션 진행을 세는 카운터
-    counters: { kills: 0, golden: 0, skips: 0, upgrades: 0, awakens: 0, mythics: 0, star3: 0 },
+    // §109: 합치기·번 골드·운 시험 대박·팔기·먹이기·신수별 만들기(m_신수)도 센다 (이어하기 저장 때문에 모두 정수 한 칸)
+    counters: { kills: 0, golden: 0, skips: 0, upgrades: 0, awakens: 0, mythics: 0, star3: 0, merges: 0, gold: 0, luck: 0, sells: 0, feeds: 0, m_phoenix: 0, m_gumiho: 0, m_cheonma: 0, m_haetae: 0, m_girin: 0 },
     killsBy: {}, // §98 요괴 도감: 종류마다 처치 수
     // 결과 화면 통계 (core/stats.js). playTime은 화면(main.js)이 실제 흐른 시간으로 센다
     stats: emptyStats(),
@@ -225,6 +226,7 @@ export function tryLuck(game, rng = Math.random) {
   tower.invested = cost;
   if (level === MAX_LEVEL) {
     game.counters.awakens += 1;
+    game.counters.luck += 1;
     askTrait(game, tower.type);
   }
   return { result: level === MAX_LEVEL ? 'awaken' : 'adult', tower, cost };
@@ -287,6 +289,7 @@ export function mergeTowers(game, fromId, toId, rng = Math.random) {
   }
   to.invested += from.invested;
   game.towers = game.towers.filter((t) => t !== from);
+  game.counters.merges += 1;
   return true;
 }
 
@@ -296,6 +299,7 @@ export function sellTower(game, towerId) {
   const refund = Math.floor(tower.invested * CONFIG.sellRate + 1e-9);
   game.gold += refund;
   game.towers = game.towers.filter((t) => t !== tower);
+  game.counters.sells += 1;
   return refund;
 }
 
@@ -588,6 +592,7 @@ function resolveEnemies(game) {
       const ruleGold = (rule.bountyMult ?? 1) * (isBoss(e.type) ? rule.bossRewardMult ?? 1 : 1);
       const reward = Math.round((def.reward + game.mods.bounty + (e.bonusGold ?? 0)) * ruleGold);
       game.gold += reward;
+      game.counters.gold += reward;
       game.counters.kills += 1;
       game.killsBy[e.type] = (game.killsBy[e.type] ?? 0) + 1;
       creditKill(game, e);
@@ -688,6 +693,7 @@ function substep(game, dt) {
   if (cleared && game.clearedWave < game.waveNumber && game.lives > 0) {
     game.clearedWave = game.waveNumber;
     game.gold += CONFIG.waveClearBonus;
+    game.counters.gold += CONFIG.waveClearBonus;
     game.events.push({ type: 'waveClear', wave: game.waveNumber, bonus: CONFIG.waveClearBonus });
     onWaveClear(game);
     // 보스 웨이브(5·10·15·20·25)를 깨면 카드 3장 중 1장을 고른다 (고를 때까지 게임이 멈춘다). 마지막 웨이브는 없다

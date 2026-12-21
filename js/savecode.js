@@ -1,6 +1,6 @@
 // 기록 옮기기: 폰과 컴퓨터처럼 다른 기기(브라우저)의 기록을 저장 코드로 옮겨 합친다. 서버 없이 쓴다.
 // 코드 = 'TMS1.' + 기록(JSON)을 base64url로 바꾼 글자. 이어하던 판(td-run)은 담지 않는다.
-import { loadSave, defaultSave } from './storage.js';
+import { loadSave, defaultSave, MERGE_TOTALS } from './storage.js';
 import { cleanShop } from './core/shop.js';
 import { cleanDaily } from './core/daily.js';
 import { mergeAtt } from './core/attendance.js';
@@ -29,7 +29,7 @@ const check = (s) => {
 
 export function exportCode(save) {
   const body = toB64(JSON.stringify({
-    unlocked: save.unlocked, records: save.records, collection: save.collection ?? {}, dex: save.dex ?? {}, achievements: save.achievements ?? {}, totals: save.totals, shop: save.shop, daily: save.daily, att: save.att, ads: save.ads, keys: save.keys, dia: save.dia, name: save.name, ...(save.achChest ? { achChest: save.achChest } : {}),
+    unlocked: save.unlocked, records: save.records, collection: save.collection ?? {}, dex: save.dex ?? {}, achievements: save.achievements ?? {}, totals: save.totals, shop: save.shop, daily: save.daily, att: save.att, ads: save.ads, keys: save.keys, dia: save.dia, name: save.name, title: save.title ?? null, ...(save.achChest ? { achChest: save.achChest } : {}),
   }));
   return `${CODE_PREFIX}${body}.${check(body)}`;
 }
@@ -44,7 +44,7 @@ export function importCode(code) {
     const data = JSON.parse(fromB64(body));
     if (!data || typeof data !== 'object' || typeof data.unlocked !== 'number') return null;
     const raw = JSON.stringify({
-      version: 1, unlocked: data.unlocked, records: data.records, collection: data.collection, dex: data.dex, achievements: data.achievements, totals: data.totals, shop: data.shop, daily: data.daily, att: data.att, ads: data.ads, keys: data.keys, dia: data.dia, name: data.name, achChest: data.achChest,
+      version: 1, unlocked: data.unlocked, records: data.records, collection: data.collection, dex: data.dex, achievements: data.achievements, totals: data.totals, shop: data.shop, daily: data.daily, att: data.att, ads: data.ads, keys: data.keys, dia: data.dia, name: data.name, title: data.title, achChest: data.achChest,
     });
     return loadSave({ getItem: () => raw });
   } catch {
@@ -82,6 +82,8 @@ export function mergeSaves(a, b) {
   const tb = b.totals ?? {};
   const enemyKills = {};
   for (const id of new Set([...Object.keys(ta.enemyKills ?? {}), ...Object.keys(tb.enemyKills ?? {})])) enemyKills[id] = max(ta.enemyKills?.[id], tb.enemyKills?.[id]);
+  const made = {};
+  for (const id of new Set([...Object.keys(ta.made ?? {}), ...Object.keys(tb.made ?? {})])) made[id] = max(ta.made?.[id], tb.made?.[id]);
   out.totals = {
     kills: max(ta.kills, tb.kills),
     golden: max(ta.golden, tb.golden),
@@ -89,6 +91,7 @@ export function mergeSaves(a, b) {
     enemyKills,
     waves: max(ta.waves, tb.waves), awakens: max(ta.awakens, tb.awakens), mythics: max(ta.mythics, tb.mythics),
     star3: max(ta.star3, tb.star3), perfect: max(ta.perfect, tb.perfect),
+    ...Object.fromEntries(MERGE_TOTALS.map((k) => [k, max(ta[k], tb[k])])), made,
   };
   // 엽전은 더 많은 쪽(더하면 두 번 불러올 때 늘어난다), 무늬는 합집합, 쓰는 무늬·사 둔 도움은 지금 기기(a) 것
   const sa = cleanShop(a.shop);
@@ -105,6 +108,7 @@ export function mergeSaves(a, b) {
   out.keys = mergeKeys(a.keys, b.keys);
   out.dia = Math.max(cleanDia(a.dia), cleanDia(b.dia));
   out.name = cleanName(a.name) || cleanName(b.name);
+  out.title = a.title ?? b.title ?? null;
   out.daily = (da.last ?? '') > (db.last ?? '') || ((da.last ?? '') === (db.last ?? '') && da.streak >= db.streak) ? da : db;
   return out;
 }

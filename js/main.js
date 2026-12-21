@@ -9,7 +9,7 @@ import { craftMythic, canFeed, feedGain, feedMythic, snapFeedTarget } from './co
 import { snapshotGame, restoreGame, isBetweenWaves } from './core/snapshot.js';
 import { resultStats } from './core/stats.js';
 import { clearRewards, addCards, dexLevels, mapIndexOf, levelUp } from './core/dex.js';
-import { evaluate as evaluateAchievements, claim as claimAchievement, claimChest } from './core/achievements.js';
+import { evaluate as evaluateAchievements, claim as claimAchievement, claimChest, setTitle } from './core/achievements.js';
 import { claimAtt } from './core/attendance.js';
 import { useShopAd, useAttDouble, doubleCoins, canContinue, continueGame, AD } from './core/ads.js';
 import { createAds } from './ui/ads.js';
@@ -356,6 +356,14 @@ const hud = createHud(document.getElementById('app'), {
     hud.showSaveWarning(!writeSave(store, save));
     hud.refreshWallet(save);
   },
+  // 칭호 달기(§109)
+  onTitle: (id) => {
+    const next = setTitle(save, id);
+    if (!next) return;
+    save = next;
+    hud.showSaveWarning(!writeSave(store, save));
+    hud.refreshWallet(save);
+  },
   // 업적 받기·점수 상자(§98)
   onClaimAch: (id) => {
     const r = claimAchievement(save, id);
@@ -363,7 +371,7 @@ const hud = createHud(document.getElementById('app'), {
     save = r.save;
     hud.showSaveWarning(!writeSave(store, save));
     sound.play('upgrade');
-    hud.refreshAch(save, { cards: r.cards });
+    hud.refreshAch(save, r);
   },
   onClaimChest: () => {
     const r = claimChest(save);
@@ -371,7 +379,7 @@ const hud = createHud(document.getElementById('app'), {
     save = r.save;
     hud.showSaveWarning(!writeSave(store, save));
     sound.play('upgrade');
-    hud.refreshAch(save, { coins: r.coins });
+    hud.refreshAch(save, { coins: r.coins, dia: r.dia });
   },
   onSound: () => toggleSound('sfx'),
   onMusic: () => toggleSound('music'),
@@ -672,7 +680,7 @@ function finishDaily(won) {
     save = added.save;
     rewards = { cards, ready: added.ready };
   }
-  const ach = evaluateAchievements(save, { game, won, wave, endless: false });
+  const ach = evaluateAchievements(save, { game, won, wave, endless: false, daily: true });
   save = ach.save;
   const coins = dailyCoins({ wave, won, first: rec.first, achievements: ach.unlocked.length });
   save = addCoins(save, coins.total, save.shop.winDay);

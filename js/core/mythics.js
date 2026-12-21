@@ -41,7 +41,10 @@ export function craftMythic(game, id) {
   game.towers = game.towers.filter((t) => !subs.includes(t));
   main.invested += subs.reduce((s, t) => s + t.invested, 0);
   Object.assign(main, { type: id, mythic: true, level: 0, cooldown: 0 });
-  if (game.counters) game.counters.mythics += 1;
+  if (game.counters) {
+    game.counters.mythics += 1;
+    game.counters[`m_${id}`] = (game.counters[`m_${id}`] ?? 0) + 1;
+  }
   game.events.push({ type: 'mythic', mythic: id, towerId: main.id, ...center(main) });
   return main;
 }
@@ -92,6 +95,7 @@ export function feedMythic(game, fromId, toId) {
   to.exp = stars >= MAX_STARS ? 0 : exp;
   to.invested += from.invested;
   game.towers = game.towers.filter((t) => t !== from);
+  if (game.counters) game.counters.feeds = (game.counters.feeds ?? 0) + 1;
   game.events.push({ type: 'feed', towerId: to.id, exp: gain.exp, starUp: stars > before, ...center(to) });
   return { exp: gain.exp, stars };
 }

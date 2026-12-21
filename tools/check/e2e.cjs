@@ -165,7 +165,7 @@ async function flow(b, label, viewport, locale, url) {
   check('로비: 설정 창 배경음 스위치·닫기', musicOff && !(await m.isVisible('#settings')));
   // §98: 받을 업적 단계가 있으면 빨간 점, 업적 창에서 받기를 누르면 카드가 들어오고 점이 사라진다
   await m.evaluate(() => {
-    localStorage.setItem('td-save-v1', JSON.stringify({ version: 1, unlocked: 2, records: { meadow: { bestWave: 30, stars: 3 } }, collection: {}, achievements: { firstClear: true }, totals: { kills: 150, golden: 0, mythicsUsed: [] } }));
+    localStorage.setItem('td-save-v1', JSON.stringify({ version: 1, unlocked: 2, records: { meadow: { bestWave: 30, stars: 3 } }, collection: {}, achievements: { firstClear: true, map_meadow: 3 }, totals: { kills: 150, golden: 0, mythicsUsed: [] } }));
   });
   await m.reload(); await m.waitForTimeout(800);
   const dotBefore = await m.isVisible('#btn-ach .new-dot');
@@ -441,7 +441,7 @@ async function flow(b, label, viewport, locale, url) {
       lowA.push(...await lowContrast(rp2, '#ach'));
     }
     const hanA = loc === 'en-US' ? await hangulIn(rp2) : [];
-    check(`도감·업적 ${label}: 요괴 20칸, 업적 갈래 3개에 16줄, 글자가 읽힌다`, yokaiN === 20 && achTabs === 3 && achRows === 16 && lowY.length === 0 && lowA.length === 0 && hanA.length === 0 && rerr.length === 0, [yokaiN, achRows, ...lowY, ...lowA, ...hanA, ...rerr].slice(0, 4).join(', '));
+    check(`도감·업적 ${label}: 요괴 20칸, 업적 갈래 3개에 40줄, 글자가 읽힌다`, yokaiN === 20 && achTabs === 3 && achRows === 40 && lowY.length === 0 && lowA.length === 0 && hanA.length === 0 && rerr.length === 0, [yokaiN, achRows, ...lowY, ...lowA, ...hanA, ...rerr].slice(0, 4).join(', '));
     await rp2.close();
   }
   // 휴대폰을 가로로 돌리면 세로로 돌려 달라는 안내가 화면을 덮는다(§77). 세로에서는 보이지 않는다
@@ -552,6 +552,50 @@ async function flow(b, label, viewport, locale, url) {
     });
     check('위 자원 막대(320): 125K·9.88M처럼 줄여 쓰고 칸 밖으로 넘치지 않는다', fit.out.length === 0 && /125K/.test(fit.dia) && /9\.88M/.test(fit.coins), JSON.stringify(fit));
     await np.close();
+  }
+  // 업적 40줄·칭호(§109): 세 갈래 합쳐 40줄, 마지막 단계(V)를 받으면 💎와 칭호, 칭호를 달면 닉네임 위에 보인다
+  for (const [loc, label] of [['ko-KR', '한국어'], ['en-US', '영어']]) {
+    const tp = await b.newPage({ viewport: { width: 320, height: 640 }, locale: loc });
+    const terr = [];
+    tp.on('pageerror', (e) => terr.push(e.message));
+    await tp.addInitScript(() => {
+      localStorage.setItem('td-tutorial', 'done');
+      if (!localStorage.getItem('td-save-v1')) localStorage.setItem('td-save-v1', JSON.stringify({ version: 1, unlocked: 2, records: { meadow: { bestWave: 30, stars: 2 } }, collection: {}, name: 'WWWWWWWWWW', achievements: { kills: 4 }, totals: { kills: 60000, summons: 150, made: { gumiho: 3 } }, att: { last: new Date().toLocaleDateString('sv-SE'), total: 8 } }));
+    });
+    await tp.goto(BASE); await tp.waitForTimeout(800);
+    const sv = () => tp.evaluate(() => JSON.parse(localStorage.getItem('td-save-v1')));
+    await tp.click('#btn-ach'); await tp.waitForTimeout(250);
+    let rows = 0;
+    for (const tab of ['battle', 'collect', 'challenge']) { await tp.click(`#ach-tabs .shop-tab[data-tab="${tab}"]`); await tp.waitForTimeout(100); rows += await tp.locator('#ach-list .ach-row').count(); }
+    await tp.click('#ach-tabs .shop-tab[data-tab="collect"]'); await tp.waitForTimeout(100);
+    const madeRow = await tp.textContent('#ach-list .ach-row[data-id="made_gumiho"] .dex-name');
+    await tp.click('#ach-tabs .shop-tab[data-tab="battle"]'); await tp.waitForTimeout(100);
+    const killRow = await tp.textContent('#ach-list .ach-row[data-id="kills"] .dex-name');
+    const lowAch = await lowContrast(tp, '#ach');
+    const hanAch = loc === 'en-US' ? await hangulIn(tp) : [];
+    await tp.click('#ach-list .ach-row[data-id="kills"] .ach-claim'); await tp.waitForTimeout(200);
+    const got = await sv();
+    const msg = await tp.textContent('#ach-msg');
+    await tp.click('#btn-close-ach'); await tp.waitForTimeout(150);
+    check(`업적 ${label}: 40줄, V단계·신수 이름 줄, 마지막 단계에 💎10과 칭호, 글자가 읽힌다`,
+      rows === 40 && /V/.test(killRow) && madeRow.length > 2 && got.achievements.kills === 5 && got.dia === 10 && msg.length > 0 && lowAch.length === 0 && hanAch.length === 0,
+      JSON.stringify({ rows, killRow, madeRow, k: got.achievements.kills, dia: got.dia, msg, lowAch, hanAch }));
+    await tp.click('#btn-name'); await tp.waitForTimeout(200);
+    const chips = await tp.locator('#title-list .ttl-chip').count();
+    await tp.click('#title-list .ttl-chip[data-title="hunter"]'); await tp.waitForTimeout(200);
+    const lowName = await lowContrast(tp, '#name-pop');
+    const hanName = loc === 'en-US' ? await hangulIn(tp) : [];
+    await tp.click('#btn-close-name'); await tp.waitForTimeout(150);
+    const top = await tp.evaluate(() => {
+      const ttl = document.getElementById('nm-title');
+      const bar = document.querySelector('.lobby-top').getBoundingClientRect();
+      const nm = document.getElementById('btn-name').getBoundingClientRect();
+      return { shown: !ttl.hidden, text: ttl.textContent, inside: nm.right <= bar.right + 1 };
+    });
+    check(`칭호 ${label}: 닉네임 창에서 고르면 닉네임 위에 보이고 저장된다(320에서도 칸 안), 오류 없음`,
+      chips === 2 && (await sv()).title === 'hunter' && top.shown && top.text.length > 0 && top.inside && lowName.length === 0 && hanName.length === 0 && terr.length === 0,
+      JSON.stringify({ chips, top, lowName, hanName, terr: terr.slice(0, 2) }));
+    await tp.close();
   }
   // 오늘의 도전·운 시험(§81): 로비 띠와 창, 도전 판 규칙, 운 시험 창과 걸기, 강화 금지 자물쇠, 도전 결과
   for (const [loc, label] of [['ko-KR', '한국어'], ['en-US', '영어']]) {

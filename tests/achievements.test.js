@@ -17,15 +17,15 @@ const ctxOf = (over = {}) => ({ game: createGame(MAPS[0]), won: false, wave: 3, 
 const cardsIn = (c, pool) => Object.entries(c).filter(([id]) => pool[id]).reduce((s, [, n]) => s + n, 0);
 const withTotals = (t) => ({ ...defaultSave(), totals: { ...defaultSave().totals, ...t } });
 
-test('업적 줄 16개·단계 38개, 갈래 3개, id가 겹치지 않고 단계 목표는 커진다', () => {
-  assert.equal(ACHIEVEMENTS.length, 16);
-  assert.equal(new Set(ACHIEVEMENTS.map((a) => a.id)).size, 16);
-  assert.equal(tierCount(), 38);
+test('업적 줄 40개·단계 163개(§109), 갈래 3개, id가 겹치지 않고 단계 목표는 커진다', () => {
+  assert.equal(ACHIEVEMENTS.length, 40);
+  assert.equal(new Set(ACHIEVEMENTS.map((a) => a.id)).size, 40);
+  assert.equal(tierCount(), 163);
   assert.deepEqual(ACH_CATS, ['battle', 'collect', 'challenge']);
   for (const a of ACH_LINES) {
     assert.ok(ACH_CATS.includes(a.cat), a.id);
     a.tiers.forEach((tr, i) => {
-      assert.ok((tr.reward.common ?? 0) + (tr.reward.mythic ?? 0) > 0, a.id);
+      assert.ok((tr.reward.common ?? 0) + (tr.reward.mythic ?? 0) + (tr.reward.dia ?? 0) > 0, a.id);
       if (i) assert.ok(tr.goal > a.tiers[i - 1].goal, a.id);
     });
   }
@@ -68,10 +68,10 @@ test('받기: 한 번에 한 단계씩, 보상 카드가 들어오고 점수가 
 });
 
 test('진행: 다음 단계의 목표, 다 받으면 마지막 목표에 done', () => {
-  assert.deepEqual(progressOf(withTotals({ kills: 1200 }), 'kills'), { have: 1200, goal: 100, tier: 0, tiers: 3, ready: true, done: false });
+  assert.deepEqual(progressOf(withTotals({ kills: 1200 }), 'kills'), { have: 1200, goal: 100, tier: 0, tiers: 5, ready: true, done: false });
   const s = { ...withTotals({ kills: 1200 }), achievements: { kills: 2 } };
-  assert.deepEqual(progressOf(s, 'kills'), { have: 1200, goal: 10000, tier: 2, tiers: 3, ready: false, done: false });
-  const d = { ...withTotals({ kills: 20000 }), achievements: { kills: 3 } };
+  assert.deepEqual(progressOf(s, 'kills'), { have: 1200, goal: 5000, tier: 2, tiers: 5, ready: false, done: false });
+  const d = { ...withTotals({ kills: 50000 }), achievements: { kills: 5 } };
   assert.equal(progressOf(d, 'kills').done, true);
 });
 
@@ -130,7 +130,7 @@ test('업적·누적 기록은 저장되고, 저장 코드로 옮기고 합칠 �
   const a = { ...defaultSave(), achievements: { firstClear: 1, kills: 1 }, achChest: 1, totals: { ...t0, kills: 300, golden: 4, mythicsUsed: ['phoenix'], enemyKills: { soldier: 9 } } };
   const b = { ...defaultSave(), achievements: { perfect: 1, kills: 2 }, totals: { ...t0, kills: 900, golden: 1, mythicsUsed: ['girin', 'phoenix'], enemyKills: { soldier: 3, boss: 1 } } };
   const loaded = loadSave({ getItem: () => JSON.stringify({ ...a, achievements: { ...a.achievements, nope: 2, kills: 99 } }) });
-  assert.deepEqual(loaded.achievements, { firstClear: 1, kills: 3 }, '모르는 업적은 버리고 단계 수는 줄 길이까지');
+  assert.deepEqual(loaded.achievements, { firstClear: 1, kills: 5 }, '모르는 업적은 버리고 단계 수는 줄 길이까지');
   assert.deepEqual(loaded.totals, a.totals);
   assert.equal(loaded.achChest, 1);
   assert.deepEqual(importCode(exportCode(a)).achievements, a.achievements);
