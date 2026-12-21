@@ -52,8 +52,12 @@ const lowContrast = (p, rootSel) => p.evaluate((sel) => {
     if (!bg) continue;
     const fg = rgb(getComputedStyle(el).color);
     const op = Number(getComputedStyle(el).opacity);
-    const [l1, l2] = [lum(fg), lum(bg)].sort((x, y) => y - x);
-    const ratio = (l1 + 0.05) / (l2 + 0.05);
+    const cr = (a, b2) => { const [l1, l2] = [lum(a), lum(b2)].sort((x, y) => y - x); return (l1 + 0.05) / (l2 + 0.05); };
+    let ratio = cr(fg, bg);
+    // 외곽선 글자(§104: 글자 둘레에 그림자 4개 이상)는 글자와 외곽선 색으로 본다
+    const ts = getComputedStyle(el).textShadow;
+    const outline = ts && ts !== 'none' ? (ts.match(/rgba?\([^)]*\)/g) || []) : [];
+    if (outline.length >= 4) ratio = Math.max(ratio, cr(fg, rgb(outline[0])));
     if (ratio * op < 4.5) bad.push(`${el.textContent.trim().slice(0, 12)}(${ratio.toFixed(1)})`);
   }
   return bad;

@@ -12,9 +12,11 @@ const out = resolve(process.argv[2] ?? 'promo/tiny-mythic-squad-single/index.htm
 const js = execFileSync('npx', ['--yes', 'esbuild@0.24.0', 'js/main.js', '--bundle', '--format=esm', '--target=es2022', '--minify'],
   { cwd: root, maxBuffer: 64 * 1024 * 1024 }).toString();
 const font = readFileSync(resolve(root, 'css/fonts/nanum-brush-subset.woff2')).toString('base64');
+const jua = readFileSync(resolve(root, 'css/fonts/jua-subset.woff2')).toString('base64');
 const css = readFileSync(resolve(root, 'css/style.css'), 'utf8')
-  .replace("url('fonts/nanum-brush-subset.woff2')", () => `url(data:font/woff2;base64,${font})`);
-if (!css.includes('data:font/woff2')) throw new Error('글꼴 경로를 찾지 못함');
+  .replace("url('fonts/nanum-brush-subset.woff2')", () => `url(data:font/woff2;base64,${font})`)
+  .replace("url('fonts/jua-subset.woff2')", () => `url(data:font/woff2;base64,${jua})`);
+if ((css.match(/data:font\/woff2/g) || []).length !== 2) throw new Error('글꼴 경로를 찾지 못함');
 
 let html = readFileSync(resolve(root, 'index.html'), 'utf8');
 const swap = (from, to) => {
@@ -24,6 +26,7 @@ const swap = (from, to) => {
 // CrazyGames에 올리는 파일이라 어느 주소에서 열려도 CrazyGames SDK를 쓴다 (js/platform.js)
 swap('<html lang="ko">', '<html lang="ko" data-platform="crazygames">');
 swap('  <link rel="preload" href="css/fonts/nanum-brush-subset.woff2" as="font" type="font/woff2" crossorigin>\n', '');
+swap('  <link rel="preload" href="css/fonts/jua-subset.woff2" as="font" type="font/woff2" crossorigin>\n', '');
 // 파일 하나로 올리는 곳에는 앱 설정·아이콘 파일이 없으므로 링크를 뺀다
 html = html.replace(/  <link rel="(manifest|icon|apple-touch-icon)" href="[^"]+">\n/g, '');
 swap('<link rel="stylesheet" href="css/style.css">', `<style>\n${css}\n</style>`);
