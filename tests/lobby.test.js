@@ -75,7 +75,7 @@ test('무대 줄: 대표 신수가 맨 앞, 나머지는 한 번씩', () => {
 
 test('무대형 로비 구성: 무대 그림·옆 아이콘·맵 고르기 창·신수 고르기 창', () => {
   const html = fs.readFileSync('index.html', 'utf8');
-  for (const id of ['lobby-stage', 'rail-left', 'rail-right', 'btn-endless', 'btn-ach-reward', 'btn-lead', 'stage-pick', 'btn-maps', 'map-pop', 'lead-pop', 'lead-name']) assert.match(html, new RegExp(`id="${id}"`), id);
+  for (const id of ['lobby-stage', 'rail-left', 'rail-right', 'btn-endless', 'btn-quest', 'btn-lead', 'stage-pick', 'btn-maps', 'map-pop', 'lead-pop', 'lead-name']) assert.match(html, new RegExp(`id="${id}"`), id);
   const pop = html.slice(html.indexOf('id="map-pop"'));
   assert.match(pop.slice(0, 1500), /id="map-list"/, '맵 넘기기는 맵 고르기 창 안');
 });

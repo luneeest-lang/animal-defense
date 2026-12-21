@@ -594,7 +594,7 @@ button { font: inherit; color: inherit; }
 .ach-btn { background: linear-gradient(180deg, #b8892a 0%, #7a5a14 100%); margin-top: 8px; }
 #ach { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 12px; background: rgba(8, 12, 8, 0.75); }
 #ach[hidden] { display: none; }
-#ach-list { display: grid; gap: 6px; }
+#ach-list, #quest-list { display: grid; gap: 6px; }
 .ach-row { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 10px; align-items: center; padding: 8px; border-radius: 12px; background: rgba(0, 0, 0, 0.28); box-shadow: var(--well); }
 .ach-row.done { background: linear-gradient(180deg, rgba(255, 210, 63, 0.22), rgba(184, 137, 42, 0.18)); box-shadow: 0 0 0 1px rgba(255, 210, 63, 0.6); }
 .ach-row:not(.done) .ach-icon { filter: grayscale(1) opacity(0.6); }
@@ -1161,8 +1161,8 @@ html, body { background: #efe3c8; }
   #screen-menu:not([hidden]) { animation: lobby-in 0.32s ease-out both; }
   #screen-game:not([hidden]) { animation: fade-in 0.25s ease-out both; }
   #tabs { animation: tabs-in 0.36s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
-  :is(#dex, #ach, #att, #transfer, #mythic-pick):not([hidden]) > *, #result:not([hidden]) .result-card { animation: pop-in 0.22s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
-  :is(#dex, #ach, #att, #transfer, #mythic-pick, #result, .pop-back):not([hidden]) { animation: fade-in 0.18s ease-out both; }
+  :is(#dex, #ach, #att, #quest, #transfer, #mythic-pick):not([hidden]) > *, #result:not([hidden]) .result-card { animation: pop-in 0.22s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+  :is(#dex, #ach, #att, #quest, #transfer, #mythic-pick, #result, .pop-back):not([hidden]) { animation: fade-in 0.18s ease-out both; }
 }
 @keyframes lobby-in { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
 @keyframes tabs-in { from { transform: translateY(100%); } to { transform: none; } }
@@ -1470,6 +1470,13 @@ html, body { background: #efe3c8; }
 .att-ms { display: flex; justify-content: space-between; gap: 4px; font-size: 0.66rem; font-weight: 700; color: #4a3a28; }
 .att-ms .px-icon { width: 1em; height: 1em; }
 #att-msg { min-height: 1.2em; text-align: center; font-weight: 800; color: #7a4a08; }
+/* 오늘의 임무(§114): 출석 창과 같은 가운데 창, 줄은 업적 줄 모양 */
+#quest { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 12px; background: rgba(8, 12, 8, 0.75); }
+#quest[hidden] { display: none; }
+#quest .sheet-inner { width: min(100%, 400px); }
+#quest .quest-left { margin: 4px 0 10px; text-align: center; font-weight: 800; color: #7a4a08; }
+#quest .quest-bonus { width: 100%; margin-top: 10px; }
+#quest-msg { min-height: 1.2em; text-align: center; font-weight: 800; color: #7a4a08; }
 .att-claim:disabled { opacity: 0.55; }
 @media (prefers-reduced-motion: reduce) { .att-cell.now { animation: none; } }
 /* 낮은 화면: 오른쪽 아이콘이 셋이라(§102) 조금 작고 촘촘하게 */

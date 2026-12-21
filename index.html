@@ -47,7 +47,8 @@
         <div id="rail-right" class="rail right">
           <!-- 출석 보상(§102): 하루 한 번, 받을 게 있으면 빨간 점 -->
           <button id="btn-att" class="rail-btn" type="button"><span class="rail-ico">📅</span><span class="rail-name" data-i18n="lobby.att">출석</span><span class="rail-dot" hidden></span></button>
-          <button id="btn-ach-reward" class="rail-btn" type="button"><span class="rail-ico">🎁</span><span class="rail-name" data-i18n="lobby.achReward">업적 보상</span><span class="rail-tag" hidden></span></button>
+          <!-- 오늘의 임무(§114): 날마다 3개, 받을 게 있으면 숫자 -->
+          <button id="btn-quest" class="rail-btn" type="button"><span class="rail-ico">📋</span><span class="rail-name" data-i18n="lobby.quest">오늘의 임무</span><span class="rail-tag" hidden></span></button>
           <button id="btn-lead" class="rail-btn" type="button"><span class="rail-ico">🐎</span><span class="rail-name" data-i18n="lobby.lead">신수 바꾸기</span></button>
         </div>
         <button id="lead-name" class="lead-name" type="button"></button>
@@ -173,6 +174,19 @@
           <p id="att-msg" class="shop-msg" aria-live="polite"></p>
           <button id="btn-att-claim" class="btn primary big-btn att-claim" type="button"></button>
           <button id="btn-att-ad" class="btn ad-btn big-btn" type="button" hidden></button>
+        </div>
+      </div>
+      <div id="quest" class="sheet" hidden>
+        <div class="sheet-inner">
+          <div class="dex-head">
+            <h2 data-i18n="quest.title">📋 오늘의 임무</h2>
+            <button id="btn-close-quest" class="btn" type="button" aria-label="닫기" data-i18n-label="common.close">✕</button>
+          </div>
+          <p class="dex-help" data-i18n="quest.help">판이 끝나면 쌓여요. 자정에 새 임무로 바뀌어요.</p>
+          <p id="quest-left" class="quest-left"></p>
+          <div id="quest-list"></div>
+          <button id="btn-quest-bonus" class="btn big-btn quest-bonus" type="button"></button>
+          <p id="quest-msg" class="shop-msg" aria-live="polite"></p>
         </div>
       </div>
       <div id="dex" hidden>

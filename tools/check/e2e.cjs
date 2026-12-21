@@ -232,17 +232,16 @@ async function flow(b, label, viewport, locale, url) {
   check('로비: 맵 고르기 창에서 카드를 넘기면 맵 줄·플레이 버튼이 그 맵으로, 화면은 안 밀림', playBefore !== playAfter && /돌산/.test(playAfter) && /돌산/.test(pickAfter) && !pageShift && !(await m.isVisible('#map-pop')), `${playBefore} → ${playAfter} / ${pageShift}`);
   // §93 무대형 로비: 무한 도전 아이콘(깬 맵), 대표 신수 고르기는 저장된다, 업적 보상 숫자
   const endlessOn = await m.isEnabled('#btn-endless');
-  const achTag = await m.textContent('#btn-ach-reward .rail-tag');
   await m.click('#lead-name'); await m.waitForTimeout(250);
   const opts = await m.locator('.lead-opt').count();
   await m.click('.lead-opt >> nth=0'); await m.waitForTimeout(200);
   const leadSaved = await m.evaluate(() => localStorage.getItem('td-hero-lead'));
   await m.reload(); await m.waitForTimeout(800);
   const leadShown = await m.textContent('#lead-name');
-  check('무대형 로비: 무한 도전 열림·대표 신수 5마리 중 고르면 다시 열어도 그대로', endlessOn && opts === 5 && leadSaved === 'phoenix' && /불사조/.test(leadShown), JSON.stringify({ endlessOn, achTag, opts, leadSaved, leadShown }));
+  check('무대형 로비: 무한 도전 열림·대표 신수 5마리 중 고르면 다시 열어도 그대로', endlessOn && opts === 5 && leadSaved === 'phoenix' && /불사조/.test(leadShown), JSON.stringify({ endlessOn, opts, leadSaved, leadShown }));
   const rail = await m.evaluate(() => {
     const r = (id) => document.getElementById(id).getBoundingClientRect();
-    const d = r('daily-banner'); const e = r('btn-endless'); const a = r('btn-ach-reward'); const l = r('btn-lead'); const pick = r('btn-maps'); const play = r('btn-play'); const tabs = document.getElementById('tabs').getBoundingClientRect();
+    const d = r('daily-banner'); const e = r('btn-endless'); const a = r('btn-quest'); const l = r('btn-lead'); const pick = r('btn-maps'); const play = r('btn-play'); const tabs = document.getElementById('tabs').getBoundingClientRect();
     const time = document.querySelector('#daily-banner .rail-time')?.textContent ?? '';
     return { big: [d, e, a, l].every((x) => x.width >= 44 && x.height >= 44), order: pick.bottom <= play.top && play.bottom <= tabs.top + 1, time };
   });
@@ -406,6 +405,8 @@ async function flow(b, label, viewport, locale, url) {
     await rp2.waitForSelector('#result:not([hidden])', { timeout: 60000 }).catch(() => {});
     await rp2.waitForTimeout(400);
     check(`이어하기 ${label}: 두 번째로 지면 창 없이 결과`, await rp2.isHidden('#continue-pop') && await rp2.isVisible('#result'));
+    const qDay = await rp2.evaluate(() => [JSON.parse(localStorage.getItem('td-save-v1')).quest?.day, new Date().toLocaleDateString('sv-SE')]);
+    check(`오늘의 임무 ${label}: 판이 끝나면 오늘 임무 기록이 생긴다`, qDay[0] === qDay[1], JSON.stringify(qDay));
     const chips = await rp2.locator('#result-traits .trait-chip').count();
     const lowT = await lowContrast(rp2, '#result-traits');
     const hanR = loc === 'en-US' ? await hangulIn(rp2) : [];
@@ -716,6 +717,45 @@ async function flow(b, label, viewport, locale, url) {
       skins === 5 && bought.dia === 100 && bought.skin.cheonma === 'cheonma_gold' && worn !== before && !off.skin.cheonma && back === before && lowK.length === 0 && hanK.length === 0 && kerr2.length === 0,
       JSON.stringify({ skins, dia: bought.dia, skin: bought.skin, changed: worn !== before, off: off.skin, back: back === before, lowK, hanK, kerr2: kerr2.slice(0, 2) }));
     await kp2.close();
+  }
+  // 오늘의 임무(§114): 로비 오른쪽 버튼 숫자, 창 3줄, 받기(엽전 +30), 셋 다 받으면 💎5
+  for (const [loc, label] of [['ko-KR', '한국어'], ['en-US', '영어']]) {
+    const qp = await b.newPage({ viewport: { width: 360, height: 740 }, locale: loc });
+    const qerr = [];
+    qp.on('pageerror', (e) => qerr.push(e.message));
+    await qp.addInitScript(() => {
+      localStorage.setItem('td-tutorial', 'done');
+      const day = new Date().toLocaleDateString('sv-SE');
+      if (!localStorage.getItem('td-save-v1')) localStorage.setItem('td-save-v1', JSON.stringify({ version: 1, unlocked: 1, records: {}, collection: {}, att: { last: day, total: 1 }, quest: { day, prog: [99999, 99999, 0], got: 0, bonus: 0 } }));
+    });
+    await qp.goto(BASE); await qp.waitForTimeout(700);
+    const sv = () => qp.evaluate(() => JSON.parse(localStorage.getItem('td-save-v1')));
+    const tag = await qp.textContent('#btn-quest .rail-tag');
+    const noAchReward = (await qp.locator('#btn-ach-reward').count()) === 0;
+    await qp.click('#btn-quest'); await qp.waitForTimeout(300);
+    const rows = await qp.locator('#quest-list .ach-row').count();
+    const time = await qp.textContent('#quest-left');
+    const coins0 = (await sv()).shop?.coins ?? 0;
+    await qp.click('#quest-list .ach-claim >> nth=0'); await qp.waitForTimeout(200);
+    await qp.click('#quest-list .ach-claim >> nth=0'); await qp.waitForTimeout(200);
+    const s1 = await sv();
+    const bonusOff = await qp.isDisabled('#btn-quest-bonus');
+    const lowQ = await lowContrast(qp, '#quest');
+    const hanQ = loc === 'en-US' ? await hangulIn(qp) : [];
+    // 남은 하나도 채우고 다시 열면 💎 단추
+    await qp.evaluate(() => { const s = JSON.parse(localStorage.getItem('td-save-v1')); s.quest.prog[2] = 99999; localStorage.setItem('td-save-v1', JSON.stringify(s)); });
+    await qp.reload(); await qp.waitForTimeout(700);
+    await qp.click('#btn-quest'); await qp.waitForTimeout(300);
+    await qp.click('#quest-list .ach-claim >> nth=0'); await qp.waitForTimeout(200);
+    await qp.click('#btn-quest-bonus'); await qp.waitForTimeout(200);
+    const s2 = await sv();
+    await qp.click('#btn-close-quest'); await qp.waitForTimeout(200);
+    const tagHidden = await qp.isHidden('#btn-quest .rail-tag');
+    check(`오늘의 임무 ${label}: 업적 보상 버튼 대신 임무 버튼(숫자 2), 3줄·남은 시간, 받으면 엽전 +60, 셋 다 받으면 💎5, 글자가 읽힌다`,
+      tag === '2' && noAchReward && rows === 3 && /\d\d:\d\d:\d\d/.test(time) && s1.shop.coins === coins0 + 60 && s1.quest.got === 3 && bonusOff
+        && s2.quest.got === 7 && s2.quest.bonus === 1 && s2.dia === (s1.dia ?? 0) + 5 && tagHidden && lowQ.length === 0 && hanQ.length === 0 && qerr.length === 0,
+      JSON.stringify({ tag, noAchReward, rows, time, coins: [coins0, s1.shop.coins], got: [s1.quest.got, s2.quest.got], dia: s2.dia, bonusOff, tagHidden, lowQ, hanQ, qerr: qerr.slice(0, 2) }));
+    await qp.close();
   }
   // 오늘의 도전·운 시험(§81): 로비 띠와 창, 도전 판 규칙, 운 시험 창과 걸기, 강화 금지 자물쇠, 도전 결과
   for (const [loc, label] of [['ko-KR', '한국어'], ['en-US', '영어']]) {

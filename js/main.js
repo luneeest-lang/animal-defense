@@ -16,6 +16,7 @@ import { setWornSkins } from './ui/skins.js';
 import { buyFrame, useFrame, buyTitle, pickBox, buyKeyUp, canDiaContinue, diaContinue, DIA2 } from './core/diashop.js';
 import { evaluate as evaluateAchievements, claim as claimAchievement, claimChest, setTitle } from './core/achievements.js';
 import { claimAtt } from './core/attendance.js';
+import { runStats, addQuestRun, claimQuest, claimQuestBonus } from './core/quests.js';
 import { useShopAd, useAttDouble, doubleCoins, canContinue, continueGame, AD } from './core/ads.js';
 import { createAds } from './ui/ads.js';
 import { KEY, DIA, keysNow, spendKeys, adKeys, fillKeys, diaToCoins, diaCardBox } from './core/wallet.js';
@@ -345,6 +346,23 @@ const hud = createHud(document.getElementById('app'), {
     hud.showSaveWarning(!writeSave(store, save));
     sound.play('upgrade');
     hud.refreshAtt(save, r);
+  },
+  // 오늘의 임무(§114)
+  onClaimQuest: (day, i) => {
+    const r = claimQuest(save, day, i);
+    if (!r) return;
+    save = r.save;
+    hud.showSaveWarning(!writeSave(store, save));
+    sound.play('upgrade');
+    hud.refreshQuest(save, r);
+  },
+  onClaimQuestBonus: (day) => {
+    const r = claimQuestBonus(save, day);
+    if (!r) return;
+    save = r.save;
+    hud.showSaveWarning(!writeSave(store, save));
+    sound.play('upgrade');
+    hud.refreshQuest(save, r);
   },
   // 보상형 광고(§103)
   onAdDouble: async () => {
@@ -710,6 +728,7 @@ function finish() {
   // 업적: 이번 판 기록을 더하고 새로 닿은 단계를 알린다. 카드는 업적 창에서 받는다 (core/achievements.js, §98)
   const ach = evaluateAchievements(save, { game, won, wave, endless: game.endless });
   save = ach.save;
+  save = addQuestRun(save, todayStr(), runStats(game, { won: won && !game.endless, wave }));
   // 엽전 (§78): 웨이브·승리·새 별·그날 첫 승리·업적
   const today = new Date().toLocaleDateString('sv-SE');
   const winNormal = won && !game.endless;
@@ -746,6 +765,7 @@ function finishDaily(won) {
   }
   const ach = evaluateAchievements(save, { game, won, wave, endless: false, daily: true });
   save = ach.save;
+  save = addQuestRun(save, todayStr(), runStats(game, { won, wave }));
   const coins = dailyCoins({ wave, won, first: rec.first, achievements: ach.unlocked.length });
   save = addCoins(save, coins.total, save.shop.winDay);
   hud.showSaveWarning(!writeSave(store, save));

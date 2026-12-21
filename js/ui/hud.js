@@ -20,6 +20,8 @@ import {
 import { DEX_IDS, DEX_MAX, DEX_BONUS, dexInfo } from '../core/dex.js';
 import { ATT_DAYS, ATT_MILESTONES, ATT_CYCLE } from '../data/attendance.js';
 import { attInfo } from '../core/attendance.js';
+import { questInfo, questReadyCount } from '../core/quests.js';
+import { QUEST_COINS, QUEST_DIA } from '../data/quests.js';
 import { adsToday, AD } from '../core/ads.js';
 import { KEY, DIA, DIA_PACKS, keysNow, keyAdsLeft, shortNum, cleanName, NAME_MAX } from '../core/wallet.js';
 import { setRich, iconize, iconHTML, richText } from './icons.js';
@@ -71,8 +73,8 @@ export function createHud(root, handlers) {
     luckPop: $('luck-pop'), luckOdds: root.querySelector('.luck-odds'), btnLuckBet: $('btn-luck-bet'), btnCloseLuck: $('btn-close-luck'),
     btnMaps: $('btn-maps'), mapPop: $('map-pop'), btnCloseMaps: $('btn-close-maps'), btnMapOk: $('btn-map-ok'),
     leadPop: $('lead-pop'), leadList: $('lead-list'), btnCloseLead: $('btn-close-lead'), btnLead: $('btn-lead'), btnProf: $('btn-prof'),
-    leadName: $('lead-name'), profAv: root.querySelector('#btn-prof .prof-av'), btnEndless: $('btn-endless'), btnAchReward: $('btn-ach-reward'),
-    achTag: root.querySelector('#btn-ach-reward .rail-tag'),
+    leadName: $('lead-name'), profAv: root.querySelector('#btn-prof .prof-av'), btnEndless: $('btn-endless'), btnQuest: $('btn-quest'), questTag: root.querySelector('#btn-quest .rail-tag'), quest: $('quest'), questList: $('quest-list'),
+    questLeft: $('quest-left'), questMsg: $('quest-msg'), btnQuestBonus: $('btn-quest-bonus'), btnCloseQuest: $('btn-close-quest'),
     btnAtt: $('btn-att'), attDot: root.querySelector('#btn-att .rail-dot'), att: $('att'), attGrid: $('att-grid'), attSum: $('att-sum'), attMsg: $('att-msg'),
     btnAttClaim: $('btn-att-claim'), btnAttAd: $('btn-att-ad'), btnShopAd: $('btn-shop-ad'),
     continuePop: $('continue-pop'), btnAdContinue: $('btn-ad-continue'), btnDiaContinue: $('btn-dia-continue'), continueText: root.querySelector('#continue-pop .continue-text'), continueMsg: $('continue-msg'), btnContinueNo: $('btn-continue-no'), btnCloseAtt: $('btn-close-att'),
@@ -390,7 +392,6 @@ export function createHud(root, handlers) {
   el.btnMapOk.addEventListener('click', closeMaps);
   el.mapPop.addEventListener('click', (e) => { if (e.target === el.mapPop) closeMaps(); });
   el.btnEndless.addEventListener('click', () => { if (el.btnEndless.dataset.map) handlers.onStartEndless(el.btnEndless.dataset.map); });
-  el.btnAchReward.addEventListener('click', () => el.btnAch.click());
   let lead = 'cheonma';
   let lastLooks = '';
   function paintLead() {
@@ -423,8 +424,50 @@ export function createHud(root, handlers) {
     el.leadPop.hidden = false;
   }
   for (const b of [el.btnLead, el.btnProf, el.leadName]) b.addEventListener('click', openLead);
-  el.btnAchReward.querySelector('.rail-ico').innerHTML = iconHTML('gift');
+  el.btnQuest.querySelector('.rail-ico').innerHTML = iconHTML('quest');
   el.btnAtt.querySelector('.rail-ico').innerHTML = iconHTML('calendar');
+
+  // 오늘의 임무 창(§114): 임무 3줄(진행 막대·받기), 셋 다 받으면 다이아 단추, 자정까지 남은 시간
+  let questSave = null;
+  let questDay = null;
+  let questTimer = 0;
+  function paintQuestBadge(save, day) {
+    const n = questReadyCount(save, day);
+    el.questTag.hidden = !n;
+    el.questTag.textContent = String(n);
+  }
+  function renderQuest(msg = '') {
+    const info = questInfo(questSave, questDay);
+    el.questList.replaceChildren(...info.list.map((q, i) => {
+      const row = document.createElement('div');
+      row.className = `ach-row quest-row${q.done && !q.got ? ' ready' : ''}${q.got ? ' done' : ''}`;
+      const side = q.got ? '<span class="ach-ok">✔</span>'
+        : q.done ? `<button type="button" class="btn primary ach-claim">${t('ach.claim')}<small>🔘${QUEST_COINS}</small></button>`
+          : `<span class="ach-rw">🔘${QUEST_COINS}</span>`;
+      row.innerHTML = iconize(`<span class="ach-icon">${q.icon}</span><div class="ach-info">`
+        + `<div class="dex-name">${t(`quest.${q.id}`, { goal: q.goal })}</div>`
+        + `<div class="dex-bar"><span style="width:${(q.have / q.goal) * 100}%"></span></div>`
+        + `<div class="dex-sub">${q.have}/${q.goal}</div></div>${side}`);
+      row.querySelector('.ach-claim')?.addEventListener('click', () => handlers.onClaimQuest?.(questDay, i));
+      return row;
+    }));
+    const got = info.list.filter((q) => q.got).length;
+    setRich(el.btnQuestBonus, info.bonusGot ? t('quest.bonusDone') : info.bonusReady ? t('quest.bonusGo', { dia: QUEST_DIA }) : t('quest.bonus', { dia: QUEST_DIA, n: got }));
+    el.btnQuestBonus.disabled = !info.bonusReady;
+    el.btnQuestBonus.classList.toggle('primary', info.bonusReady);
+    setRich(el.questMsg, msg);
+    setText(el.questLeft, t('quest.left', { time: timeLeft() }));
+  }
+  function closeQuest() { el.quest.hidden = true; clearInterval(questTimer); }
+  el.btnQuest.addEventListener('click', () => {
+    renderQuest();
+    el.quest.hidden = false;
+    clearInterval(questTimer);
+    questTimer = setInterval(() => setText(el.questLeft, t('quest.left', { time: timeLeft() })), 1000);
+  });
+  el.btnQuestBonus.addEventListener('click', () => handlers.onClaimQuestBonus?.(questDay));
+  el.btnCloseQuest.addEventListener('click', closeQuest);
+  el.quest.addEventListener('click', (e) => { if (e.target === el.quest) closeQuest(); });
 
   // 출석 보상 창(§102): 7일 칸(받은 칸은 ✔, 오늘 칸은 테두리), 누적 출석 막대, 받기 단추
   let attSave = null;
@@ -836,8 +879,6 @@ export function createHud(root, handlers) {
   function paintAchBadge(save) {
     const n = newAchCount(save);
     el.achDot.hidden = !n;
-    el.achTag.hidden = !n;
-    el.achTag.textContent = String(n);
   }
 
   // 업적 창(§98, §109 단계 I~V): 점수·상자, 갈래 탭, 줄마다 단계·진행 막대·받기 버튼
@@ -1349,6 +1390,9 @@ export function createHud(root, handlers) {
       attSave = save; attToday = today;
       paintAttBadge(save, today);
       el.att.hidden = true;
+      questSave = save; questDay = today;
+      paintQuestBadge(save, today);
+      closeQuest();
       el.mapPop.hidden = true;
       el.leadPop.hidden = true;
       lead = leadMythic(savedLead);
@@ -1508,6 +1552,13 @@ export function createHud(root, handlers) {
     },
     // 상점 열기(외부에서): 다이아 탭
     openDiaShop() { openDiaShop(); },
+    // 임무 받기 뒤(§114). got: { coins } 또는 { dia }
+    refreshQuest(save, got) {
+      questSave = save; attSave = save; achSave = save; dexSave = save; shopSave = save; lobbySave = save;
+      paintWallet(save);
+      paintQuestBadge(save, questDay);
+      renderQuest(got.dia ? t('quest.gotDia', { dia: got.dia }) : t('quest.got', { coins: got.coins }));
+    },
     refreshAtt(save, got) {
       if (!got) { renderAtt(t('ad.fail')); return; }
       attSave = save; achSave = save; dexSave = save; shopSave = save; lobbySave = save;

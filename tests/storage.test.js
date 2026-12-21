@@ -14,6 +14,7 @@ test('저장 키와 기본값', () => {
     shop: { coins: 0, discs: ['hanji'], disc: 'hanji', boost: null, winDay: null },
     daily: { last: null, streak: 0 }, att: { last: null, total: 0 }, ads: { day: null, shop: 0, att: false },
     keys: { n: 50, t: 0, day: null, ad: 0 }, dia: 0, name: '', title: null, stages: {}, ystars: {}, dexMs: 0, frames: [], frame: null, titles: [], keyUp: false, skins: [], skin: {},
+    quest: { day: null, prog: [0, 0, 0], got: 0, bonus: 0 },
   });
   assert.deepEqual(loadSave(fakeStore(null)), defaultSave());
 });
