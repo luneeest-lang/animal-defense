@@ -7,6 +7,7 @@ import { defaultAtt, cleanAtt } from './core/attendance.js';
 import { defaultAds, cleanAds } from './core/ads.js';
 import { defaultKeys, cleanKeys, cleanDia, cleanName, KEY } from './core/wallet.js';
 import { FRAMES } from './data/frames.js';
+import { SKINS } from './data/skins.js';
 
 // 다이아로 살 수 있는 칭호(§111, core/diashop.js와 같게)
 const SHOP_TITLES = ['noble'];
@@ -20,7 +21,7 @@ export const SAVE_KEY = 'td-save-v1';
 export const RUN_KEY = 'td-run-v1';
 
 export function defaultSave() {
-  return { version: 1, unlocked: 1, records: {}, collection: {}, dex: {}, achievements: {}, totals: emptyTotals(), shop: defaultShop(), daily: defaultDaily(), att: defaultAtt(), ads: defaultAds(), keys: defaultKeys(), dia: 0, name: '', title: null, stages: {}, ystars: {}, dexMs: 0, frames: [], frame: null, titles: [], keyUp: false };
+  return { version: 1, unlocked: 1, records: {}, collection: {}, dex: {}, achievements: {}, totals: emptyTotals(), shop: defaultShop(), daily: defaultDaily(), att: defaultAtt(), ads: defaultAds(), keys: defaultKeys(), dia: 0, name: '', title: null, stages: {}, ystars: {}, dexMs: 0, frames: [], frame: null, titles: [], keyUp: false, skins: [], skin: {} };
 }
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
@@ -97,6 +98,12 @@ function cleanTotals(raw) {
     ...Object.fromEntries(MORE_TOTALS.map((k) => [k, ok(raw?.[k])])), made: cleanMade(raw?.made),
   };
 }
+function cleanSkins(data) {
+  const skins = Array.isArray(data.skins) ? Object.keys(SKINS).filter((id) => data.skins.includes(id)) : [];
+  const skin = {};
+  for (const [m, id] of Object.entries(data.skin && typeof data.skin === 'object' ? data.skin : {})) if (skins.includes(id) && SKINS[id].mythic === m) skin[m] = id;
+  return { skins, skin };
+}
 function cleanDiaShop(data) {
   const frames = Array.isArray(data.frames) ? Object.keys(FRAMES).filter((id) => data.frames.includes(id)) : [];
   const titles = Array.isArray(data.titles) ? SHOP_TITLES.filter((id) => data.titles.includes(id)) : [];
@@ -140,6 +147,8 @@ export function loadSave(store) {
       ...cleanDexbook(data),
       // 다이아 상품(§111): 가진 테·쓰는 테·산 칭호·열쇠 +20
       ...cleanDiaShop(data),
+      // 신수 겉모습(§112)
+      ...cleanSkins(data),
       ...(cleanChest(data.achChest) ? { achChest: cleanChest(data.achChest) } : {}),
     };
   } catch {

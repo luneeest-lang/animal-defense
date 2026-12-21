@@ -24,6 +24,7 @@ import { towerMotion, walkMotion } from './motion.js';
 import { skyTint } from './atmosphere.js';
 import { fillRichText, iconCanvas } from './icons.js';
 import { drawMinhwaBoard, drawMinhwaMargins, drawYokaiGate, drawInkHole } from './minhwaBoard.js';
+import { mythicLook } from './skins.js';
 import { drawDiscPattern, DISC_TINT } from './discs.js';
 
 const HIT_FLASH_MS = 90;
@@ -79,7 +80,7 @@ export function createRenderer(canvas) {
   const towerScale = () => (minhwaMap ? MINHWA_TOWER_SCALE : TOWER_SCALE);
   const enemyScale = () => (minhwaMap ? MINHWA_ENEMY_SCALE : ENEMY_SCALE);
   const animalArt = (type, level) => animals[type][level];
-  const mythicArt = (type) => mythics[type];
+  const mythicArt = (type) => mythicLook(type) ?? mythics[type]; // §112 겉모습
   const enemyArt = (sprite) => sprites[sprite];
   const silhouetteArt = (sprite) => silhouettes[sprite];
   const decorCache = new Map(); // 맵 id → 장식 목록

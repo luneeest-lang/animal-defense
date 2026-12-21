@@ -686,6 +686,37 @@ async function flow(b, label, viewport, locale, url) {
     }
     await dp2.close();
   }
+  // 신수 겉모습(§112): 사면 바로 입고(대표 신수 사진이 바뀐다), 다시 누르면 벗는다. 전투 화면도 오류 없이
+  for (const [loc, label] of [['ko-KR', '한국어'], ['en-US', '영어']]) {
+    const kp2 = await b.newPage({ viewport: { width: 360, height: 740 }, locale: loc });
+    const kerr2 = [];
+    kp2.on('pageerror', (e) => kerr2.push(e.message));
+    await kp2.addInitScript(() => {
+      localStorage.setItem('td-tutorial', 'done');
+      if (!localStorage.getItem('td-save-v1')) localStorage.setItem('td-save-v1', JSON.stringify({ version: 1, unlocked: 2, records: { meadow: { bestWave: 30, stars: 3 } }, collection: {}, dia: 600, att: { last: new Date().toLocaleDateString('sv-SE'), total: 1 } }));
+    });
+    await kp2.goto(BASE); await kp2.waitForTimeout(700);
+    const sv = () => kp2.evaluate(() => JSON.parse(localStorage.getItem('td-save-v1')));
+    const avatar = () => kp2.evaluate(() => document.querySelector('#btn-prof canvas').toDataURL().length + ':' + document.querySelector('#btn-prof canvas').toDataURL().slice(-40));
+    const before = await avatar();
+    await kp2.click('#badge-dia'); await kp2.waitForTimeout(250);
+    const skins = await kp2.locator('.shop-item[data-kind="skin"]').count();
+    await kp2.click('.shop-item[data-kind="skin"][data-id="cheonma_gold"]'); await kp2.waitForTimeout(200);
+    const bought = await sv();
+    const lowK = await lowContrast(kp2, '#shop');
+    const hanK = loc === 'en-US' ? await hangulIn(kp2) : [];
+    await kp2.click('#btn-close-shop'); await kp2.waitForTimeout(200);
+    const worn = await avatar();
+    await kp2.click('#badge-dia'); await kp2.waitForTimeout(200);
+    await kp2.click('.shop-item[data-kind="skin"][data-id="cheonma_gold"]'); await kp2.waitForTimeout(200);
+    const off = await sv();
+    await kp2.click('#btn-close-shop'); await kp2.waitForTimeout(200);
+    const back = await avatar();
+    check(`신수 겉모습 ${label}: 5종, 금빛 천마 💎500으로 사면 사진이 바뀌고, 다시 누르면 벗는다, 글자가 읽힌다`,
+      skins === 5 && bought.dia === 100 && bought.skin.cheonma === 'cheonma_gold' && worn !== before && !off.skin.cheonma && back === before && lowK.length === 0 && hanK.length === 0 && kerr2.length === 0,
+      JSON.stringify({ skins, dia: bought.dia, skin: bought.skin, changed: worn !== before, off: off.skin, back: back === before, lowK, hanK, kerr2: kerr2.slice(0, 2) }));
+    await kp2.close();
+  }
   // 오늘의 도전·운 시험(§81): 로비 띠와 창, 도전 판 규칙, 운 시험 창과 걸기, 강화 금지 자물쇠, 도전 결과
   for (const [loc, label] of [['ko-KR', '한국어'], ['en-US', '영어']]) {
     const dp = await b.newPage({ viewport: { width: 360, height: 740 }, locale: loc });

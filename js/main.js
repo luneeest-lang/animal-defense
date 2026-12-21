@@ -10,6 +10,9 @@ import { snapshotGame, restoreGame, isBetweenWaves } from './core/snapshot.js';
 import { resultStats } from './core/stats.js';
 import { clearRewards, addCards, dexLevels, mapIndexOf, levelUp } from './core/dex.js';
 import { claimStar, claimMilestone } from './core/dexbook.js';
+import { buySkin, wearSkin } from './core/skins.js';
+import { SKINS } from './data/skins.js';
+import { setWornSkins } from './ui/skins.js';
 import { buyFrame, useFrame, buyTitle, pickBox, buyKeyUp, canDiaContinue, diaContinue, DIA2 } from './core/diashop.js';
 import { evaluate as evaluateAchievements, claim as claimAchievement, claimChest, setTitle } from './core/achievements.js';
 import { claimAtt } from './core/attendance.js';
@@ -83,6 +86,7 @@ document.getElementById('btn-lang').addEventListener('click', () => {
 });
 
 let save = loadSave(store);
+setWornSkins(save); // §112 전투 그림에 입은 겉모습
 // 이어할 게임(웨이브 사이에 자동 저장). 되살릴 수 없는 저장은 버린다
 const savedRun = loadRun(store);
 let run = savedRun && restoreGame(savedRun, { dex: dexLevels(save) }) ? savedRun : null;
@@ -205,6 +209,10 @@ function spendDia2(kind, id) {
     const r = pickBox(save, id);
     next = r?.save ?? null;
     if (r) msg = t('dia.boxGot', { cards: `${unitName(id)}×${r.cards[id]}` });
+  } else if (kind === 'skin') {
+    const m = SKINS[id].mythic;
+    if ((save.skins ?? []).includes(id)) { const on = save.skin?.[m] === id; next = wearSkin(save, m, on ? null : id); msg = t(on ? 'dia.skinOff' : 'dia.skinOn', { name: t(`skin.${id}`) }); }
+    else { next = buySkin(save, id); msg = t('dia.skinGot', { name: t(`skin.${id}`) }); }
   } else if (kind === 'keyup') {
     if (save.keyUp) { hud.refreshShop(save, t('dia.have')); return; }
     next = buyKeyUp(save); msg = t('dia.keyUpGot', { n: keysNow({ ...save, keyUp: true }).max });
@@ -236,7 +244,7 @@ const hud = createHud(document.getElementById('app'), {
     // §107 다이아 탭: 결제는 앱(스토어 결제 연결 뒤)에서만
     if (kind === 'diapack') { hud.refreshShop(save, t('dia.appOnly')); return; }
     if (kind === 'diafill' || kind === 'diacoins' || kind === 'diabox') { spendDia(kind); return; }
-    if (['frame', 'dtitle', 'diapick', 'keyup'].includes(kind)) { spendDia2(kind, id); return; }
+    if (['frame', 'dtitle', 'diapick', 'keyup', 'skin'].includes(kind)) { spendDia2(kind, id); return; }
     const s = save.shop;
     let next = null;
     let name = '';

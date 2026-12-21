@@ -2,7 +2,7 @@
 // 대표 신수가 크게 서고 나머지 신수 넷이 양옆을 지킨다. (§101: 받침 앞 아기 동물 둘은 뺐다.)
 // 캔버스는 무대 칸(#lobby-stage) 크기를 그대로 따른다. 메뉴가 보일 때만 움직인다(start/stop).
 // 움직임 줄이기 설정이면 한 장만 그린다.
-import { bakeMythics } from './pixel.js';
+import { mythicLook, lookKey } from './skins.js';
 import { MYTHICS } from '../data/mythics.js';
 import { stageLineup } from './lobby.js';
 import { scale2x, crispSize } from './scale2x.js';
@@ -11,15 +11,16 @@ import { scale2x, crispSize } from './scale2x.js';
 // 무대 신수는 크게 보이므로 Scale2x를 두 번 해서 계단을 다듬은 그림을 쓴다(§94). 한 번 만들면 다시 쓴다
 const smooth = {};
 function hdMythic(id) {
-  if (smooth[id]) return smooth[id];
-  const src = bakeMythics()[id];
+  const key = lookKey(id); // §112 겉모습마다 따로
+  if (smooth[key]) return smooth[key];
+  const src = mythicLook(id);
   const img = src.getContext('2d').getImageData(0, 0, src.width, src.height);
   const big = scale2x(scale2x({ data: img.data, w: src.width, h: src.height }));
   const c = document.createElement('canvas');
   c.width = big.w; c.height = big.h;
   c.getContext('2d').putImageData(new ImageData(big.data, big.w, big.h), 0, 0);
   c.art = src.width;
-  return (smooth[id] = c);
+  return (smooth[key] = c);
 }
 
 function grain(seed = 7) {
@@ -181,5 +182,5 @@ export function paintMythic(canvas, id) {
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(bakeMythics()[id], 0, 0, canvas.width, canvas.height);
+  ctx.drawImage(mythicLook(id), 0, 0, canvas.width, canvas.height);
 }

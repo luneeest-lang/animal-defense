@@ -26,6 +26,8 @@ import { setRich, iconize, iconHTML, richText } from './icons.js';
 import { ACHIEVEMENTS, progressOf, achPoints, claimedTiers, tierCount, nextChest, claimable, seenEnemies, ownedTitles } from '../core/achievements.js';
 import { TITLES, TITLE_IDS } from '../data/titles.js';
 import { FRAMES } from '../data/frames.js';
+import { SKINS } from '../data/skins.js';
+import { setWornSkins, lookKey, skinCanvas } from './skins.js';
 import { DIA2, SHOP_TITLES, boxOdds } from '../core/diashop.js';
 import { STAGE_SPIRITS, STAGES, stageOpen, stagesOpen, starInfo, starGoals, STAR_REWARDS, dexScore, nextMilestone } from '../core/dexbook.js';
 
@@ -390,6 +392,7 @@ export function createHud(root, handlers) {
   el.btnEndless.addEventListener('click', () => { if (el.btnEndless.dataset.map) handlers.onStartEndless(el.btnEndless.dataset.map); });
   el.btnAchReward.addEventListener('click', () => el.btnAch.click());
   let lead = 'cheonma';
+  let lastLooks = '';
   function paintLead() {
     hero.setLead(lead);
     paintMythic(el.profAv, lead);
@@ -945,6 +948,10 @@ export function createHud(root, handlers) {
     el.btnName.classList.toggle('has-title', !!ttl);
     if (ttl) { setText(el.nmTitle, t(`ttl.${ttl}`)); el.nmTitle.style.color = TITLES[ttl].color; }
     if (!el.namePop.hidden) paintTitles();
+    // 신수 겉모습(§112): 입은 것이 바뀌면 무대·사진을 다시 그린다
+    setWornSkins(save);
+    const looks = Object.keys(MYTHICS).map(lookKey).join();
+    if (looks !== lastLooks) { lastLooks = looks; paintLead(); }
     // 프로필 테(§111): 대표 신수 사진 둘레
     const fr = FRAMES[save.frame] && (save.frames ?? []).includes(save.frame) ? FRAMES[save.frame] : null;
     el.btnProf.classList.toggle('framed', !!fr);
@@ -1109,6 +1116,14 @@ export function createHud(root, handlers) {
         })) : []),
         diaItem({ art: ico('key'), name: t('dia.keyUp', { n: DIA2.keyUpN }), desc: t('dia.keyUpDesc', { from: KEY.max, to: KEY.max + DIA2.keyUpN }), price: `💎 ${DIA2.keyUp}`, cost: shopSave.keyUp ? 0 : DIA2.keyUp, kind: 'keyup', id: 'keyup',
           state: shopSave.keyUp ? { cls: 'owned', text: t('dia.have') } : null }),
+        // §112 신수 겉모습: 색을 바꾼 신수(힘은 그대로). 가진 것은 눌러서 입기·벗기
+        head('dia.skins'),
+        ...Object.entries(SKINS).map(([id, sk]) => {
+          const owned = (shopSave.skins ?? []).includes(id);
+          const art = Object.assign(artCanvas(skinCanvas(id), 48), { className: 'shop-art' });
+          const state = shopSave.skin?.[sk.mythic] === id ? { cls: 'using', text: t('shop.using') } : owned ? { cls: 'owned', text: t('shop.use') } : null;
+          return diaItem({ art, name: t(`skin.${id}`), desc: t('dia.skinDesc', { name: mythicName(sk.mythic) }), price: `💎 ${sk.price}`, cost: owned ? 0 : sk.price, kind: 'skin', id, state });
+        }),
         // §111 꾸미기·프로필: 사진 테, 칭호
         head('dia.profile'),
         ...Object.entries(FRAMES).map(([id, f]) => {
