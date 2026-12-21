@@ -1599,3 +1599,29 @@ html, body { font-family: 'Jua', system-ui, -apple-system, "Noto Sans KR", sans-
 }
 @keyframes play-shine { 0%, 60% { left: -40%; } 85%, 100% { left: 120%; } }
 @media (prefers-reduced-motion: reduce) { #app .play-btn::after { animation: none; display: none; } }
+
+/* §105 전투 위 배지: 아이콘을 배지 안 왼쪽에 넣어 잘리지 않게, 숫자 위에 작은 이름 */
+#app #stats { gap: 6px; }
+#app #stats .stat.badge {
+  height: 38px; padding: 0 10px 0 4px; gap: 4px; overflow: visible; border-radius: 12px;
+  background: linear-gradient(#fffaf0, #f3e2bd); color: var(--wood);
+  box-shadow: 0 0 0 2.5px var(--wood), inset 0 -3px 0 rgba(160, 110, 40, 0.25), 0 3px 0 2.5px var(--wood);
+}
+#app #stats .stat.badge .px-icon { position: static; flex: none; width: 26px; height: 26px; margin: 0; filter: drop-shadow(0 2px 0 rgba(42, 22, 8, 0.35)); }
+#app #stats .st-txt { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; line-height: 1; }
+#app #stats .st-txt small { font-size: 0.66rem; color: #6a4a2a; white-space: nowrap; margin-bottom: 2px; }
+#app #stats .st-txt b { font-size: 1.12rem; color: var(--wood); white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* 좁은 폰: 배지와 둥근 단추를 조금씩 줄여 한 줄에 다 들어가게 */
+#app #infobar { padding-left: 8px; padding-right: 8px; gap: 6px; }
+#app #stats { gap: 5px; }
+#app #stats .stat.badge { padding: 0 7px 0 3px; gap: 3px; flex: 0 1 auto; }
+#app #stats .stat.badge .px-icon { width: 22px; height: 22px; }
+#app #stats .st-txt small { font-size: 0.6rem; }
+#app #stats .st-txt b { font-size: 1.02rem; }
+@media (max-width: 374px) {
+  #app #infobar .round-btn { width: 38px; height: 38px; }
+  #app #stats .stat.badge { height: 34px; padding: 0 5px 0 2px; gap: 2px; }
+  #app #stats .stat.badge .px-icon { width: 18px; height: 18px; }
+  #app #stats .st-txt small { font-size: 0.55rem; }
+  #app #stats .st-txt b { font-size: 0.92rem; }
+}

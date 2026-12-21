@@ -401,7 +401,7 @@ async function flow(b, label, viewport, locale, url) {
     await rp2.waitForTimeout(150);
     const adShown = await rp2.isVisible('#ad-test');
     await rp2.waitForSelector('#ad-test', { state: 'detached', timeout: 5000 }).catch(() => {});
-    const livesAfter = Number(await rp2.textContent('#stat-lives'));
+    const livesAfter = await num(rp2, '#stat-lives');
     check(`이어하기 ${label}: 지면 창이 뜨고, 광고 뒤 생명이 다시 생긴다, 글자가 읽힌다`, contShown && adShown && livesAfter > 0 && livesAfter <= 5 && lowC.length === 0 && hanC.length === 0, [contShown, adShown, livesAfter, ...lowC, ...hanC].slice(0, 4).join(', '));
     await rp2.waitForSelector('#result:not([hidden])', { timeout: 60000 }).catch(() => {});
     await rp2.waitForTimeout(400);

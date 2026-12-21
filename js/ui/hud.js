@@ -940,6 +940,13 @@ export function createHud(root, handlers) {
     box.append(title, chips);
   }
 
+  function statBadge(node, icon, label, value) {
+    const key = `${icon}|${label}|${value}`;
+    if (node.__stat === key) return;
+    node.__stat = key;
+    node.innerHTML = `${iconHTML(icon)}<span class="st-txt"><small>${label}</small><b>${value}</b></span>`;
+  }
+
   function renderCoins(coins) {
     el.resultCoins.replaceChildren();
     el.resultCoins.hidden = !coins || !coins.total;
@@ -1285,10 +1292,10 @@ export function createHud(root, handlers) {
       if (lastGold !== null && gold > lastGold) replay(el.gold, 'gain');
       lastLives = game.lives;
       lastGold = gold;
-      setText(el.lives, `❤️ ${game.lives}`);
-      setText(el.gold, `🪙 ${gold}`);
-      // 좁은 휴대폰에서도 잘리지 않게 글자 대신 깃발 아이콘으로 줄인다 (읽는 사람에게는 aria-label로 '웨이브'를 알린다)
-      setText(el.wave, game.endless ? `♾️ ${game.waveNumber}` : `🚩 ${game.waveNumber}/${game.waves.length}`);
+      // 전투 위 배지(§105): 아이콘을 배지 안에 넣고, 숫자 위에 작은 이름(생명·골드·웨이브)을 붙인다
+      statBadge(el.lives, 'heart', t('hud.lives'), game.lives);
+      statBadge(el.gold, 'coin', t('hud.gold'), gold);
+      statBadge(el.wave, 'flag', t(game.endless ? 'hud.endlessWave' : 'hud.wave'), game.endless ? game.waveNumber : `${game.waveNumber}/${game.waves.length}`);
       const running = game.status === 'running';
       const wb = waveButton(game);
       el.btnWave.disabled = !wb.enabled;
