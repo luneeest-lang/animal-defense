@@ -41,4 +41,11 @@ test('게임 안 확인 창: 예/아니오가 약속(Promise)으로 돌아온다
   const p2 = ask('또?');
   els.cancel.click();
   assert.equal(await p2, false);
+  // 단추 글자를 그때만 바꾼다(§116 배속 광고)
+  els.ok.textContent = '네';
+  const p3 = ask('광고?', '광고 보기');
+  assert.equal(els.ok.textContent, '광고 보기');
+  els.ok.click();
+  assert.equal(await p3, true);
+  assert.equal(els.ok.textContent, '네');
 });

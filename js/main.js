@@ -17,7 +17,7 @@ import { buyFrame, useFrame, buyTitle, pickBox, buyKeyUp, canDiaContinue, diaCon
 import { evaluate as evaluateAchievements, claim as claimAchievement, claimChest, setTitle } from './core/achievements.js';
 import { claimAtt } from './core/attendance.js';
 import { runStats, addQuestRun, claimQuest, claimQuestBonus } from './core/quests.js';
-import { useShopAd, useAttDouble, doubleCoins, canContinue, continueGame, AD } from './core/ads.js';
+import { useShopAd, useAttDouble, doubleCoins, canContinue, continueGame, AD, SPEED, fastLeft, useFastAd, speedOf } from './core/ads.js';
 import { createAds } from './ui/ads.js';
 import { KEY, DIA, keysNow, spendKeys, adKeys, fillKeys, diaToCoins, diaCardBox } from './core/wallet.js';
 import {
@@ -41,8 +41,7 @@ import { LEAD_KEY } from './ui/lobby.js';
 import { runCoins, addCoins, buyCard, buyBoost, buyDisc, selectDisc, takeBoost, applyBoost } from './core/shop.js';
 
 const MAX_FRAME_DT = 0.25;
-const SPEEDS = [1, 2];
-// 게임 전체 진행 속도. 1x 버튼일 때도 실제 시간보다 30% 빠르게 흐른다(적 이동·공격·웨이브 사이 대기 모두).
+// 게임 전체 진행 속도(배속과 곱한다, §116: 기본 1.5x·광고 2.5x). 적 이동·공격·웨이브 사이 대기에 모두 걸린다.
 // 규칙(core)은 게임 시간 기준이라 밸런스는 그대로다
 const GAME_SPEED = 1.3;
 
@@ -104,7 +103,8 @@ let drag = null;
 const $ = (id) => document.getElementById(id);
 const askConfirm = createConfirm({ root: $('confirm'), text: $('confirm-text'), ok: $('confirm-ok'), cancel: $('confirm-cancel') });
 
-const ui = { paused: false, speed: 1, mythicOpen: false, luckOpen: false, ...loadSoundSettings(store) };
+// fast: 2.5배속을 켜 둠(광고 시간이 남았을 때만 듣는다), asking: 배속 광고를 묻거나 보는 중(게임이 멈춘다)
+const ui = { paused: false, speed: SPEED.base, fast: true, fastLeft: 0, asking: false, mythicOpen: false, luckOpen: false, ...loadSoundSettings(store) };
 // 버튼을 누르면 짧게 떨린다(지원하는 휴대폰만, 효과음을 끄면 함께 꺼진다, §71)
 document.addEventListener('pointerdown', (e) => {
   if (ui.sfx && e.target.closest?.('button:not(:disabled)')) navigator.vibrate?.(8);
@@ -284,7 +284,25 @@ const hud = createHud(document.getElementById('app'), {
     if (run) askConfirm(t('menu.confirmNew')).then((yes) => { if (yes) startDaily(); });
     else startDaily();
   },
-  onSpeed: () => { ui.speed = SPEEDS[(SPEEDS.indexOf(ui.speed) + 1) % SPEEDS.length]; },
+  // 배속(§116): 광고 시간이 남았으면 1.5x ↔ 2.5x, 없으면 광고를 볼지 묻는다. 묻고 보는 동안 게임은 멈춘다
+  onSpeed: async () => {
+    if (fastLeft(save) > 0) { ui.fast = !ui.fast; return; }
+    if (ui.asking || !game) return;
+    ui.asking = true;
+    const text = t('speed.ask', { x: SPEED.fast, min: SPEED.fastMin });
+    let message = text;
+    while (await askConfirm(message, t('speed.go'))) {
+      if (await ads.showRewarded()) {
+        save = useFastAd(save);
+        hud.showSaveWarning(!writeSave(store, save));
+        ui.fast = true;
+        sound.play('upgrade');
+        break;
+      }
+      message = `${t('ad.fail')}. ${text}`; // 광고 실패: 다시 고르게
+    }
+    ui.asking = false;
+  },
   onPause: togglePause,
   onMenu: goMenu,
   onSell: () => {
@@ -668,7 +686,6 @@ function enterGame(g) {
   resultCoins = null;
   hud.showContinue(false);
   ui.paused = false;
-  ui.speed = 1;
   ui.mythicOpen = false;
   ui.luckOpen = false;
   autoPaused = false;
@@ -781,11 +798,13 @@ function frame(ts) {
   lastTs = ts;
   releaseHeld();
   if (game) {
+    ui.fastLeft = fastLeft(save);
+    ui.speed = speedOf(save, ui.fast);
     if (tutorial) {
       advanceTutorial(tutorial, game);
       if (tutorial.step === 'done') endTutorial();
     }
-    if (!ui.paused && !ui.mythicOpen && !ui.luckOpen && !held && !(tutorial && tutorialBlocks(tutorial, game)) && game.status === 'running') {
+    if (!ui.paused && !ui.asking && !ui.mythicOpen && !ui.luckOpen && !held && !(tutorial && tutorialBlocks(tutorial, game)) && game.status === 'running') {
       // 결과 화면의 플레이 시간: 멈추거나 카드를 고르는 동안은 세지 않는 실제 시간
       if (!game.cardChoices && !game.traitChoice) game.stats.playTime += dt;
       step(game, dt * ui.speed * GAME_SPEED);

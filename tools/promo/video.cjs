@@ -1,4 +1,4 @@
-// 미리보기 영상: 가로 1920x1080 또는 세로 1080x1920, 영어 화면. 신화 동물 판에서 소환·웨이브·보스를 2배속으로 약 20초 녹화한다.
+// 미리보기 영상: 가로 1920x1080 또는 세로 1080x1920, 영어 화면. 신화 동물 판에서 소환·웨이브·보스를 2.5배속으로 약 20초 녹화한다.
 // 사용: (저장소에서 python3 -m http.server 8123 실행 뒤) node tools/promo/video.cjs <출력 폴더> [portrait]
 // 세로는 2:3 화면(540x810)으로 찍고, ffmpeg로 1080x1620으로 2배 키운다 (CrazyGames 세로 영상 규격). 결과는 <출력 폴더>/_raw.webm
 // 녹화(webm)는 ffmpeg로 18초 mp4(H.264)로 바꾼다.
@@ -26,14 +26,13 @@ const size = viewport;
     // 튜토리얼과 새 몬스터 안내 카드가 화면을 가리지 않게 이미 본 것으로 둔다
     localStorage.setItem('td-tutorial', 'done');
     localStorage.setItem('td-seen-enemies', JSON.stringify(['runner', 'splitter', 'tank', 'shield', 'bat', 'healer']));
-    localStorage.setItem('td-save-v1', JSON.stringify({ version: 1, unlocked: 3, records: { meadow: { bestWave: 30, stars: 3 } } }));
+    localStorage.setItem('td-save-v1', JSON.stringify({ version: 1, unlocked: 3, records: { meadow: { bestWave: 30, stars: 3 } }, ads: { fast: Date.now() + 1200000 } })); // 2.5배속으로 찍는다(§116)
     localStorage.setItem('td-run-v1', JSON.stringify(snapshotGame(g)));
   });
   await p.reload();
   await p.waitForTimeout(1500); // 메뉴
   await p.click('#btn-continue');
   await p.waitForTimeout(500);
-  await p.click('#btn-speed');
   await p.click('#btn-wave');
   for (let i = 0; i < 4; i++) { await p.waitForTimeout(700); if (await p.locator('#btn-summon').isEnabled()) await p.click('#btn-summon'); }
   // 웨이브 14를 깨면 15(보스)를 바로 시작

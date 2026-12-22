@@ -22,7 +22,7 @@ import { ATT_DAYS, ATT_MILESTONES, ATT_CYCLE } from '../data/attendance.js';
 import { attInfo } from '../core/attendance.js';
 import { questInfo, questReadyCount } from '../core/quests.js';
 import { QUEST_COINS, QUEST_DIA } from '../data/quests.js';
-import { adsToday, AD } from '../core/ads.js';
+import { adsToday, AD, SPEED } from '../core/ads.js';
 import { KEY, DIA, DIA_PACKS, keysNow, keyAdsLeft, shortNum, cleanName, NAME_MAX } from '../core/wallet.js';
 import { setRich, iconize, iconHTML, richText } from './icons.js';
 import { ACHIEVEMENTS, progressOf, achPoints, claimedTiers, tierCount, nextChest, claimable, seenEnemies, ownedTitles } from '../core/achievements.js';
@@ -50,7 +50,7 @@ export function createHud(root, handlers) {
     menu: $('screen-menu'), game: $('screen-game'), maps: $('map-list'), warning: $('save-warning'),
     lives: $('stat-lives'), gold: $('stat-gold'), wave: $('stat-wave'),
     btnContinue: $('btn-continue'), btnPlay: $('btn-play'), btnSound: $('btn-sound'), btnMusic: $('btn-music'),
-    btnWave: $('btn-wave'), btnSpeed: $('btn-speed'), btnPause: $('btn-pause'), btnMenu: $('btn-menu'),
+    btnWave: $('btn-wave'), btnSpeed: $('btn-speed'), speedNow: $('speed-now'), speedTag: $('speed-tag'), btnPause: $('btn-pause'), btnMenu: $('btn-menu'),
     pausePop: $('pause-pop'), btnResume: $('btn-resume'), btnClosePause: $('btn-close-pause'), btnRestart: $('btn-restart'),
     bossBanner: $('boss-banner'), panel: $('panel'),
     resultTraits: $('result-traits'), cardPick: $('card-pick'), cardList: $('card-list'), traitPick: $('trait-pick'), traitHead: $('trait-head'), traitList: $('trait-list'), mission: $('mission'),
@@ -1632,7 +1632,10 @@ export function createHud(root, handlers) {
       setText(waveIco, wb.enabled ? '⏭' : '⚔️');
       setText(waveLeft, wb.enabled ? t('hud.waveLeft', { left: wb.left }) : '');
       setText(waveBonus, wb.enabled ? `+${wb.left}🪙` : '');
-      setText(el.btnSpeed, `${ui.speed}x`);
+      // 배속(§116): 아래 꼬리표에 광고로 받은 남은 시간, 없으면 광고로 2.5x
+      setText(el.speedNow, `${ui.speed}x`);
+      setText(el.speedTag, ui.fastLeft > 0 ? mmss(ui.fastLeft) : `📺${SPEED.fast}x`);
+      el.btnSpeed.classList.toggle('fast', ui.speed === SPEED.fast);
       // 소리 스위치(일시정지 창): 켜짐·꺼짐
       paintSound(ui);
       setText(el.btnPause, '⏸');

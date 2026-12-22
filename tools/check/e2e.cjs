@@ -106,8 +106,26 @@ async function flow(b, label, viewport, locale, url) {
   await p.click('#btn-resume'); await p.waitForTimeout(200);
   check(`${label}: 일시정지 창 열고 계속하기`, pausedOpen && !(await p.isVisible('#pause-pop')));
   check(`${label}: 일시정지 창 글자가 읽힌다`, lowP.length === 0, lowP.slice(0, 3).join(', '));
-  await p.click('#btn-speed'); await p.waitForTimeout(100);
-  check(`${label}: 배속 버튼`, /2/.test(await p.textContent('#btn-speed')));
+  // 배속(§116): 기본 1.5x, 누르면 광고를 묻고(그동안 멈춤) 다 보면 20분 동안 2.5x, 그 뒤에는 눌러서 켜고 끈다
+  const spd = () => p.textContent('#speed-now');
+  const spd0 = await spd();
+  await p.click('#btn-speed'); await p.waitForTimeout(250);
+  const askText = await p.textContent('#confirm-text');
+  const lowS = await lowContrast(p, '#confirm');
+  await p.click('#confirm-cancel'); await p.waitForTimeout(150);
+  const spdNo = await spd();
+  await p.click('#btn-speed'); await p.waitForTimeout(200);
+  await p.click('#confirm-ok'); await p.waitForTimeout(1300);
+  const spdAd = await spd();
+  const tag = await p.textContent('#speed-tag');
+  await p.click('#btn-speed'); await p.waitForTimeout(120);
+  const spdOff = await spd();
+  await p.click('#btn-speed'); await p.waitForTimeout(120);
+  const okBack = await p.evaluate(() => document.getElementById('confirm-ok').textContent);
+  check(`${label}: 배속은 기본 1.5x, 아니오면 그대로, 광고를 보면 2.5x(20분), 눌러서 켜고 끄기`,
+    spd0 === '1.5x' && spdNo === '1.5x' && /20/.test(askText) && spdAd === '2.5x' && /^(20:00|19:5\d)$/.test(tag) && spdOff === '1.5x' && (await spd()) === '2.5x' && !/광고|ad/i.test(okBack),
+    [spd0, spdNo, askText, spdAd, tag, spdOff, okBack].join(' / '));
+  check(`${label}: 배속 광고 창 글자가 읽힌다`, lowS.length === 0, lowS.slice(0, 3).join(', '));
   await p.waitForTimeout(6000);
   const gold = await num(p, '#stat-gold');
   if (gold >= 80) {
@@ -124,6 +142,9 @@ async function flow(b, label, viewport, locale, url) {
 
 (async () => {
   const b = await chromium.launch();
+  // 묶음끼리 서로 상관없어(저마다 새 창) 셋씩 나란히 돌린다. 하나씩 보려면 E2E_JOBS=1
+  const parts = [
+  async () => {
   const phone = await flow(b, '휴대폰', { width: 390, height: 844 }, 'ko-KR');
   // 메뉴로 나갔다가 창들 열고 닫기
   // 일시정지 → 다시 하기는 묻고, 아니오면 그대로. 로비로 나가면 이어하기가 남는다
@@ -135,10 +156,12 @@ async function flow(b, label, viewport, locale, url) {
   await phone.click('#btn-menu'); await phone.waitForTimeout(500);
   check('휴대폰: 일시정지 → 로비로 나가면 이어하기 버튼', (await phone.isVisible('#screen-menu')) && (await phone.isVisible('#btn-continue')));
   await phone.close();
-
+  },
+  async () => {
   const desk = await flow(b, '컴퓨터', { width: 1280, height: 720 }, 'ko-KR');
   await desk.close();
-
+  },
+  async () => {
   // 메뉴 창들
   const m = await b.newPage({ viewport: { width: 390, height: 844 }, locale: 'ko-KR' });
   await m.goto(BASE); await m.waitForTimeout(800);
@@ -247,7 +270,8 @@ async function flow(b, label, viewport, locale, url) {
   });
   check('무대형 로비: 옆 아이콘 손가락 크기·맵 줄→플레이→탭 순서·남은 시간 글자', rail.big && rail.order && /^\d\d:\d\d:\d\d$/.test(rail.time), JSON.stringify(rail));
   await m.close();
-
+  },
+  async () => {
   // 점검 고침(§73): 무한 모드 딱지는 손가락 크기, 다음 웨이브 보너스 글씨는 12px·대비 4.5 이상, 태블릿 로비는 위가 비지 않는다
   for (const [name, vp] of [['휴대폰', { width: 390, height: 844 }], ['태블릿', { width: 820, height: 1180 }]]) {
     const q = await b.newPage({ viewport: vp, locale: 'ko-KR', hasTouch: true });
@@ -270,7 +294,8 @@ async function flow(b, label, viewport, locale, url) {
     check(`${name} 전투: 다음 웨이브 보너스 글씨 12px 이상·읽힘`, bonus >= 12 && lowW.length === 0, `${bonus}px ${lowW.join(', ')}`);
     await q.close();
   }
-
+  },
+  async () => {
   // 영어 화면: 한글이 남지 않는지, 글자가 넘치지 않는지 (휴대폰 세로·가로)
   for (const [name, vp] of [['세로', { width: 375, height: 667 }], ['가로', { width: 844, height: 390 }]]) {
     const e = await b.newPage({ viewport: vp, locale: 'en-US' });
@@ -287,7 +312,8 @@ async function flow(b, label, viewport, locale, url) {
     check(`영어 ${name}: 버튼 글자 넘침 없음`, ov.length === 0, ov.join(', '));
     await e.close();
   }
-
+  },
+  async () => {
   // 맵 3개(세로 민화 맵): 잠금을 풀어 두고 각각 시작·소환, 한지 테마가 켜진다
   const pm = await b.newPage({ viewport: { width: 390, height: 844 }, locale: 'ko-KR' });
   // 앞 판이 이어하기로 남으면 브라우저 확인창이 아니라 게임 안 확인 창이 뜬다(§71)
@@ -342,6 +368,9 @@ async function flow(b, label, viewport, locale, url) {
     return { off, on };
   });
   check('신화 준비 표시: 한지 화풍에서도 바탕이 바뀌고 반짝인다', readyLook.on.bg !== readyLook.off.bg && readyLook.on.anim !== 'none');
+  await pm.close();
+  },
+  async () => {
   // 동물 특성 고르기(§76): 고르는 중인 판을 이어하면 창이 뜨고, 고르면 닫히며 강화 칸에 특성 딱지가 붙는다
   for (const [loc, label] of [['ko-KR', '한국어'], ['en-US', '영어']]) {
     const tp = await b.newPage({ viewport: { width: 390, height: 844 }, locale: loc });
@@ -370,6 +399,8 @@ async function flow(b, label, viewport, locale, url) {
     check(`특성 ${label}: 고르면 창이 닫히고 강화 칸엔 특성 딱지 없음(§97)`, !(await tp.isVisible('#trait-pick')) && badge && terr.length === 0, terr.slice(0, 2).join(' / '));
     await tp.close();
   }
+  },
+  async () => {
   // 특성을 더 잘 보이게(§80): 특성을 고른 판이 끝나면 결과 창에 '이번 판 특성', 도감에 동물마다 특성 두 개
   for (const [loc, label] of [['ko-KR', '한국어'], ['en-US', '영어']]) {
     const rp2 = await b.newPage({ viewport: { width: 390, height: 844 }, locale: loc });
@@ -390,7 +421,6 @@ async function flow(b, label, viewport, locale, url) {
     await rp2.goto(BASE); await rp2.waitForTimeout(700);
     await rp2.click('#btn-continue'); await rp2.waitForTimeout(500);
     await rp2.click('#btn-wave');
-    await rp2.click('#btn-speed').catch(() => {});
     // 졌을 때 이어하기 창(§103): 글자가 읽히고, 광고 보면 생명 5로 이어진다. 두 번째로 지면 바로 결과
     await rp2.waitForSelector('#continue-pop:not([hidden])', { timeout: 40000 }).catch(() => {});
     const contShown = await rp2.isVisible('#continue-pop');
@@ -445,6 +475,8 @@ async function flow(b, label, viewport, locale, url) {
     check(`도감·업적 ${label}: 요괴 20칸, 업적 갈래 3개에 40줄, 글자가 읽힌다`, yokaiN === 20 && achTabs === 3 && achRows === 40 && lowY.length === 0 && lowA.length === 0 && hanA.length === 0 && rerr.length === 0, [yokaiN, achRows, ...lowY, ...lowA, ...hanA, ...rerr].slice(0, 4).join(', '));
     await rp2.close();
   }
+  },
+  async () => {
   // 휴대폰을 가로로 돌리면 세로로 돌려 달라는 안내가 화면을 덮는다(§77). 세로에서는 보이지 않는다
   for (const [vp, want, name] of [[{ width: 844, height: 390 }, true, '가로'], [{ width: 390, height: 844 }, false, '세로']]) {
     const rp = await b.newPage({ viewport: vp, hasTouch: true, isMobile: true, locale: 'ko-KR' });
@@ -453,6 +485,8 @@ async function flow(b, label, viewport, locale, url) {
     check(`휴대폰 ${name}: 돌려 달라는 안내 ${want ? '보임' : '안 보임'}`, shown === want);
     await rp.close();
   }
+  },
+  async () => {
   // 상점(§78): 골드으로 사면 줄고, 탭마다 글자가 읽히며, 영어 화면에 한글이 없다. 판 도움은 다음 판 시작에 쓰인다
   for (const [loc, label] of [['ko-KR', '한국어'], ['en-US', '영어']]) {
     const sp = await b.newPage({ viewport: { width: 360, height: 740 }, locale: loc });
@@ -483,6 +517,8 @@ async function flow(b, label, viewport, locale, url) {
     check(`상점 ${label}: 두둑한 주머니로 다음 판 시작 골드 +50 (250→300)`, gold === 300 && serr.length === 0, `${gold} ${serr.slice(0, 1)}`);
     await sp.close();
   }
+  },
+  async () => {
   // 열쇠·다이아·닉네임(§107): 판마다 열쇠 5개, 모자라면 열쇠 창(광고 +10·💎30 가득), 다이아 탭, 닉네임, 큰 숫자가 잘리지 않는다
   for (const [loc, label] of [['ko-KR', '한국어'], ['en-US', '영어']]) {
     const kp = await b.newPage({ viewport: { width: 360, height: 740 }, locale: loc });
@@ -536,6 +572,8 @@ async function flow(b, label, viewport, locale, url) {
     check(`열쇠 ${label}: 판을 시작하면 5개 줄어든다(50→45), 오류 없음`, started && k2 === 45 && kerr.length === 0, JSON.stringify({ started, k2, kerr: kerr.slice(0, 2) }));
     await kp.close();
   }
+  },
+  async () => {
   // 위 자원 막대: 좁은 폰(320)에서 큰 숫자·긴 닉네임도 칸 안에 들어간다
   {
     const np = await b.newPage({ viewport: { width: 320, height: 640 }, locale: 'ko-KR' });
@@ -554,6 +592,8 @@ async function flow(b, label, viewport, locale, url) {
     check('위 자원 막대(320): 125K·9.88M처럼 줄여 쓰고 칸 밖으로 넘치지 않는다', fit.out.length === 0 && /125K/.test(fit.dia) && /9\.88M/.test(fit.coins), JSON.stringify(fit));
     await np.close();
   }
+  },
+  async () => {
   // 업적 40줄·칭호(§109): 세 갈래 합쳐 40줄, 마지막 단계(V)를 받으면 💎와 칭호, 칭호를 달면 닉네임 위에 보인다
   for (const [loc, label] of [['ko-KR', '한국어'], ['en-US', '영어']]) {
     const tp = await b.newPage({ viewport: { width: 320, height: 640 }, locale: loc });
@@ -598,6 +638,8 @@ async function flow(b, label, viewport, locale, url) {
       JSON.stringify({ chips, top, lowName, hanName, terr: terr.slice(0, 2) }));
     await tp.close();
   }
+  },
+  async () => {
   // 도감 넓히기(§110): 정령 단계 칸 20개, 요괴 별 받기(골드), 도감 점수 보상, 로비 도감 빨간 점
   for (const [loc, label] of [['ko-KR', '한국어'], ['en-US', '영어']]) {
     const xp = await b.newPage({ viewport: { width: 360, height: 740 }, locale: loc });
@@ -632,6 +674,8 @@ async function flow(b, label, viewport, locale, url) {
       JSON.stringify({ dot, cells, open, ms: afterMs.dexMs, c1: afterMs.shop.coins, msMsg, readyCards, ys: afterStar.ystars, c2: afterStar.shop.coins, lowS, lowY, han, xerr: xerr.slice(0, 2) }));
     await xp.close();
   }
+  },
+  async () => {
   // 다이아 상품(§111): 고르기 상자·테·칭호·열쇠 +20, 확률 표시, 광고 이어하기 뒤 💎20 이어하기
   for (const [loc, label] of [['ko-KR', '한국어'], ['en-US', '영어']]) {
     const dp2 = await b.newPage({ viewport: { width: 360, height: 740 }, locale: loc });
@@ -675,7 +719,6 @@ async function flow(b, label, viewport, locale, url) {
       await dp2.goto(BASE); await dp2.waitForTimeout(700);
       await dp2.click('#btn-continue'); await dp2.waitForTimeout(500);
       await dp2.click('#btn-wave');
-      await dp2.click('#btn-speed').catch(() => {});
       await dp2.waitForSelector('#continue-pop:not([hidden])', { timeout: 40000 }).catch(() => {});
       const shown = await dp2.isVisible('#btn-dia-continue') && await dp2.isHidden('#btn-ad-continue');
       const lowC = await lowContrast(dp2, '#continue-pop');
@@ -687,6 +730,8 @@ async function flow(b, label, viewport, locale, url) {
     }
     await dp2.close();
   }
+  },
+  async () => {
   // 신수 겉모습(§112): 사면 바로 입고(대표 신수 사진이 바뀐다), 다시 누르면 벗는다. 전투 화면도 오류 없이
   for (const [loc, label] of [['ko-KR', '한국어'], ['en-US', '영어']]) {
     const kp2 = await b.newPage({ viewport: { width: 360, height: 740 }, locale: loc });
@@ -718,6 +763,8 @@ async function flow(b, label, viewport, locale, url) {
       JSON.stringify({ skins, dia: bought.dia, skin: bought.skin, changed: worn !== before, off: off.skin, back: back === before, lowK, hanK, kerr2: kerr2.slice(0, 2) }));
     await kp2.close();
   }
+  },
+  async () => {
   // 오늘의 임무(§114): 로비 오른쪽 버튼 숫자, 창 3줄, 받기(골드 +30), 셋 다 받으면 💎5
   for (const [loc, label] of [['ko-KR', '한국어'], ['en-US', '영어']]) {
     const qp = await b.newPage({ viewport: { width: 360, height: 740 }, locale: loc });
@@ -757,6 +804,8 @@ async function flow(b, label, viewport, locale, url) {
       JSON.stringify({ tag, noAchReward, rows, time, coins: [coins0, s1.shop.coins], got: [s1.quest.got, s2.quest.got], dia: s2.dia, bonusOff, tagHidden, lowQ, hanQ, qerr: qerr.slice(0, 2) }));
     await qp.close();
   }
+  },
+  async () => {
   // 오늘의 도전·운 시험(§81): 로비 띠와 창, 도전 판 규칙, 운 시험 창과 걸기, 강화 금지 자물쇠, 도전 결과
   for (const [loc, label] of [['ko-KR', '한국어'], ['en-US', '영어']]) {
     const dp = await b.newPage({ viewport: { width: 360, height: 740 }, locale: loc });
@@ -813,7 +862,6 @@ async function flow(b, label, viewport, locale, url) {
     await dp.goto(BASE); await dp.waitForTimeout(600);
     await dp.click('#btn-continue'); await dp.waitForTimeout(400);
     await dp.click('#btn-wave');
-    await dp.click('#btn-speed').catch(() => {});
     await dp.waitForSelector('#result:not([hidden])', { timeout: 90000 }).catch(() => {});
     await dp.waitForTimeout(300);
     const title = (await dp.textContent('#result-title')) || `(결과 없음: ${await dp.textContent('#stat-lives')} ${await dp.textContent('#stat-wave')})`;
@@ -821,8 +869,8 @@ async function flow(b, label, viewport, locale, url) {
     check(`도전 ${label}: 지면 '도전 실패' 결과, 글자가 읽힌다, 오류 없음`, /도전 실패|Challenge failed/.test(title) && resBad.length === 0 && derr.length === 0, [title, ...resBad, ...derr].slice(0, 3).join(', '));
     await dp.close();
   }
-  await pm.close();
-
+  },
+  async () => {
   // 신수 먹이기(§89): 정령을 신수 위로 끌어 놓으면 정령이 사라지고 신수의 별·경험치가 오른다
   {
     const fp = await b.newPage({ viewport: { width: 390, height: 844 }, locale: 'ko-KR' });
@@ -862,7 +910,8 @@ async function flow(b, label, viewport, locale, url) {
     check('신수 먹이기: 정령을 신수에 끌어 놓으면 정령이 사라지고 별이 오른다, 오류 없음', !!m && m.stars === 1 && gone && ferr.length === 0, JSON.stringify({ stars: m?.stars, exp: m?.exp, gone, ferr: ferr.slice(0, 2) }));
     await fp.close();
   }
-
+  },
+  async () => {
   // 설산(§91): 바다를 깨면 열리고, 30웨이브 장산범 판에서 눈보라·분신이 오류 없이 돌아간다
   for (const locale of ['ko-KR', 'en-US']) {
     const sp = await b.newPage({ viewport: { width: 390, height: 844 }, locale });
@@ -887,12 +936,20 @@ async function flow(b, label, viewport, locale, url) {
     const card = await sp.evaluate(() => [...document.querySelectorAll('#map-list *')].some((n) => /설산|Snow Peak/.test(n.textContent) && !n.querySelector('*')));
     await sp.click('#btn-continue'); await sp.waitForTimeout(300);
     await sp.click('#btn-wave');
-    // 장산범이 걸어 나오고 7초 뒤 눈보라를 쓸 때까지 (2배속)
+    // 장산범이 걸어 나오고 7초 뒤 눈보라를 쓸 때까지
     await sp.waitForTimeout(6000);
     const bad = locale === 'en-US' ? await hangulIn(sp) : [];
     check(`설산 ${locale}: 로비에 설산 카드, 장산범 판이 오류 없이 돌아간다`, card && serr.length === 0 && bad.length === 0, JSON.stringify({ card, serr: serr.slice(0, 2), bad: bad.slice(0, 2) }));
     await sp.close();
   }
+  },
+  ];
+  await Promise.all(Array.from({ length: Number(process.env.E2E_JOBS) || 3 }, async () => {
+    while (parts.length) {
+      const part = parts.shift();
+      await part().catch((e) => check('검사 묶음이 끝까지 돈다', false, String(e.message).split('\n')[0]));
+    }
+  }));
 
   const fail = results.filter((r) => !r.ok).length;
   console.log(`FAILED: ${fail}/${results.length}`);
