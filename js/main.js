@@ -735,14 +735,8 @@ function finish() {
   const prevStars = save.records[mapId]?.stars ?? 0;
   save = recordResult(save, mapId, { wave, lives: game.lives, won, endless: game.endless });
   // 보통 판 30웨이브를 깨면 도감 카드를 받는다 (core/dex.js)
-  let rewards = null;
-  if (won && !game.endless) {
-    const cards = clearRewards(mapIndexOf(mapId), starsFor(game.lives));
-    const added = addCards(save, cards);
-    save = added.save;
-    rewards = { cards, ready: added.ready };
-  }
-  // 업적: 이번 판 기록을 더하고 새로 닿은 단계를 알린다. 카드는 업적 창에서 받는다 (core/achievements.js, §98)
+  if (won && !game.endless) save = addCards(save, clearRewards(mapIndexOf(mapId), starsFor(game.lives))).save;
+  // 업적: 이번 판 기록을 더한다(새로 닿은 단계는 로비 빨간 점으로 알린다, §117). 카드는 업적 창에서 받는다 (core/achievements.js, §98)
   const ach = evaluateAchievements(save, { game, won, wave, endless: game.endless });
   save = ach.save;
   save = addQuestRun(save, todayStr(), runStats(game, { won: won && !game.endless, wave }));
@@ -759,10 +753,7 @@ function finish() {
     won, wave, lives: game.lives, starCount: won ? starsFor(game.lives) : 0,
     endless: game.endless ? { best: save.records[mapId].endlessBest, newBest: wave > prevBest } : null,
     stats: resultStats(game),
-    rewards,
-    achievements: ach.unlocked,
     coins: { ...coins, canDouble: coins.total > 0 },
-    traits: game.traits,
   });
   resultCoins = coins;
 }
@@ -772,13 +763,9 @@ function finishDaily(won) {
   const wave = won ? game.waveNumber : Math.max(0, game.waveNumber - 1);
   let rec = { first: false, streak: 0, mythicCard: false };
   if (won) { rec = recordDaily(save, game.daily.date); save = rec.save; }
-  let rewards = null;
   if (rec.mythicCard) {
     const ids = Object.keys(MYTHICS);
-    const cards = { [ids[Math.floor(Math.random() * ids.length)]]: 1 };
-    const added = addCards(save, cards);
-    save = added.save;
-    rewards = { cards, ready: added.ready };
+    save = addCards(save, { [ids[Math.floor(Math.random() * ids.length)]]: 1 }).save;
   }
   const ach = evaluateAchievements(save, { game, won, wave, endless: false, daily: true });
   save = ach.save;
@@ -788,7 +775,7 @@ function finishDaily(won) {
   hud.showSaveWarning(!writeSave(store, save));
   hud.showResult({
     won, wave, lives: game.lives, starCount: 0,
-    stats: resultStats(game), rewards, achievements: ach.unlocked, coins, traits: game.traits,
+    stats: resultStats(game), coins,
     daily: { streak: won ? rec.streak : 0 },
   });
 }

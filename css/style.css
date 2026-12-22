@@ -451,13 +451,6 @@ button { font: inherit; color: inherit; }
 #result-stats { text-align: left; }
 .result-card .result-buttons { flex: none; margin-top: 0; }
 
-.rs-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
-.rs-chip {
-  display: flex; flex-direction: column; align-items: center; padding: 6px 4px; border-radius: 10px;
-  background: rgba(0, 0, 0, 0.3); box-shadow: var(--well); font-variant-numeric: tabular-nums;
-}
-.rs-chip .rs-label { font-size: 0.72rem; opacity: 0.8; }
-.rs-chip b { font-size: 1.05rem; }
 .rs-title { font-size: 0.85rem; font-weight: 700; opacity: 0.85; margin: 2px 0 6px; }
 .rs-row { display: grid; grid-template-columns: 16px 24px minmax(0, 1fr) auto; align-items: center; gap: 6px; padding: 3px 0; }
 .rs-rank { font-size: 0.8rem; opacity: 0.7; text-align: center; font-weight: 700; }
@@ -474,10 +467,8 @@ button { font: inherit; color: inherit; }
   .result-card { width: min(100%, 560px); padding: 12px 16px; }
   .result-card h2 { font-size: 1.2rem; margin: 0; }
   #result-detail { margin: 2px 0 6px; font-size: 0.9rem; }
-  .rs-summary { margin-bottom: 6px; }
   .rs-title { margin: 0 0 2px; }
   .rs-row { padding: 1px 0; }
-  .rs-chip { flex-direction: row; justify-content: center; gap: 6px; padding: 4px; }
   #result-stats .rs-rows { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; }
 }
 
@@ -511,18 +502,6 @@ button { font: inherit; color: inherit; }
 .dex-row.mythic .dex-bar span { background: linear-gradient(90deg, #ff5ec4, #b35cff); }
 .dex-sub { font-size: 0.72rem; opacity: 0.8; }
 
-/* 결과 화면의 클리어 보상 */
-#result-rewards { margin: 0 0 8px; text-align: left; }
-.rw-cards { display: flex; flex-wrap: wrap; gap: 6px; }
-.rw-card {
-  display: inline-flex; align-items: center; gap: 3px; padding: 4px 8px; border-radius: 10px; font-size: 1.05rem;
-  background: rgba(0, 0, 0, 0.3); box-shadow: var(--well);
-}
-.rw-card b { font-size: 0.85rem; }
-.rw-card.mythic { background: linear-gradient(180deg, rgba(255, 94, 196, 0.35), rgba(179, 92, 255, 0.35)); box-shadow: 0 0 0 1px #ff5ec4, 0 0 8px rgba(255, 94, 196, 0.6); }
-.rw-ups { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 6px; font-size: 0.8rem; }
-.rw-ups .rw-label { font-weight: 700; color: #ffd23f; }
-.rw-up { padding: 2px 7px; border-radius: 8px; background: rgba(255, 210, 63, 0.18); color: #ffe48a; font-weight: 700; white-space: nowrap; }
 
 /* 언어 버튼 (메뉴 아래) */
 .lang-btn {
@@ -601,10 +580,6 @@ button { font: inherit; color: inherit; }
 .ach-icon .px-icon { width: 28px; height: 28px; }
 .ach-row .dex-bar { margin: 4px 0 2px; }
 .ach-reward { opacity: 0.9; }
-#result-ach { margin: 0 0 8px; text-align: left; }
-.ach-got { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; padding: 5px 8px; margin-bottom: 4px; border-radius: 10px;
-  background: linear-gradient(90deg, rgba(255, 210, 63, 0.28), rgba(255, 210, 63, 0.08)); font-size: 0.85rem; }
-.ach-got b { color: #ffe48a; }
 
 /* 새 몬스터 안내 카드 (맵 아래쪽: 위쪽의 마왕성·미션 띠를 가리지 않게. 게임은 멈추지 않는다) */
 #enemy-intro {
@@ -1169,12 +1144,6 @@ html, body { background: #efe3c8; }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 
 /* ── 결과 창 글자 대비 (§72): 한지 위 노란 글씨가 안 보였다. 먹 글씨 + 금빛 바탕으로 ── */
-.rw-ups .rw-label { color: var(--seal-dark); font-weight: 900; }
-.rw-up { background: #f3d98a; color: var(--ink); font-weight: 900; box-shadow: inset 0 0 0 1.5px rgba(42, 36, 32, 0.45); }
-.ach-got { background: #f6e3a8; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--gold); }
-.ach-got b { color: #6b4a08; }
-.rs-chip, .rw-card { background: #efe3c8; color: var(--ink); box-shadow: inset 0 0 0 1.5px rgba(42, 36, 32, 0.35); }
-.rs-chip .rs-label { color: #4d4339; opacity: 1; }
 .rs-bar { background: rgba(42, 36, 32, 0.15); }
 .rs-name small, .rs-val small, .rs-rank { color: #4d4339; opacity: 1; }
 #mission .m-goal { color: #ffe680; }
@@ -1280,23 +1249,15 @@ html, body { background: #efe3c8; }
 .shop-item.using .price { background: #fff4e0; color: #2f7a3a; box-shadow: 0 0 0 2px #2f7a3a; }
 #shop .transfer-msg { color: var(--seal); text-align: center; }
 #result-coins { margin-bottom: 8px; }
-.coin-rows { border-top: 2px solid rgba(42, 36, 32, 0.2); }
-.coin-row { display: flex; justify-content: space-between; gap: 8px; padding: 5px 2px; border-bottom: 1px dashed rgba(42, 36, 32, 0.25); font-size: 0.88rem; }
-.coin-row.tot { border-bottom: 0; font-size: 1rem; font-weight: 900; }
-.coin-row .px-icon { width: 16px; height: 16px; }
 #shop .sheet-inner { height: min(100%, 620px); display: flex; flex-direction: column; } #shop .shop-grid { overflow-y: auto; align-content: start; flex: 1; padding: 2px; }
 
-/* 특성을 더 잘 보이게 (§80): 도감 특성 두 줄, 결과 창 특성 칩 */
+/* 특성을 더 잘 보이게 (§80): 도감 특성 두 줄 */
 .dex-traits { margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: rgba(42, 36, 32, 0.06); box-shadow: inset 0 0 0 1.5px rgba(42, 36, 32, 0.18); }
 .dex-traits-title { font-size: 0.78rem; font-weight: 700; color: #4d4339; margin-bottom: 3px; }
 .dex-trait { display: flex; gap: 6px; align-items: flex-start; font-size: 0.8rem; line-height: 1.35; color: var(--ink); word-break: keep-all; }
 .dex-trait + .dex-trait { margin-top: 3px; }
 .dex-trait .px-icon { width: 18px; height: 18px; flex: none; margin-top: 1px; }
 .dex-row.unseen .dex-traits { opacity: 0.75; }
-#result-traits { margin-bottom: 8px; }
-.trait-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
-.trait-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px 4px 5px; border-radius: 999px; background: #efe3c8; color: var(--ink); box-shadow: inset 0 0 0 1.5px rgba(42, 36, 32, 0.35); font-size: 0.82rem; word-break: keep-all; }
-.trait-chip .px-icon { width: 20px; height: 20px; }
 
 /* 오늘의 도전(§81) 창. 로비 입구는 왼쪽 동그란 아이콘(§93) */
 .daily-pop { position: relative; padding-top: 40px; }
@@ -1669,7 +1630,6 @@ html, body { font-family: 'Jua', system-ui, -apple-system, "Noto Sans KR", sans-
 
 /* 결과 창 */
 #app #result-title { color: #fff; text-shadow: var(--ol); font-size: 2.1rem; }
-#app .rs-chip { background: #fff8e6; border: 0; border-radius: 14px; box-shadow: 0 0 0 3px var(--wood), 0 3px 0 3px var(--wood); }
 /* 플레이 단추 위로 빛이 한 번씩 스친다 */
 #app .play-btn::after {
   content: ''; position: absolute; top: -20%; bottom: -20%; width: 28%; left: -40%; transform: skewX(-20deg);
@@ -1716,3 +1676,24 @@ html, body { font-family: 'Jua', system-ui, -apple-system, "Noto Sans KR", sans-
 #app #speed-tag .px-icon { width: 11px; height: 11px; }
 #app #btn-speed.fast { background: linear-gradient(#ffe08a, #f0a92a); color: #3a1d06; text-shadow: none; }
 #confirm-text { word-break: keep-all; }
+
+/* §117 결과 창: 화면 전체를 덮고, 한 화면에 다 들어온다(획득 골드 · 광고 2배 · 피해량 순위) */
+#result { position: fixed; z-index: 25; }
+#app .result-card { padding: 16px 16px 18px; }
+#app .result-card #result-title { margin: 0; line-height: 1.15; }
+#app #result-stars { min-height: 0; line-height: 1.1; }
+.gold-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 14px; border-radius: 14px; background: #fff8e6; color: var(--wood); box-shadow: 0 0 0 3px var(--wood); margin: 4px 3px 0; }
+.gold-line b { display: inline-flex; align-items: center; gap: 5px; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.gold-line .px-icon { width: 22px; height: 22px; }
+#app #result-coins .ad-btn { margin: 10px 3px 0; width: calc(100% - 6px); }
+#app #result-coins { margin-bottom: 12px; padding-top: 3px; }
+#app .result-scroll { margin-bottom: 12px; }
+#app .ad-done { margin: 8px 0 0; }
+@media (max-height: 600px) {
+  #app .result-card { padding: 10px 14px 14px; }
+  #app #result-title { font-size: 1.6rem; }
+  #app #result-stars { font-size: 1.4rem; }
+  #app #result-detail { margin: 2px 0 4px; }
+  #app #result-coins { margin-bottom: 8px; }
+  #app .rs-row { padding: 1px 0; }
+}

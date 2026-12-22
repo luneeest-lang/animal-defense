@@ -341,22 +341,39 @@ async function flow(b, label, viewport, locale, url) {
     const themed = await pm.evaluate(() => document.body.classList.contains('theme-minhwa'));
     check(`맵 ${id}: 시작·소환·한지 테마`, (await pm.isVisible('#screen-game')) && (await num(pm, '#stat-gold')) === 200 && themed);
   }
-  // 결과 창(승리): 보상·도감 레벨 업·업적·통계 글자가 한지 위에서 읽히는지(노란 글씨가 안 보이던 문제, §72)
-  await pm.evaluate(() => {
-    document.getElementById('result').hidden = false;
-    document.getElementById('result-title').textContent = '승리!';
-    document.getElementById('result-detail').textContent = '남은 생명 20';
-    const rw = document.getElementById('result-rewards'); rw.hidden = false;
-    rw.innerHTML = '<div class="rs-title">보상</div><div class="rw-cards"><span class="rw-card"><b>×3</b></span><span class="rw-card mythic"><b>×1</b></span></div>'
-      + '<div class="rw-ups"><span class="rw-label">도감 레벨 업</span><span class="rw-up">8→9</span><span class="rw-up">2→3</span></div>';
-    const ach = document.getElementById('result-ach'); ach.hidden = false;
-    ach.innerHTML = '<div class="rs-title">업적 달성</div><div class="ach-got"><b>첫 승리</b><span>×2</span></div>';
-    document.getElementById('result-stats').innerHTML = '<div class="rs-summary"><div class="rs-chip"><span class="rs-label">처치</span><b>629</b></div></div>'
-      + '<div class="rs-title">피해량 순위</div><div class="rs-rows"><div class="rs-row"><span class="rs-rank">1</span><span class="rs-icon"></span><span class="rs-main"><span class="rs-name">해태<small>처치 201</small></span></span><span class="rs-val">12k<small>40%</small></span></div></div>';
-  });
-  await pm.waitForTimeout(300);
-  const lowR = await lowContrast(pm, '#result');
-  check('결과 창 글자가 읽힌다(대비 4.5 이상)', lowR.length === 0, lowR.slice(0, 4).join(', '));
+  // 결과 창(§117): 이긴 판이 끝나면 획득 골드·광고 2배·피해량 순위 5줄이 스크롤 없이 한 화면에 다 들어온다
+  for (const [w, h, loc] of [[390, 844, 'ko-KR'], [360, 640, 'ko-KR'], [360, 560, 'en-US']]) {
+    const wp = await b.newPage({ viewport: { width: w, height: h }, locale: loc });
+    const werr = []; wp.on('pageerror', (e) => werr.push(e.message));
+    // 다 깬 판은 원래 저장되지 않아서, 검사에서만 마지막 웨이브까지 되살릴 수 있게 한다
+    await wp.route('**/snapshot.js*', async (r) => { const q = await r.fetch(); await r.fulfill({ response: q, body: (await q.text()).replace('0, lastWave - 1', '0, lastWave') }); });
+    await wp.goto(BASE);
+    await wp.evaluate(async () => {
+      const { createGame } = await import('./js/core/game.js');
+      const { withLayout } = await import('./js/core/layouts.js');
+      const { MAPS } = await import('./js/data/maps.js');
+      const { snapshotGame } = await import('./js/core/snapshot.js');
+      const g = createGame(withLayout(MAPS[0], 0));
+      Object.assign(g, { waveNumber: 30, clearedWave: 30, lives: 15 });
+      Object.assign(g.stats, { damage: { cheonma: 1041000, haetae: 524000, eagle: 158000, elephant: 119000, squirrel: 43000, snake: 900 }, kills: { cheonma: 283, haetae: 31, eagle: 166, elephant: 120, squirrel: 24 } });
+      g.counters.kills = 624;
+      localStorage.setItem('td-tutorial', 'done');
+      localStorage.setItem('td-run-v1', JSON.stringify(snapshotGame(g)));
+    });
+    await wp.reload(); await wp.waitForTimeout(700);
+    await wp.click('#btn-continue', { timeout: 4000 }).catch(() => {});
+    await wp.waitForSelector('#result:not([hidden])', { timeout: 15000 }).catch(() => {});
+    await wp.waitForTimeout(500);
+    const fit = await wp.evaluate(() => {
+      const sc = document.querySelector('.result-scroll');
+      const out = [...document.querySelectorAll('#result .rs-row, #result .gold-line, #btn-ad-double, #result .btn, #result h2')].filter((n) => { const r = n.getBoundingClientRect(); return r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth; }).length;
+      return { rows: document.querySelectorAll('#result .rs-row').length, gold: !!document.querySelector('.gold-line'), ad: !!document.getElementById('btn-ad-double'), scroll: sc.scrollHeight - sc.clientHeight, out, extra: document.querySelectorAll('#result .rs-chip, #result .ach-got, #result .trait-chip, #result .rw-card').length };
+    });
+    const lowR = await lowContrast(wp, '#result');
+    const hanR = loc === 'en-US' ? await hangulIn(wp) : [];
+    check(`결과 창 ${w}x${h}: 골드·광고·피해량 5줄이 한 화면에, 글자가 읽힌다`, fit.rows === 5 && fit.gold && fit.ad && fit.scroll <= 1 && !fit.out && !fit.extra && !lowR.length && !hanR.length && !werr.length, JSON.stringify([fit, lowR.slice(0, 3), hanR.slice(0, 3), werr.slice(0, 2)]));
+    await wp.close();
+  }
   check('브라우저 확인창(confirm)이 한 번도 뜨지 않는다', nativeDialogs === 0, String(nativeDialogs));
   // 신화를 만들 수 있을 때(ready) 신화 버튼이 눈에 띄게 달라져야 한다(한지 화풍 규칙이 덮어써 사라졌던 문제, §70)
   const readyLook = await pm.evaluate(() => {
@@ -437,10 +454,6 @@ async function flow(b, label, viewport, locale, url) {
     check(`이어하기 ${label}: 두 번째로 지면 창 없이 결과`, await rp2.isHidden('#continue-pop') && await rp2.isVisible('#result'));
     const qDay = await rp2.evaluate(() => [JSON.parse(localStorage.getItem('td-save-v1')).quest?.day, new Date().toLocaleDateString('sv-SE')]);
     check(`오늘의 임무 ${label}: 판이 끝나면 오늘 임무 기록이 생긴다`, qDay[0] === qDay[1], JSON.stringify(qDay));
-    const chips = await rp2.locator('#result-traits .trait-chip').count();
-    const lowT = await lowContrast(rp2, '#result-traits');
-    const hanR = loc === 'en-US' ? await hangulIn(rp2) : [];
-    check(`결과 ${label}: 이번 판 특성 2개가 보이고 글자가 읽힌다`, chips === 2 && lowT.length === 0 && hanR.length === 0, [chips, ...lowT, ...hanR].slice(0, 3).join(', '));
     await rp2.evaluate(() => { const s = JSON.parse(localStorage.getItem('td-save-v1')); s.collection = { ...s.collection, squirrel: 9 }; s.dex = { ...(s.dex || {}), squirrel: 0 }; s.shop = { ...s.shop, coins: 100 }; localStorage.setItem('td-save-v1', JSON.stringify(s)); });
     await rp2.goto(BASE); await rp2.waitForTimeout(600);
     await rp2.click('#btn-dex'); await rp2.waitForTimeout(400);

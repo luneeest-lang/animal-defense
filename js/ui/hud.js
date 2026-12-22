@@ -53,13 +53,13 @@ export function createHud(root, handlers) {
     btnWave: $('btn-wave'), btnSpeed: $('btn-speed'), speedNow: $('speed-now'), speedTag: $('speed-tag'), btnPause: $('btn-pause'), btnMenu: $('btn-menu'),
     pausePop: $('pause-pop'), btnResume: $('btn-resume'), btnClosePause: $('btn-close-pause'), btnRestart: $('btn-restart'),
     bossBanner: $('boss-banner'), panel: $('panel'),
-    resultTraits: $('result-traits'), cardPick: $('card-pick'), cardList: $('card-list'), traitPick: $('trait-pick'), traitHead: $('trait-head'), traitList: $('trait-list'), mission: $('mission'),
+    cardPick: $('card-pick'), cardList: $('card-list'), traitPick: $('trait-pick'), traitHead: $('trait-head'), traitList: $('trait-list'), mission: $('mission'),
     mythicPick: $('mythic-pick'), mythicList: $('mythic-list'), btnCloseMythic: $('btn-close-mythic'),
     bossSub: root.querySelector('.boss-sub'), bossSkill: root.querySelector('.boss-skill'),
     info: $('tower-info'), infoTitle: $('ti-title'), infoStats: $('ti-stats'), infoLink: $('ti-link'),
     btnSell: $('btn-sell'), btnCloseInfo: $('btn-close-info'),
     result: $('result'), resultTitle: $('result-title'), resultStars: $('result-stars'),
-    resultDetail: $('result-detail'), resultStats: $('result-stats'), resultRewards: $('result-rewards'), resultAch: $('result-ach'),
+    resultDetail: $('result-detail'), resultStats: $('result-stats'),
     btnAch: $('btn-ach'), ach: $('ach'), achList: $('ach-list'), achSum: $('ach-sum'), achTabs: $('ach-tabs'), achMsg: $('ach-msg'),
     dexTabs: $('dex-tabs'), dexSum: $('dex-sum'), dexHelp: $('dex-help'), dexDetail: $('dex-detail'), btnCloseAch: $('btn-close-ach'),
     badgeKeys: $('badge-keys'), badgeDia: $('badge-dia'), badgeCoins: $('badge-coins'), btnName: $('btn-name'), nmText: $('nm-text'), nmTitle: $('nm-title'), titleList: $('title-list'), titleHelp: $('title-help'),
@@ -1215,29 +1215,6 @@ export function createHud(root, handlers) {
     tab.addEventListener('click', () => { shopTab = tab.dataset.tab; setText(el.shopMsg, ''); renderShop(); });
   }
 
-  // 결과 창: 이번 판에 받은 엽전 (줄마다 이유와 엽전)
-  // 결과 창: 이번 판에 고른 특성 (동물 그림 + 특성 아이콘·이름)
-  function renderTraitsResult(traits) {
-    const box = el.resultTraits;
-    box.replaceChildren();
-    const picked = Object.entries(traits ?? {}).filter(([id, k]) => TRAITS[id]?.[k]);
-    box.hidden = !picked.length;
-    if (box.hidden) return;
-    const title = document.createElement('div');
-    title.className = 'rs-title';
-    title.innerHTML = iconize(t('result.traits'));
-    const chips = document.createElement('div');
-    chips.className = 'trait-chips';
-    for (const [id, k] of picked) {
-      const c = document.createElement('span');
-      c.className = 'trait-chip';
-      c.dataset.type = id;
-      c.innerHTML = `${iconHTML(`animal:${id}`)}${iconize(TRAITS[id][k].icon)}<b>${traitName(id, k)}</b>`;
-      chips.append(c);
-    }
-    box.append(title, chips);
-  }
-
   function statBadge(node, icon, label, value) {
     const key = `${icon}|${label}|${value}`;
     if (node.__stat === key) return;
@@ -1245,28 +1222,15 @@ export function createHud(root, handlers) {
     node.innerHTML = `${iconHTML(icon)}<span class="st-txt"><small>${label}</small><b>${value}</b></span>`;
   }
 
+  // 결과 창(§117): 이번 판에 받은 골드 합계 한 줄과 광고 2배
   function renderCoins(coins) {
     el.resultCoins.replaceChildren();
     el.resultCoins.hidden = !coins || !coins.total;
     if (el.resultCoins.hidden) return;
-    const title = document.createElement('div');
-    title.className = 'rs-title';
-    setText(title, t('coins.title'));
-    const rows = document.createElement('div');
-    rows.className = 'coin-rows';
-    const row = (label, amount, cls = '') => {
-      const r = document.createElement('div');
-      r.className = `coin-row ${cls}`;
-      const a = document.createElement('span');
-      setText(a, label);
-      const b = document.createElement('b');
-      setText(b, amount);
-      r.append(a, b);
-      return r;
-    };
-    for (const l of coins.lines) rows.append(row(t(`coins.${l.key}`, l), `+${l.amount}`));
-    rows.append(row(t('coins.total'), `🔘 +${coins.total * (coins.doubled ? 2 : 1)}`, 'tot'));
-    el.resultCoins.append(title, rows);
+    const line = document.createElement('div');
+    line.className = 'gold-line';
+    line.innerHTML = iconize(`<span>${t('coins.title')}</span><b>🔘 +${(coins.total * (coins.doubled ? 2 : 1)).toLocaleString('en-US')}</b>`);
+    el.resultCoins.append(line);
     // 광고 보고 2배(§103): 한 결과에 한 번
     if (coins.doubled) {
       const done = document.createElement('p');
@@ -1284,78 +1248,15 @@ export function createHud(root, handlers) {
     }
   }
 
-  function renderAchResult(list) {
-    el.resultAch.replaceChildren();
-    el.resultAch.hidden = !list?.length;
-    if (!list?.length) return;
-    const title = document.createElement('div');
-    title.className = 'rs-title';
-    setText(title, t('ach.unlocked'));
-    el.resultAch.append(title);
-    // §98: 닿은 단계만 알리고, 보상은 업적 창에서 받는다
-    for (const u of list) {
-      const row = document.createElement('div');
-      row.className = 'ach-got';
-      const line = ACHIEVEMENTS.find((a) => a.id === u.id);
-      const roman = line.tiers.length > 1 ? ` ${ROMAN[u.tier]}` : '';
-      row.innerHTML = iconize(`<b>${u.icon} ${achName(u.id)}${roman}</b><span>${t('ach.ready')}</span>`);
-      el.resultAch.append(row);
-    }
-  }
-
-  // 결과 화면의 클리어 보상: 받은 카드와 오른 도감 레벨
-  function renderRewards(rewards) {
-    el.resultRewards.replaceChildren();
-    el.resultRewards.hidden = !rewards;
-    if (!rewards) return;
-    const title = document.createElement('div');
-    title.className = 'rs-title';
-    setText(title, t('result.rewards'));
-    const cards = document.createElement('div');
-    cards.className = 'rw-cards';
-    const order = Object.keys(rewards.cards).sort((a, b) => (MYTHICS[b] ? 1 : 0) - (MYTHICS[a] ? 1 : 0) || rewards.cards[b] - rewards.cards[a]);
-    for (const id of order) {
-      const chip = document.createElement('span');
-      chip.className = `rw-card${MYTHICS[id] ? ' mythic' : ''}`;
-      chip.title = nameOf(id);
-      chip.innerHTML = `${iconize(iconOf(id))}<b>×${rewards.cards[id]}</b>`;
-      cards.append(chip);
-    }
-    el.resultRewards.append(title, cards);
-    // §99: 이번 카드로 레벨 업할 수 있게 된 도감 (레벨 업은 도감 창에서 엽전을 써서 한다)
-    if (rewards.ready?.length) {
-      const ups = document.createElement('div');
-      ups.className = 'rw-ups';
-      ups.innerHTML = iconize(`<span class="rw-label">${t('result.levelUp')}</span>`);
-      for (const id of rewards.ready) {
-        const chip = document.createElement('span');
-        chip.className = 'rw-up';
-        chip.title = nameOf(id);
-        setText(chip, `${iconOf(id)} UP`);
-        ups.append(chip);
-      }
-      el.resultRewards.append(ups);
-    }
-  }
-
   // 큰 숫자는 '1.2만'(영어는 '12.3K')처럼 줄인다
   const short = (n) => (lang() === 'ko'
     ? (n >= 1e8 ? `${(n / 1e8).toFixed(1)}억` : n >= 1e4 ? `${(n / 1e4).toFixed(1)}만` : String(Math.round(n)))
     : (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e4 ? `${(n / 1e3).toFixed(1)}K` : String(Math.round(n))));
-  // 결과 화면 통계: 요약 한 줄과 피해량 순위(많은 순서 5종, 막대는 1등 대비 길이)
+  // 결과 화면(§117): 피해량 순위(많은 순서 5종, 막대는 1등 대비 길이)
   function renderStats(stats) {
     el.resultStats.replaceChildren();
     el.resultStats.hidden = !stats;
     if (!stats) return;
-    const summary = document.createElement('div');
-    summary.className = 'rs-summary';
-    for (const [icon, label, value] of [['⚔️', t('result.kills'), stats.kills], ['💔', t('result.leaked'), stats.leaked], ['⏱️', t('result.time'), stats.time]]) {
-      const chip = document.createElement('span');
-      chip.className = 'rs-chip';
-      chip.innerHTML = iconize(`<span class="rs-label">${icon} ${label}</span><b>${value}</b>`);
-      summary.append(chip);
-    }
-    el.resultStats.append(summary);
     if (!stats.ranking.length) return;
     const title = document.createElement('div');
     title.className = 'rs-title';
@@ -1489,8 +1390,7 @@ export function createHud(root, handlers) {
       if (!tower) el.info.hidden = true;
     },
     // endless: 무한 모드 결과 { best: 최고 기록, newBest: 이번에 기록을 넘었는지 }
-    // stats: core/stats.js의 resultStats (처치·놓침·시간 요약과 동물별 피해량 순위)
-    // rewards: 보통 판을 깼을 때 받은 카드 { cards: { id: 장수 }, ready: [레벨 업할 수 있게 된 id] }
+    // stats: core/stats.js의 resultStats (동물별 피해량 순위)
     // 상점에서 사고 난 뒤: 엽전 배지와 상점 창을 다시 그린다. msg: 아래 안내 글
     refreshShop(save, msg = '') {
       shopSave = save;
@@ -1585,12 +1485,9 @@ export function createHud(root, handlers) {
       } else if (got?.coins || got?.dia) msg = t('ach.gotCoins', got);
       renderAch(msg);
     },
-    showResult({ won, wave, lives, starCount, endless = null, stats = null, rewards = null, achievements = null, coins = null, traits = null, daily = null }) {
+    showResult({ won, wave, lives, starCount, endless = null, stats = null, coins = null, daily = null }) {
       renderCoins(coins);
-      renderTraitsResult(traits);
       renderStats(stats);
-      renderAchResult(achievements);
-      renderRewards(rewards);
       if (endless) {
         setText(el.resultTitle, t(endless.newBest ? 'result.newBest' : 'result.endlessOver'));
         setText(el.resultStars, '');
