@@ -1,3 +1,4 @@
+import { cleanXp } from './core/account.js';
 import { MAPS } from './data/maps.js';
 import { WAVE_COUNT } from './core/waves.js';
 import { DEX_IDS, DEX_MAX, migrateDex } from './core/dex.js';
@@ -22,7 +23,7 @@ export const SAVE_KEY = 'td-save-v1';
 export const RUN_KEY = 'td-run-v1';
 
 export function defaultSave() {
-  return { version: 1, unlocked: 1, records: {}, collection: {}, dex: {}, achievements: {}, totals: emptyTotals(), shop: defaultShop(), daily: defaultDaily(), att: defaultAtt(), ads: defaultAds(), keys: defaultKeys(), dia: 0, name: '', title: null, stages: {}, ystars: {}, dexMs: 0, frames: [], frame: null, titles: [], keyUp: false, skins: [], skin: {}, quest: defaultQuest() };
+  return { version: 1, unlocked: 1, records: {}, collection: {}, dex: {}, achievements: {}, totals: emptyTotals(), shop: defaultShop(), daily: defaultDaily(), att: defaultAtt(), ads: defaultAds(), keys: defaultKeys(), dia: 0, name: '', title: null, stages: {}, ystars: {}, dexMs: 0, frames: [], frame: null, titles: [], keyUp: false, skins: [], skin: {}, quest: defaultQuest(), xp: 0 };
 }
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
@@ -138,6 +139,7 @@ export function loadSave(store) {
       daily: cleanDaily(data.daily),
       att: cleanAtt(data.att),
       quest: cleanQuest(data.quest),
+      xp: cleanXp(data.xp), // 계정 경험치(§118)
       ads: cleanAds(data.ads),
       // 열쇠·다이아·닉네임(§107). 예전 저장은 열쇠 가득
       keys: cleanKeys(data.keys, undefined, data.keyUp === true ? KEY.max + KEY.plus : KEY.max),

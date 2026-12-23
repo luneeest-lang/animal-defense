@@ -73,6 +73,14 @@ export function adKeys(save, today, now = Date.now()) {
   return { ...save, keys: { ...k, n, t: n >= max ? now : k.t, day: today, ad: used + 1 } };
 }
 
+// 열쇠를 더한다(가득까지만). got: 실제로 늘어난 수
+export function addKeys(save, give, now = Date.now()) {
+  const k = settle(save, now);
+  const max = keyMaxOf(save);
+  const n = Math.min(max, k.n + give);
+  return { save: { ...save, keys: { ...k, n, t: n >= max ? now : k.t } }, got: n - k.n };
+}
+
 export const cleanDia = (v) => (isNum(v) && v > 0 ? Math.min(1e7, Math.floor(v)) : 0);
 export const addDia = (save, n) => ({ ...save, dia: cleanDia(cleanDia(save.dia) + Math.max(0, Math.floor(n))) });
 export const payDia = (save, n) => (cleanDia(save.dia) >= n ? { ...save, dia: cleanDia(save.dia) - n } : null);

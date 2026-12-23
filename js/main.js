@@ -18,6 +18,7 @@ import { evaluate as evaluateAchievements, claim as claimAchievement, claimChest
 import { claimAtt } from './core/attendance.js';
 import { runStats, addQuestRun, claimQuest, claimQuestBonus } from './core/quests.js';
 import { useShopAd, useAttDouble, doubleCoins, canContinue, continueGame, AD, SPEED, fastLeft, useFastAd, speedOf } from './core/ads.js';
+import { gainXp } from './core/account.js';
 import { createAds } from './ui/ads.js';
 import { KEY, DIA, keysNow, spendKeys, adKeys, fillKeys, diaToCoins, diaCardBox } from './core/wallet.js';
 import {
@@ -748,12 +749,14 @@ function finish() {
     firstWinToday: save.shop.winDay !== today, achievements: ach.unlocked.length,
   });
   save = addCoins(save, coins.total, winNormal ? today : save.shop.winDay);
+  const level = gainXp(save, wave); // 계정 경험치(§118)
+  if (level) save = level.save;
   hud.showSaveWarning(!writeSave(store, save));
   hud.showResult({
     won, wave, lives: game.lives, starCount: won ? starsFor(game.lives) : 0,
     endless: game.endless ? { best: save.records[mapId].endlessBest, newBest: wave > prevBest } : null,
     stats: resultStats(game),
-    coins: { ...coins, canDouble: coins.total > 0 },
+    coins: { ...coins, canDouble: coins.total > 0 }, level,
   });
   resultCoins = coins;
 }
@@ -772,10 +775,12 @@ function finishDaily(won) {
   save = addQuestRun(save, todayStr(), runStats(game, { won, wave }));
   const coins = dailyCoins({ wave, won, first: rec.first, achievements: ach.unlocked.length });
   save = addCoins(save, coins.total, save.shop.winDay);
+  const level = gainXp(save, wave);
+  if (level) save = level.save;
   hud.showSaveWarning(!writeSave(store, save));
   hud.showResult({
     won, wave, lives: game.lives, starCount: 0,
-    stats: resultStats(game), coins,
+    stats: resultStats(game), coins, level,
     daily: { streak: won ? rec.streak : 0 },
   });
 }

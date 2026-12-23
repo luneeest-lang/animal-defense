@@ -1,3 +1,4 @@
+import { accInfo } from '../core/account.js';
 import { MAPS } from '../data/maps.js';
 import { TOWERS } from '../data/towers.js';
 import { WAVE_COUNT } from '../core/waves.js';
@@ -59,7 +60,7 @@ export function createHud(root, handlers) {
     info: $('tower-info'), infoTitle: $('ti-title'), infoStats: $('ti-stats'), infoLink: $('ti-link'),
     btnSell: $('btn-sell'), btnCloseInfo: $('btn-close-info'),
     result: $('result'), resultTitle: $('result-title'), resultStars: $('result-stars'),
-    resultDetail: $('result-detail'), resultStats: $('result-stats'),
+    resultDetail: $('result-detail'), resultStats: $('result-stats'), resultLevel: $('result-level'), mxLv: $('mx-lv'), mxNum: $('mx-num'), mxBar: $('mx-bar'),
     btnAch: $('btn-ach'), ach: $('ach'), achList: $('ach-list'), achSum: $('ach-sum'), achTabs: $('ach-tabs'), achMsg: $('ach-msg'),
     dexTabs: $('dex-tabs'), dexSum: $('dex-sum'), dexHelp: $('dex-help'), dexDetail: $('dex-detail'), btnCloseAch: $('btn-close-ach'),
     badgeKeys: $('badge-keys'), badgeDia: $('badge-dia'), badgeCoins: $('badge-coins'), btnName: $('btn-name'), nmText: $('nm-text'), nmTitle: $('nm-title'), titleList: $('title-list'), titleHelp: $('title-help'),
@@ -976,6 +977,13 @@ export function createHud(root, handlers) {
       k.next ? `<small class="key-time">${mmss(k.next)}</small>` : '');
     if (!el.keyPop.hidden) paintKeyPop();
   }
+  // 닉네임이 길면 글자를 줄여 끝까지 보이게 한다(§118: 옆에 경험치 막대가 있어 자리가 좁다)
+  function fitName() {
+    const n = el.nmText;
+    n.style.fontSize = '';
+    for (let px = 15; px >= 9 && n.scrollWidth > n.clientWidth; px--) n.style.fontSize = `${px}px`;
+  }
+  document.fonts?.ready.then(fitName);
   function paintWallet(save) {
     walletSave = save;
     paintKeys();
@@ -983,6 +991,12 @@ export function createHud(root, handlers) {
     resBadge(el.badgeDia, 'dia', shortNum(dia), `${t('lobby.dia')} ${dia}`);
     resBadge(el.badgeCoins, 'yeopjeon', shortNum(save.shop.coins), `${t('lobby.coins')} ${save.shop.coins}`);
     setText(el.nmText, cleanName(save.name) || t('name.default'));
+    // 계정 레벨(§118): 닉네임 옆 막대
+    const acc = accInfo(save);
+    setText(el.mxLv, `Lv.${acc.level}`);
+    setText(el.mxNum, acc.max ? 'MAX' : `${acc.have} / ${acc.need}`);
+    el.mxBar.style.width = `${acc.max ? 100 : (acc.have / acc.need) * 100}%`;
+    fitName();
     // 칭호(§109): 닉네임 위 작은 색 글씨
     const ttl = ownedTitles(save).includes(save.title) ? save.title : null;
     el.nmTitle.hidden = !ttl;
@@ -1248,6 +1262,20 @@ export function createHud(root, handlers) {
     }
   }
 
+  // 결과 창(§118): 내 계정 레벨. 막대의 밝은 칸이 이번 판에 받은 경험치
+  function renderLevel(r) {
+    el.resultLevel.replaceChildren();
+    el.resultLevel.hidden = !r;
+    if (!r) return;
+    const { after, before, ups, gain, reward } = r;
+    const pct = (n) => (after.max ? 100 : (n / after.need) * 100);
+    const old = ups ? 0 : pct(before.have);
+    const got = [reward.coins && `🔘 +${reward.coins}`, reward.keys && `🔑 +${reward.keys}`, reward.dia && `💎 +${reward.dia}`].filter(Boolean).join(' ');
+    el.resultLevel.innerHTML = iconize(`<div class="rl-row"><span class="rl-lv">Lv.${after.level}</span><span>${t('acc.mine')}</span>${ups ? `<span class="rl-up">${t('acc.up')}</span>` : ''}<em>${gain ? t('acc.xp', { n: gain }) : 'MAX'}</em></div>`
+      + `<div class="xp-bar"><b style="width:${old}%"></b><u style="left:${old}%;width:${pct(after.have) - old}%"></u></div>`
+      + (got ? `<div class="rl-reward">${t('acc.reward')} ${got}</div>` : ''));
+  }
+
   // 큰 숫자는 '1.2만'(영어는 '12.3K')처럼 줄인다
   const short = (n) => (lang() === 'ko'
     ? (n >= 1e8 ? `${(n / 1e8).toFixed(1)}억` : n >= 1e4 ? `${(n / 1e4).toFixed(1)}만` : String(Math.round(n)))
@@ -1310,6 +1338,7 @@ export function createHud(root, handlers) {
       el.btnContinue.hidden = !run;
       el.btnPlay.hidden = !!run;
       hero.start();
+      fitName();
       paintLead();
       clearInterval(clock);
       clock = setInterval(tick, 1000);
@@ -1485,8 +1514,9 @@ export function createHud(root, handlers) {
       } else if (got?.coins || got?.dia) msg = t('ach.gotCoins', got);
       renderAch(msg);
     },
-    showResult({ won, wave, lives, starCount, endless = null, stats = null, coins = null, daily = null }) {
+    showResult({ won, wave, lives, starCount, endless = null, stats = null, coins = null, level = null, daily = null }) {
       renderCoins(coins);
+      renderLevel(level);
       renderStats(stats);
       if (endless) {
         setText(el.resultTitle, t(endless.newBest ? 'result.newBest' : 'result.endlessOver'));

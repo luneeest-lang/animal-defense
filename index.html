@@ -29,6 +29,8 @@
         <div class="pcard">
           <button id="btn-prof" class="prof" type="button" aria-label="대표 신수" data-i18n-label="lobby.leadTag"><canvas class="prof-av" width="128" height="128" aria-hidden="true"></canvas></button>
           <button id="btn-name" class="nm" type="button"><span class="nm-txt"><i id="nm-title" class="nm-title" hidden></i><b id="nm-text"></b></span><span class="nm-ed" aria-hidden="true">✏️</span></button>
+          <!-- §118 내 계정 레벨과 경험치 -->
+          <div id="my-xp" class="my-xp"><div class="mx-row"><span id="mx-lv"></span><span id="mx-num"></span></div><div class="xp-bar"><b id="mx-bar"></b></div></div>
         </div>
         <button id="badge-keys" class="stat badge res" type="button"></button>
         <button id="badge-dia" class="stat badge res" type="button"></button>
@@ -282,6 +284,7 @@
             <p id="result-detail"></p>
             <div class="result-scroll">
               <div id="result-coins" hidden></div>
+              <div id="result-level" hidden></div>
               <div id="result-stats"></div>
             </div>
             <div class="result-buttons">

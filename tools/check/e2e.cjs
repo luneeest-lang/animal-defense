@@ -341,7 +341,7 @@ async function flow(b, label, viewport, locale, url) {
     const themed = await pm.evaluate(() => document.body.classList.contains('theme-minhwa'));
     check(`맵 ${id}: 시작·소환·한지 테마`, (await pm.isVisible('#screen-game')) && (await num(pm, '#stat-gold')) === 200 && themed);
   }
-  // 결과 창(§117): 이긴 판이 끝나면 획득 골드·광고 2배·피해량 순위 5줄이 스크롤 없이 한 화면에 다 들어온다
+  // 결과 창(§117·§118): 이긴 판이 끝나면 획득 골드·광고 2배·내 레벨(레벨 업 보상까지)·피해량 순위 5줄이 스크롤 없이 한 화면에 다 들어온다
   for (const [w, h, loc] of [[390, 844, 'ko-KR'], [360, 640, 'ko-KR'], [360, 560, 'en-US']]) {
     const wp = await b.newPage({ viewport: { width: w, height: h }, locale: loc });
     const werr = []; wp.on('pageerror', (e) => werr.push(e.message));
@@ -359,6 +359,8 @@ async function flow(b, label, viewport, locale, url) {
       g.counters.kills = 624;
       localStorage.setItem('td-tutorial', 'done');
       localStorage.setItem('td-run-v1', JSON.stringify(snapshotGame(g)));
+      // 1300 + 100 = 5레벨 0칸: 골드·열쇠·다이아 보상이 다 나오는 가장 긴 경우
+      localStorage.setItem('td-save-v1', JSON.stringify({ version: 1, unlocked: 1, xp: 1300, name: '가나다라마바사아자차', keys: { n: 10, t: Date.now(), day: null, ad: 0 }, att: { last: new Date().toLocaleDateString('sv-SE'), total: 1 } }));
     });
     await wp.reload(); await wp.waitForTimeout(700);
     await wp.click('#btn-continue', { timeout: 4000 }).catch(() => {});
@@ -366,12 +368,18 @@ async function flow(b, label, viewport, locale, url) {
     await wp.waitForTimeout(500);
     const fit = await wp.evaluate(() => {
       const sc = document.querySelector('.result-scroll');
-      const out = [...document.querySelectorAll('#result .rs-row, #result .gold-line, #btn-ad-double, #result .btn, #result h2')].filter((n) => { const r = n.getBoundingClientRect(); return r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth; }).length;
+      const out = [...document.querySelectorAll('#result .rs-row, #result .gold-line, #result-level, #result .rl-row > *, #result .rl-reward, #btn-ad-double, #result .btn, #result h2')].filter((n) => { const r = n.getBoundingClientRect(); return r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth; }).length;
       return { rows: document.querySelectorAll('#result .rs-row').length, gold: !!document.querySelector('.gold-line'), ad: !!document.getElementById('btn-ad-double'), scroll: sc.scrollHeight - sc.clientHeight, out, extra: document.querySelectorAll('#result .rs-chip, #result .ach-got, #result .trait-chip, #result .rw-card').length };
     });
     const lowR = await lowContrast(wp, '#result');
     const hanR = loc === 'en-US' ? await hangulIn(wp) : [];
     check(`결과 창 ${w}x${h}: 골드·광고·피해량 5줄이 한 화면에, 글자가 읽힌다`, fit.rows === 5 && fit.gold && fit.ad && fit.scroll <= 1 && !fit.out && !fit.extra && !lowR.length && !hanR.length && !werr.length, JSON.stringify([fit, lowR.slice(0, 3), hanR.slice(0, 3), werr.slice(0, 2)]));
+    const lv = await wp.evaluate(() => { const r = document.querySelector('.rl-row'); return { text: r?.textContent ?? '', reward: document.querySelector('.rl-reward')?.textContent ?? '', icons: document.querySelectorAll('.rl-reward .px-icon').length, over: r ? r.scrollWidth - r.clientWidth : 99, save: JSON.parse(localStorage.getItem('td-save-v1')) }; });
+    check(`내 레벨 ${w}x${h}: 한 판에 경험치 100, 5레벨이 되고 골드·열쇠·다이아를 받는다`, /Lv\.5/.test(lv.text) && /\+100/.test(lv.text) && lv.over <= 0 && lv.icons === 3 && lv.save.xp === 1400 && lv.save.dia === 20 && lv.save.keys.n === 15, JSON.stringify([lv.text, lv.reward, lv.icons, lv.over, lv.save.xp, lv.save.dia, lv.save.keys]));
+    await wp.click('#btn-result-menu'); await wp.waitForTimeout(500);
+    const bar = await wp.evaluate(() => { const n = document.getElementById('nm-text'); const x = document.getElementById('my-xp').getBoundingClientRect(); const nm = document.getElementById('btn-name').getBoundingClientRect(); return { text: document.getElementById('my-xp').textContent, cut: n.scrollWidth - n.clientWidth, gap: Math.round(x.left - nm.right), right: Math.round(innerWidth - x.right), name: n.textContent }; });
+    const lowB = await lowContrast(wp, '#my-xp');
+    check(`내 레벨 ${w}x${h}: 로비에 레벨·경험치 막대, 10글자 닉네임이 안 잘린다`, /Lv\.5/.test(bar.text) && /0 \/ 600/.test(bar.text) && bar.cut <= 0 && bar.gap >= 4 && bar.right >= 4 && !lowB.length, JSON.stringify([bar, lowB.slice(0, 2)]));
     await wp.close();
   }
   check('브라우저 확인창(confirm)이 한 번도 뜨지 않는다', nativeDialogs === 0, String(nativeDialogs));
