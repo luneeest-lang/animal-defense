@@ -239,7 +239,7 @@ async function flow(b, label, viewport, locale, url) {
     await ap.waitForSelector('#ad-test', { state: 'detached', timeout: 5000 }).catch(() => {});
     await ap.waitForTimeout(300);
     const shopAfter = await ap.evaluate(() => JSON.parse(localStorage.getItem('td-save-v1')).shop.coins);
-    const shopText = await ap.textContent('#btn-shop-ad');
+    const shopText = await ap.textContent('.shop-banner.ad small');
     const hanShop = loc === 'en-US' ? await hangulIn(ap) : [];
     check(`광고 ${loc}: 상점 무료 골드 +75, 남은 횟수 4, 글자가 읽힌다, 오류 없음`, shopAfter === 925 && /4/.test(shopText) && lowShop.length === 0 && hanShop.length === 0 && aerr.length === 0, JSON.stringify({ shopAfter, shopText, lowShop, hanShop, aerr }));
     await ap.close();
@@ -460,7 +460,7 @@ async function flow(b, label, viewport, locale, url) {
     await rp2.waitForSelector('#result:not([hidden])', { timeout: 60000 }).catch(() => {});
     await rp2.waitForTimeout(400);
     check(`이어하기 ${label}: 두 번째로 지면 창 없이 결과`, await rp2.isHidden('#continue-pop') && await rp2.isVisible('#result'));
-    const qDay = await rp2.evaluate(() => [JSON.parse(localStorage.getItem('td-save-v1')).quest?.day, new Date().toLocaleDateString('sv-SE')]);
+    const qDay = await rp2.evaluate(() => [JSON.parse(localStorage.getItem('td-save-v1')).quest?.day?.key, new Date().toLocaleDateString('sv-SE')]);
     check(`오늘의 임무 ${label}: 판이 끝나면 오늘 임무 기록이 생긴다`, qDay[0] === qDay[1], JSON.stringify(qDay));
     await rp2.evaluate(() => { const s = JSON.parse(localStorage.getItem('td-save-v1')); s.collection = { ...s.collection, squirrel: 9 }; s.dex = { ...(s.dex || {}), squirrel: 0 }; s.shop = { ...s.shop, coins: 100 }; localStorage.setItem('td-save-v1', JSON.stringify(s)); });
     await rp2.goto(BASE); await rp2.waitForTimeout(600);
@@ -520,14 +520,14 @@ async function flow(b, label, viewport, locale, url) {
     await sp.goto(BASE); await sp.waitForTimeout(600);
     await sp.click('#btn-shop'); await sp.waitForTimeout(250);
     const bad = [];
-    for (const tab of ['dia', 'cards', 'boosts', 'discs']) {
+    for (const tab of ['best', 'dia', 'cards', 'style']) {
       await sp.click(`.shop-tab[data-tab="${tab}"]`); await sp.waitForTimeout(120);
       bad.push(...(await lowContrast(sp, '#shop')), ...(loc === 'en-US' ? await hangulIn(sp) : []));
-      bad.push(...(await sp.evaluate(() => [...document.querySelectorAll('#shop .shop-item')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.dataset.id))));
+      bad.push(...(await sp.evaluate(() => [...document.querySelectorAll('#shop .shop-item, #shop .shop-banner')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.dataset.id))));
     }
-    check(`상점 ${label}: 네 탭(다이아 포함) 글자가 읽히고 넘치지 않는다`, bad.length === 0, bad.slice(0, 3).join(', '));
-    await sp.click('.shop-tab[data-tab="cards"]'); await sp.click('.shop-item[data-id="eagle"]'); await sp.waitForTimeout(120);
-    await sp.click('.shop-tab[data-tab="boosts"]'); await sp.click('.shop-item[data-id="gold"]'); await sp.waitForTimeout(120);
+    check(`상점 ${label}: 네 탭(추천·다이아·카드·꾸미기) 글자가 읽히고 넘치지 않는다`, bad.length === 0, bad.slice(0, 3).join(', '));
+    await sp.click('#shop-tabs [data-tab="cards"]'); await sp.click('.shop-item[data-kind="card"][data-id="eagle"]'); await sp.waitForTimeout(120);
+    await sp.click('.shop-item[data-kind="boost"][data-id="gold"]'); await sp.waitForTimeout(120);
     const coins = await sp.evaluate(() => JSON.parse(localStorage.getItem('td-save-v1')).shop.coins);
     check(`상점 ${label}: 카드(60)·판 도움(40)을 사면 골드가 줄어든다`, coins === 400, String(coins));
     await sp.click('#btn-close-shop'); await sp.waitForTimeout(150);
@@ -709,20 +709,23 @@ async function flow(b, label, viewport, locale, url) {
     await dp2.goto(BASE); await dp2.waitForTimeout(700);
     const sv = () => dp2.evaluate(() => JSON.parse(localStorage.getItem('td-save-v1')));
     await dp2.click('#badge-dia'); await dp2.waitForTimeout(250);
-    const odds = await dp2.textContent('.shop-item[data-kind="diabox"] small');
+    await dp2.click('.shop-item[data-kind="diabox"] .odds'); await dp2.waitForTimeout(100);
+    const odds = await dp2.textContent('#shop-msg');
+    const kept = (await sv()).dia === 1000;
     await dp2.click('.shop-item[data-kind="diapickOpen"]'); await dp2.waitForTimeout(150);
     const picks = await dp2.locator('.shop-item[data-kind="diapick"]').count();
     await dp2.click('.shop-item[data-kind="diapick"][data-id="haetae"]'); await dp2.waitForTimeout(150);
+    await dp2.click('.shop-item[data-kind="keyup"]'); await dp2.waitForTimeout(150);
+    await dp2.click('#shop-tabs [data-tab="style"]'); await dp2.waitForTimeout(150);
     await dp2.click('.shop-item[data-kind="frame"][data-id="gold"]'); await dp2.waitForTimeout(150);
     await dp2.click('.shop-item[data-kind="dtitle"]'); await dp2.waitForTimeout(150);
-    await dp2.click('.shop-item[data-kind="keyup"]'); await dp2.waitForTimeout(150);
     const lowD = await lowContrast(dp2, '#shop');
     const hanD = loc === 'en-US' ? await hangulIn(dp2) : [];
     const after = await sv();
     await dp2.click('#btn-close-shop'); await dp2.waitForTimeout(150);
     const top = await dp2.evaluate(() => ({ framed: document.getElementById('btn-prof').classList.contains('framed'), title: document.getElementById('nm-title').textContent, keys: document.getElementById('badge-keys').textContent }));
     check(`다이아 상품 ${label}: 확률 표시, 해태 5장(💎120)·황금 테(100)·칭호(150)·열쇠 +20(500) → 💎130, 로비에 테·칭호·70, 글자가 읽힌다`,
-      /20%/.test(odds) && picks === 5 && after.collection.haetae === 5 && after.frame === 'gold' && after.title === 'noble' && after.keyUp === true && after.dia === 130
+      /20%/.test(odds) && kept && picks === 5 && after.collection.haetae === 5 && after.frame === 'gold' && after.title === 'noble' && after.keyUp === true && after.dia === 130
         && top.framed && top.title.length > 0 && /70\/70/.test(top.keys) && lowD.length === 0 && hanD.length === 0 && derr2.length === 0,
       JSON.stringify({ odds, picks, h: after.collection.haetae, f: after.frame, tt: after.title, ku: after.keyUp, dia: after.dia, top, lowD, hanD, derr2: derr2.slice(0, 2) }));
     if (loc === 'ko-KR') {
@@ -753,6 +756,79 @@ async function flow(b, label, viewport, locale, url) {
   }
   },
   async () => {
+  // 임무·오늘의 상점·모두 받기(§119)
+  for (const [loc, label] of [['ko-KR', '한국어'], ['en-US', '영어']]) {
+    const qp = await b.newPage({ viewport: { width: 320, height: 640 }, locale: loc });
+    const qerr = [];
+    qp.on('pageerror', (e) => qerr.push(e.message));
+    await qp.addInitScript(() => {
+      localStorage.setItem('td-tutorial', 'done');
+      const day = new Date().toLocaleDateString('sv-SE');
+      if (!localStorage.getItem('td-save-v1')) localStorage.setItem('td-save-v1', JSON.stringify({ version: 1, unlocked: 2, records: { meadow: { bestWave: 30, stars: 3 } }, collection: { squirrel: 6, eagle: 4 }, dex: { phoenix: 30 }, shop: { coins: 3000 }, dia: 100, keys: { n: 10, t: Date.now() },
+        quest: { day: { key: day, prog: [1, 9999, 9999, 1, 0], got: 0, ch: 0 } }, totals: { kills: 1500, summons: 600 }, att: { last: day, total: 1 } }));
+    });
+    await qp.goto(BASE); await qp.waitForTimeout(800);
+    const sv = () => qp.evaluate(() => JSON.parse(localStorage.getItem('td-save-v1')));
+    const han = async () => (loc === 'en-US' ? hangulIn(qp) : []);
+    const over = (sel) => qp.evaluate((q) => [...document.querySelectorAll(q)].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.className), sel);
+    // 로비: 스타터 아이콘, 상점 빨간 점, 옆 아이콘이 맵 줄에 가리지 않는다
+    const lobby = await qp.evaluate(() => { const top = document.getElementById('btn-maps').getBoundingClientRect().top; return { hit: ['btn-starter', 'btn-lead'].map((id) => document.getElementById(id).getBoundingClientRect().bottom).some((y) => y > top + 1), dot: !document.querySelector('#btn-shop .new-dot').hidden }; });
+    // 임무: 한 줄 받기 20점, 모두 받기로 점수 상자까지
+    await qp.click('#btn-quest'); await qp.waitForTimeout(300);
+    const rows = await qp.locator('#quest-list .quest-row').count();
+    const lowQ = await lowContrast(qp, '#quest'); const hanQ = await han();
+    await qp.click('#quest-list .ach-claim >> nth=0'); await qp.waitForTimeout(150);
+    const one = await qp.textContent('.pts-hd span');
+    const ready = await qp.locator('#quest-list .ach-claim').count();
+    await qp.click('#btn-quest-all'); await qp.waitForTimeout(200);
+    const q1 = await sv();
+    await qp.click('#quest-tabs [data-tab="week"]'); await qp.waitForTimeout(150);
+    const wRows = await qp.locator('#quest-list .quest-row').count();
+    const lowW = await lowContrast(qp, '#quest'); const hanW = await han();
+    const chestHit = await qp.evaluate(() => { const r = [...document.querySelectorAll('.pts-chest small')].map((e) => e.getBoundingClientRect()); return r.some((x, i) => i && x.left < r[i - 1].right + 2); });
+    await qp.click('#btn-close-quest'); await qp.waitForTimeout(150);
+    const pts = 20 * (1 + ready);
+    check(`임무 ${label}: 오늘 5줄·이번 주 5줄, 받으면 20점, 모두 받기로 상자까지(320 폭), 글자가 읽힌다`,
+      rows === 5 && wRows === 5 && /20\/100/.test(one) && ready >= 2 && q1.quest.day.got !== 0 && (q1.quest.day.ch & 1) === 1 && q1.shop.coins === 3075 && pts >= 60 && !chestHit && lowQ.length === 0 && lowW.length === 0 && hanQ.length === 0 && hanW.length === 0,
+      JSON.stringify({ rows, wRows, one, ready, q: q1.quest.day, c: q1.shop.coins, chestHit, lowQ, lowW, hanQ, hanW }));
+    // 상점 추천: 무료 선물, 할인 카드, 결제 상품은 앱 안내만
+    await qp.click('#btn-starter'); await qp.waitForTimeout(300);
+    const lowB = await lowContrast(qp, '#shop'); const hanB = await han(); const ovB = await over('#shop .shop-item, #shop .shop-banner');
+    const n6 = await qp.locator('.shop-item[data-kind="deal"]').count();
+    await qp.click('#btn-buy-starter'); await qp.waitForTimeout(100);
+    const appMsg = await qp.textContent('#shop-msg'); const s0 = await sv();
+    await qp.click('.shop-item[data-kind="deal"][data-id="0"]'); await qp.waitForTimeout(150);
+    await qp.click('.shop-item[data-kind="deal"][data-id="0"]'); await qp.waitForTimeout(150);
+    const s1 = await sv();
+    await qp.click('.shop-item[data-kind="deal"][data-id="1"]'); await qp.waitForTimeout(150);
+    await qp.click('.shop-item[data-kind="deal"][data-id="5"]'); await qp.waitForTimeout(150);
+    const s2 = await sv();
+    await qp.click('#btn-close-shop'); await qp.waitForTimeout(150);
+    const dotGone = await qp.isHidden('#btn-shop .new-dot');
+    check(`오늘의 상점 ${label}: 6칸, 선물은 한 번만(+75), 할인 카드·열쇠 20개를 사고, 스타터는 앱 안내만, 빨간 점이 사라진다`,
+      lobby.dot && !lobby.hit && n6 === 6 && appMsg.length > 0 && s0.dia === q1.dia && s0.shop.coins === 3075 && s1.shop.coins === 3150 && s2.shop.coins < 3150 && s2.keys.n === 30 && s2.dia < q1.dia && dotGone && lowB.length === 0 && hanB.length === 0 && ovB.length === 0,
+      JSON.stringify({ lobby, n6, appMsg, c0: s0.shop.coins, c1: s1.shop.coins, c2: s2.shop.coins, k: s2.keys, d: s2.dia, dotGone, lowB, hanB, ovB }));
+    // 업적 모두 받기, 도감 모두 레벨 올리기, 만렙 왕관
+    await qp.click('#btn-ach'); await qp.waitForTimeout(250);
+    const lowA = await lowContrast(qp, '#ach');
+    await qp.click('#btn-ach-all'); await qp.waitForTimeout(200);
+    const achLeft = await qp.locator('#ach-list .ach-claim').count(); const allGone = await qp.isHidden('#btn-ach-all');
+    await qp.click('#btn-close-ach'); await qp.waitForTimeout(150);
+    await qp.click('#btn-dex'); await qp.waitForTimeout(250);
+    const before = await sv();
+    const lowX = await lowContrast(qp, '#dex');
+    await qp.click('#btn-dex-all'); await qp.waitForTimeout(200);
+    const after = await sv(); const hanX = await han();
+    const upLeft = await qp.locator('#dex-list .dex-up').count();
+    await qp.click('#dex-tabs [data-tab="mythics"]'); await qp.waitForTimeout(150);
+    const crown = await qp.locator('#dex-list .dex-card.full[data-id="phoenix"] .dex-crown').count(); const crowns = await qp.locator('.dex-crown').count();
+    check(`모두 받기 ${label}: 업적을 한 번에, 도감도 한 번에 오르고, 최고 레벨만 왕관, 글자가 읽힌다, 오류 없음`,
+      achLeft === 0 && allGone && (after.dex.squirrel ?? 0) > (before.dex.squirrel ?? 0) && after.shop.coins < before.shop.coins && upLeft === 0 && crown === 1 && crowns === 1 && lowA.length === 0 && lowX.length === 0 && hanX.length === 0 && qerr.length === 0,
+      JSON.stringify({ achLeft, allGone, lv: after.dex, upLeft, crown, crowns, lowA, lowX, hanX, qerr }));
+    await qp.close();
+  }
+  },
+  async () => {
   // 신수 겉모습(§112): 사면 바로 입고(대표 신수 사진이 바뀐다), 다시 누르면 벗는다. 전투 화면도 오류 없이
   for (const [loc, label] of [['ko-KR', '한국어'], ['en-US', '영어']]) {
     const kp2 = await b.newPage({ viewport: { width: 360, height: 740 }, locale: loc });
@@ -767,6 +843,7 @@ async function flow(b, label, viewport, locale, url) {
     const avatar = () => kp2.evaluate(() => document.querySelector('#btn-prof canvas').toDataURL().length + ':' + document.querySelector('#btn-prof canvas').toDataURL().slice(-40));
     const before = await avatar();
     await kp2.click('#badge-dia'); await kp2.waitForTimeout(250);
+    await kp2.click('#shop-tabs [data-tab="style"]'); await kp2.waitForTimeout(150);
     const skins = await kp2.locator('.shop-item[data-kind="skin"]').count();
     await kp2.click('.shop-item[data-kind="skin"][data-id="cheonma_gold"]'); await kp2.waitForTimeout(200);
     const bought = await sv();
@@ -775,6 +852,7 @@ async function flow(b, label, viewport, locale, url) {
     await kp2.click('#btn-close-shop'); await kp2.waitForTimeout(200);
     const worn = await avatar();
     await kp2.click('#badge-dia'); await kp2.waitForTimeout(200);
+    await kp2.click('#shop-tabs [data-tab="style"]'); await kp2.waitForTimeout(150);
     await kp2.click('.shop-item[data-kind="skin"][data-id="cheonma_gold"]'); await kp2.waitForTimeout(200);
     const off = await sv();
     await kp2.click('#btn-close-shop'); await kp2.waitForTimeout(200);
@@ -786,7 +864,7 @@ async function flow(b, label, viewport, locale, url) {
   }
   },
   async () => {
-  // 오늘의 임무(§114): 로비 오른쪽 버튼 숫자, 창 3줄, 받기(골드 +30), 셋 다 받으면 💎5
+  // 오늘의 임무(§114, §119): 로비 오른쪽 버튼 숫자, 하나씩 받아 100점, 상자를 하나씩 눌러 골드 75·카드 3장·💎5
   for (const [loc, label] of [['ko-KR', '한국어'], ['en-US', '영어']]) {
     const qp = await b.newPage({ viewport: { width: 360, height: 740 }, locale: loc });
     const qerr = [];
@@ -794,7 +872,7 @@ async function flow(b, label, viewport, locale, url) {
     await qp.addInitScript(() => {
       localStorage.setItem('td-tutorial', 'done');
       const day = new Date().toLocaleDateString('sv-SE');
-      if (!localStorage.getItem('td-save-v1')) localStorage.setItem('td-save-v1', JSON.stringify({ version: 1, unlocked: 1, records: {}, collection: {}, att: { last: day, total: 1 }, quest: { day, prog: [99999, 99999, 0], got: 0, bonus: 0 } }));
+      if (!localStorage.getItem('td-save-v1')) localStorage.setItem('td-save-v1', JSON.stringify({ version: 1, unlocked: 1, records: {}, collection: {}, att: { last: day, total: 1 }, quest: { day: { key: day, prog: [1, 99999, 99999, 99999, 9], got: 0, ch: 0 } } }));
     });
     await qp.goto(BASE); await qp.waitForTimeout(700);
     const sv = () => qp.evaluate(() => JSON.parse(localStorage.getItem('td-save-v1')));
@@ -802,27 +880,20 @@ async function flow(b, label, viewport, locale, url) {
     const noAchReward = (await qp.locator('#btn-ach-reward').count()) === 0;
     await qp.click('#btn-quest'); await qp.waitForTimeout(300);
     const rows = await qp.locator('#quest-list .ach-row').count();
-    const time = await qp.textContent('#quest-left');
-    const coins0 = (await sv()).shop?.coins ?? 0;
-    await qp.click('#quest-list .ach-claim >> nth=0'); await qp.waitForTimeout(200);
-    await qp.click('#quest-list .ach-claim >> nth=0'); await qp.waitForTimeout(200);
-    const s1 = await sv();
-    const bonusOff = await qp.isDisabled('#btn-quest-bonus');
+    const time = await qp.textContent('.pts-left');
+    const shut = await qp.locator('.pts-chest:disabled').count();
+    for (let n = 0; n < 5; n++) { await qp.click('#quest-list .ach-claim >> nth=0'); await qp.waitForTimeout(120); }
     const lowQ = await lowContrast(qp, '#quest');
     const hanQ = loc === 'en-US' ? await hangulIn(qp) : [];
-    // 남은 하나도 채우고 다시 열면 💎 단추
-    await qp.evaluate(() => { const s = JSON.parse(localStorage.getItem('td-save-v1')); s.quest.prog[2] = 99999; localStorage.setItem('td-save-v1', JSON.stringify(s)); });
-    await qp.reload(); await qp.waitForTimeout(700);
-    await qp.click('#btn-quest'); await qp.waitForTimeout(300);
-    await qp.click('#quest-list .ach-claim >> nth=0'); await qp.waitForTimeout(200);
-    await qp.click('#btn-quest-bonus'); await qp.waitForTimeout(200);
+    for (let n = 0; n < 3; n++) { await qp.click('.pts-chest.ready >> nth=0'); await qp.waitForTimeout(150); }
     const s2 = await sv();
-    await qp.click('#btn-close-quest'); await qp.waitForTimeout(200);
-    const tagHidden = await qp.isHidden('#btn-quest .rail-tag');
-    check(`오늘의 임무 ${label}: 업적 보상 버튼 대신 임무 버튼(숫자 2), 3줄·남은 시간, 받으면 골드 +90, 셋 다 받으면 💎5, 글자가 읽힌다`,
-      tag === '2' && noAchReward && rows === 3 && /\d\d:\d\d:\d\d/.test(time) && s1.shop.coins === coins0 + 90 && s1.quest.got === 3 && bonusOff
-        && s2.quest.got === 7 && s2.quest.bonus === 1 && s2.dia === (s1.dia ?? 0) + 5 && tagHidden && lowQ.length === 0 && hanQ.length === 0 && qerr.length === 0,
-      JSON.stringify({ tag, noAchReward, rows, time, coins: [coins0, s1.shop.coins], got: [s1.quest.got, s2.quest.got], dia: s2.dia, bonusOff, tagHidden, lowQ, hanQ, qerr: qerr.slice(0, 2) }));
+    const cards = Object.values(s2.collection).reduce((a, c) => a + c, 0);
+    const done = await qp.locator('.pts-chest.got').count();
+    await qp.click('#btn-close-quest'); await qp.waitForTimeout(150);
+    const tagGone = await qp.isHidden('#btn-quest .rail-tag');
+    check(`임무 상자 ${label}: 버튼에 5, 하나씩 받아 100점, 상자 셋(골드 75·카드 3장·💎5), 숫자가 사라진다, 오류 없음`,
+      tag === '5' && noAchReward && rows === 5 && /\d\d:\d\d:\d\d/.test(time) && shut === 3 && s2.shop.coins === 75 && s2.dia === 5 && cards === 3 && done === 3 && tagGone && lowQ.length === 0 && hanQ.length === 0 && qerr.length === 0,
+      JSON.stringify({ tag, rows, time, shut, coins: s2.shop.coins, dia: s2.dia, cards, done, tagGone, lowQ, hanQ, qerr: qerr.slice(0, 2) }));
     await qp.close();
   }
   },

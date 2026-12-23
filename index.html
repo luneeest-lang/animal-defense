@@ -45,12 +45,14 @@
           <!-- 오늘의 도전(§81): 날마다 정해지는 맵·규칙 한 판. 자정까지 남은 시간 -->
           <button id="daily-banner" class="rail-btn daily-banner" type="button"></button>
           <button id="btn-endless" class="rail-btn endless-btn" type="button"></button>
+          <!-- 스타터 묶음(§119): 상점 추천 탭으로. 한 번 사면 사라진다 -->
+          <button id="btn-starter" class="rail-btn" type="button"><span class="rail-ico">🎁</span><span class="rail-name" data-i18n="paid.starter">스타터 묶음</span></button>
         </div>
         <div id="rail-right" class="rail right">
           <!-- 출석 보상(§102): 하루 한 번, 받을 게 있으면 빨간 점 -->
           <button id="btn-att" class="rail-btn" type="button"><span class="rail-ico">📅</span><span class="rail-name" data-i18n="lobby.att">출석</span><span class="rail-dot" hidden></span></button>
-          <!-- 오늘의 임무(§114): 날마다 3개, 받을 게 있으면 숫자 -->
-          <button id="btn-quest" class="rail-btn" type="button"><span class="rail-ico">📋</span><span class="rail-name" data-i18n="lobby.quest">오늘의 임무</span><span class="rail-tag" hidden></span></button>
+          <!-- 임무(§114, §119): 오늘 5개·이번 주 5개, 받을 게 있으면 숫자 -->
+          <button id="btn-quest" class="rail-btn" type="button"><span class="rail-ico">📋</span><span class="rail-name" data-i18n="lobby.quest">임무</span><span class="rail-tag" hidden></span></button>
           <button id="btn-lead" class="rail-btn" type="button"><span class="rail-ico">🐎</span><span class="rail-name" data-i18n="lobby.lead">신수 바꾸기</span></button>
         </div>
         <button id="lead-name" class="lead-name" type="button"></button>
@@ -67,7 +69,7 @@
       <nav id="tabs" aria-label="메뉴" data-i18n-label="menu.tabs">
         <button id="btn-dex" class="tab-btn" type="button"><span class="tab-ico">📖</span><span class="tab-name" data-i18n="tab.dex">도감</span><span class="new-dot" hidden></span></button>
         <button id="btn-ach" class="tab-btn" type="button"><span class="tab-ico">🏆</span><span class="tab-name" data-i18n="tab.ach">업적</span><span class="new-dot" hidden></span></button>
-        <button id="btn-shop" class="tab-btn" type="button"><span class="tab-ico">🔘</span><span class="tab-name" data-i18n="tab.shop">상점</span></button>
+        <button id="btn-shop" class="tab-btn" type="button"><span class="tab-ico">🔘</span><span class="tab-name" data-i18n="tab.shop">상점</span><span class="new-dot" hidden></span></button>
         <button id="btn-settings" class="tab-btn" type="button"><span class="tab-ico">☰</span><span class="tab-name" data-i18n="tab.settings">설정</span></button>
       </nav>
       <!-- 맵 고르기 창: 맵 카드를 옆으로 넘기면 아래 맵 줄과 플레이 버튼이 그 맵으로, 카드를 누르면 바로 시작 -->
@@ -118,14 +120,12 @@
             <h2 data-i18n="shop.title">상점</h2>
             <button id="btn-close-shop" class="btn" type="button" aria-label="닫기" data-i18n-label="common.close">✕</button>
           </div>
-          <button id="btn-shop-ad" class="btn ad-btn shop-ad" type="button"></button>
           <div id="shop-tabs" class="shop-tabs" role="tablist">
-            <button type="button" class="shop-tab on" data-tab="dia" data-i18n="shop.tab.dia">다이아</button>
-            <button type="button" class="shop-tab" data-tab="cards" data-i18n="shop.tab.cards">도감 카드</button>
-            <button type="button" class="shop-tab" data-tab="boosts" data-i18n="shop.tab.boosts">판 도움</button>
-            <button type="button" class="shop-tab" data-tab="discs" data-i18n="shop.tab.discs">꾸미기</button>
+            <button type="button" class="shop-tab on" data-tab="best" data-i18n="shop.tab.best">추천</button>
+            <button type="button" class="shop-tab" data-tab="dia" data-i18n="shop.tab.dia">다이아</button>
+            <button type="button" class="shop-tab" data-tab="cards" data-i18n="shop.tab.cards">카드·도움</button>
+            <button type="button" class="shop-tab" data-tab="style" data-i18n="shop.tab.style">꾸미기</button>
           </div>
-          <p id="shop-help" class="dex-help"></p>
           <div id="shop-list" class="shop-grid"></div>
           <p id="shop-msg" class="transfer-msg" aria-live="polite"></p>
         </div>
@@ -159,6 +159,7 @@
             <button type="button" class="shop-tab" data-tab="challenge" data-i18n="ach.cat.challenge">도전</button>
           </div>
           <p class="dex-help" data-i18n="ach.help">업적은 판이 끝날 때 확인해요.</p>
+          <button id="btn-ach-all" class="btn primary big-btn allget" type="button" hidden></button>
           <div id="ach-list"></div>
           <p id="ach-msg" class="shop-msg" aria-live="polite"></p>
         </div>
@@ -181,13 +182,16 @@
       <div id="quest" class="sheet" hidden>
         <div class="sheet-inner">
           <div class="dex-head">
-            <h2 data-i18n="quest.title">📋 오늘의 임무</h2>
+            <h2 data-i18n="quest.title">📋 임무</h2>
             <button id="btn-close-quest" class="btn" type="button" aria-label="닫기" data-i18n-label="common.close">✕</button>
           </div>
-          <p class="dex-help" data-i18n="quest.help">판이 끝나면 쌓여요. 자정에 새 임무로 바뀌어요.</p>
-          <p id="quest-left" class="quest-left"></p>
+          <div id="quest-tabs" class="shop-tabs dex-tabs" role="tablist">
+            <button type="button" class="shop-tab on" data-tab="day" data-i18n="quest.tab.day">오늘</button>
+            <button type="button" class="shop-tab" data-tab="week" data-i18n="quest.tab.week">이번 주</button>
+          </div>
+          <div id="quest-pts" class="pts"></div>
           <div id="quest-list"></div>
-          <button id="btn-quest-bonus" class="btn big-btn quest-bonus" type="button"></button>
+          <button id="btn-quest-all" class="btn primary big-btn allget" type="button" data-i18n="quest.all" hidden>모두 받기</button>
           <p id="quest-msg" class="shop-msg" aria-live="polite"></p>
         </div>
       </div>
@@ -203,6 +207,7 @@
             <button type="button" class="shop-tab" data-tab="yokai"></button>
           </div>
           <div id="dex-sum" class="dex-sum"></div>
+          <button id="btn-dex-all" class="btn primary big-btn allget" type="button" data-i18n="dex.upAll" hidden>모두 레벨 올리기</button>
           <div id="dex-list" class="dex-grid"></div>
           <p id="dex-help" class="dex-help" data-i18n="dex.help">보통 판 30웨이브를 깨면 카드를 받아요.</p>
           <div id="dex-detail" class="dex-detail" hidden></div>

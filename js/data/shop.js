@@ -16,6 +16,15 @@ export const SHOP = {
     gate: { icon: '❤️', price: 40, lives: 3, name: '튼튼한 문', desc: '시작 생명 +3', en: ['Sturdy Gate', 'Start with +3 lives'] },
     luck: { icon: '🎲', price: 50, babies: 2, name: '행운의 시작', desc: '아기 동물 2마리 무료', en: ['Lucky Start', '2 free baby animals'] },
   },
+  // 오늘의 상점(§119, core/deals.js): 자정마다 바뀌는 6칸. off: 할인(%) 가운데 하나
+  deal: {
+    gift: 75, // 날마다 무료 골드
+    off: [20, 30],
+    spiritN: [3, 5], // 정령 카드 장수 (골드)
+    mythicN: 1, // 신수 카드 (골드)
+    mythicDia: { n: 2, price: 48 }, // 신수 카드 (다이아)
+    keys: { n: 20, price: 12 }, // 열쇠 (다이아)
+  },
   // 꾸미기: 동물 발밑 받침 원판 무늬 (ui/render.js drawBaseDisc)
   discs: {
     hanji: { price: 0, name: '한지', en: 'Hanji' },

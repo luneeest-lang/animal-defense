@@ -10,6 +10,8 @@ import { defaultKeys, cleanKeys, cleanDia, cleanName, KEY } from './core/wallet.
 import { FRAMES } from './data/frames.js';
 import { SKINS } from './data/skins.js';
 import { defaultQuest, cleanQuest } from './core/quests.js';
+import { defaultDeal, cleanDeal } from './core/deals.js';
+import { defaultBuys, cleanBuys } from './core/paid.js';
 
 // 다이아로 살 수 있는 칭호(§111, core/diashop.js와 같게)
 const SHOP_TITLES = ['noble'];
@@ -23,7 +25,7 @@ export const SAVE_KEY = 'td-save-v1';
 export const RUN_KEY = 'td-run-v1';
 
 export function defaultSave() {
-  return { version: 1, unlocked: 1, records: {}, collection: {}, dex: {}, achievements: {}, totals: emptyTotals(), shop: defaultShop(), daily: defaultDaily(), att: defaultAtt(), ads: defaultAds(), keys: defaultKeys(), dia: 0, name: '', title: null, stages: {}, ystars: {}, dexMs: 0, frames: [], frame: null, titles: [], keyUp: false, skins: [], skin: {}, quest: defaultQuest(), xp: 0 };
+  return { version: 1, unlocked: 1, records: {}, collection: {}, dex: {}, achievements: {}, totals: emptyTotals(), shop: defaultShop(), daily: defaultDaily(), att: defaultAtt(), ads: defaultAds(), keys: defaultKeys(), dia: 0, name: '', title: null, stages: {}, ystars: {}, dexMs: 0, frames: [], frame: null, titles: [], keyUp: false, skins: [], skin: {}, quest: defaultQuest(), xp: 0, deal: defaultDeal(), buys: defaultBuys() };
 }
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
@@ -140,6 +142,9 @@ export function loadSave(store) {
       att: cleanAtt(data.att),
       quest: cleanQuest(data.quest),
       xp: cleanXp(data.xp), // 계정 경험치(§118)
+      // 오늘의 상점에서 받은 칸, 결제 상품(§119)
+      deal: cleanDeal(data.deal),
+      buys: cleanBuys(data.buys),
       ads: cleanAds(data.ads),
       // 열쇠·다이아·닉네임(§107). 예전 저장은 열쇠 가득
       keys: cleanKeys(data.keys, undefined, data.keyUp === true ? KEY.max + KEY.plus : KEY.max),

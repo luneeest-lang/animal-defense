@@ -194,3 +194,20 @@ export function claimChest(save) {
   if (n.dia) next = addDia(next, n.dia);
   return { save: next, coins: n.coins, dia: n.dia };
 }
+
+// 모두 받기(§119): 받을 수 있는 단계를 모두 받고 점수 상자까지 연다. 받을 게 없으면 null
+export function claimAll(save, rng = Math.random) {
+  const out = { save, count: 0, coins: 0, dia: 0, cards: {}, titles: [] };
+  const add = (r) => { out.save = r.save; out.coins += r.coins; out.dia += r.dia; };
+  for (const { id, count } of claimable(save)) {
+    for (let i = 0; i < count; i++) {
+      const r = claim(out.save, id, rng);
+      add(r);
+      out.count += 1;
+      for (const [k, n] of Object.entries(r.cards)) out.cards[k] = (out.cards[k] ?? 0) + n;
+      if (r.title) out.titles.push(r.title);
+    }
+  }
+  for (let r = claimChest(out.save); r; r = claimChest(out.save)) add(r);
+  return out.save === save ? null : out;
+}

@@ -38,6 +38,9 @@ export function timeLeft(now = new Date()) {
   return `${two(Math.floor(s / 3600))}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
 }
 
+// 이번 주가 끝날 때(월요일 0시)까지 오늘 말고 남은 날
+export const weekDaysLeft = (now = new Date()) => 6 - ((now.getDay() + 6) % 7);
+
 // 대표 신수: 무대 가운데 받침돌에 서고 프로필 그림이 된다
 export const LEAD_KEY = 'td-hero-lead';
 export const leadMythic = (stored) => (stored && Object.hasOwn(MYTHICS, stored) ? stored : 'cheonma');

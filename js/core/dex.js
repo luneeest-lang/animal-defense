@@ -65,6 +65,19 @@ export function levelUp(save, id) {
   };
 }
 
+// 모두 레벨 올리기(§119): 고른 칸을 낮은 레벨부터 카드와 골드가 되는 만큼. 못 올리면 null
+export function levelUpAll(save, ids = DEX_IDS) {
+  let next = save;
+  let count = 0;
+  for (;;) {
+    const ready = ids.map((id) => ({ id, ...dexInfo(next, id) })).filter((x) => x.ready).sort((a, b) => a.level - b.level || a.needCoins - b.needCoins);
+    if (!ready.length) break;
+    next = levelUp(next, ready[0].id);
+    count += 1;
+  }
+  return count ? { save: next, count, spent: save.shop.coins - next.shop.coins } : null;
+}
+
 // 게임에 넘길 도감 레벨 (0레벨은 뺀다)
 export function dexLevels(save) {
   const out = {};

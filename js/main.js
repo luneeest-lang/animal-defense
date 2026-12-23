@@ -8,15 +8,17 @@ import { MYTHICS } from './data/mythics.js';
 import { craftMythic, canFeed, feedGain, feedMythic, snapFeedTarget } from './core/mythics.js';
 import { snapshotGame, restoreGame, isBetweenWaves } from './core/snapshot.js';
 import { resultStats } from './core/stats.js';
-import { clearRewards, addCards, dexLevels, mapIndexOf, levelUp } from './core/dex.js';
+import { clearRewards, addCards, dexLevels, mapIndexOf, levelUp, levelUpAll } from './core/dex.js';
 import { claimStar, claimMilestone } from './core/dexbook.js';
 import { buySkin, wearSkin } from './core/skins.js';
 import { SKINS } from './data/skins.js';
 import { setWornSkins } from './ui/skins.js';
 import { buyFrame, useFrame, buyTitle, pickBox, buyKeyUp, canDiaContinue, diaContinue, DIA2 } from './core/diashop.js';
-import { evaluate as evaluateAchievements, claim as claimAchievement, claimChest, setTitle } from './core/achievements.js';
+import { evaluate as evaluateAchievements, claim as claimAchievement, claimChest, claimAll as claimAllAch, setTitle } from './core/achievements.js';
 import { claimAtt } from './core/attendance.js';
-import { runStats, addQuestRun, claimQuest, claimQuestBonus } from './core/quests.js';
+import { runStats, addQuestRun, touchVisit, claimQuest, claimQuestChest, claimAllQuest } from './core/quests.js';
+import { buyDeal } from './core/deals.js';
+import { claimPass, PAID } from './core/paid.js';
 import { useShopAd, useAttDouble, doubleCoins, canContinue, continueGame, AD, SPEED, fastLeft, useFastAd, speedOf } from './core/ads.js';
 import { gainXp } from './core/account.js';
 import { createAds } from './ui/ads.js';
@@ -226,6 +228,13 @@ function spendDia2(kind, id) {
   hud.refreshShop(save, msg);
 }
 
+// 받거나 산 기록을 저장하고 소리를 낸다
+function keepSave(next) {
+  save = next;
+  hud.showSaveWarning(!writeSave(store, save));
+  sound.play('upgrade');
+}
+
 const hud = createHud(document.getElementById('app'), {
   onSummon: summon,
   onUpgradeAnimal: (id) => {
@@ -244,9 +253,24 @@ const hud = createHud(document.getElementById('app'), {
   // 상점: kind는 card·boost·disc. 무늬는 가진 것이면 고르기
   onShop: (kind, id) => {
     // §107 다이아 탭: 결제는 앱(스토어 결제 연결 뒤)에서만
-    if (kind === 'diapack') { hud.refreshShop(save, t('dia.appOnly')); return; }
+    if (['diapack', 'starter', 'pass'].includes(kind)) { hud.refreshShop(save, t('dia.appOnly')); return; }
     if (kind === 'diafill' || kind === 'diacoins' || kind === 'diabox') { spendDia(kind); return; }
     if (['frame', 'dtitle', 'diapick', 'keyup', 'skin'].includes(kind)) { spendDia2(kind, id); return; }
+    // §119 오늘의 상점 한 칸, 월 회원 하루 보상
+    if (kind === 'deal') {
+      const r = buyDeal(save, todayStr(), Number(id));
+      if (!r || r.fail) { hud.refreshShop(save, r ? t(`deal.fail.${r.fail}`) : ''); return; }
+      const { item } = r;
+      keepSave(r.save);
+      hud.refreshShop(save, t('dia.boxGot', { cards: item.kind === 'gift' ? `🔘${item.n}` : item.kind === 'keys' ? `🔑${item.n}` : `${unitName(item.id)}×${item.n}` }));
+      return;
+    }
+    if (kind === 'passday') {
+      const got = claimPass(save, todayStr());
+      if (got) keepSave(got);
+      hud.refreshShop(save, got ? t('dia.boxGot', { cards: `💎${PAID.pass.dayDia} 🔑${PAID.pass.dayKeys}` }) : '');
+      return;
+    }
     const s = save.shop;
     let next = null;
     let name = '';
@@ -339,6 +363,13 @@ const hud = createHud(document.getElementById('app'), {
     sound.play('upgrade');
     hud.refreshDex(save, id);
   },
+  // 모두 레벨 올리기(§119): 지금 탭의 정령 또는 신수
+  onDexAll: (ids) => {
+    const r = levelUpAll(save, ids);
+    if (!r) return;
+    keepSave(r.save);
+    hud.refreshDex(save, null, t('dex.upAllGot', { n: r.count, coins: r.spent }));
+  },
   // 요괴 별·도감 점수 보상(§110)
   onClaimStar: (id) => {
     const r = claimStar(save, id);
@@ -366,23 +397,16 @@ const hud = createHud(document.getElementById('app'), {
     sound.play('upgrade');
     hud.refreshAtt(save, r);
   },
-  // 오늘의 임무(§114)
-  onClaimQuest: (day, i) => {
-    const r = claimQuest(save, day, i);
+  // 임무(§114, §119). what: claim(한 줄)·chest(점수 상자)·all(모두 받기), kind: day·week
+  onQuest: (what, kind, i) => {
+    const day = todayStr();
+    const r = what === 'all' ? claimAllQuest(save, day, kind) : what === 'chest' ? claimQuestChest(save, day, kind, i) : claimQuest(save, day, kind, i);
     if (!r) return;
-    save = r.save;
-    hud.showSaveWarning(!writeSave(store, save));
-    sound.play('upgrade');
+    keepSave(r.save);
     hud.refreshQuest(save, r);
   },
-  onClaimQuestBonus: (day) => {
-    const r = claimQuestBonus(save, day);
-    if (!r) return;
-    save = r.save;
-    hud.showSaveWarning(!writeSave(store, save));
-    sound.play('upgrade');
-    hud.refreshQuest(save, r);
-  },
+  // 로비에 있는 동안 자정이 지났을 때(§119)
+  onNewDay: () => { if (!game) showMenu(save, menuRunInfo()); },
   // 보상형 광고(§103)
   onAdDouble: async () => {
     if (!resultCoins || resultCoins.doubled) return;
@@ -474,6 +498,12 @@ const hud = createHud(document.getElementById('app'), {
     sound.play('upgrade');
     hud.refreshAch(save, r);
   },
+  onClaimAllAch: () => {
+    const r = claimAllAch(save);
+    if (!r) return;
+    keepSave(r.save);
+    hud.refreshAch(save, r);
+  },
   onClaimChest: () => {
     const r = claimChest(save);
     if (!r) return;
@@ -509,6 +539,9 @@ function afterAction(soundName) {
 }
 
 function showMenu(s, r) {
+  // 오늘 들어온 것을 임무에 센다(§119)
+  const seen = touchVisit(s, todayStr());
+  if (seen !== s) { save = seen; s = seen; hud.showSaveWarning(!writeSave(store, save)); }
   let lead = null;
   try { lead = store.getItem(LEAD_KEY); } catch { /* 저장이 안 되면 천마 */ }
   hud.showMenu(s, r, { ui, lead });
@@ -772,7 +805,7 @@ function finishDaily(won) {
   }
   const ach = evaluateAchievements(save, { game, won, wave, endless: false, daily: true });
   save = ach.save;
-  save = addQuestRun(save, todayStr(), runStats(game, { won, wave }));
+  save = addQuestRun(save, todayStr(), runStats(game, { won, wave, daily: true }));
   const coins = dailyCoins({ wave, won, first: rec.first, achievements: ach.unlocked.length });
   save = addCoins(save, coins.total, save.shop.winDay);
   const level = gainXp(save, wave);

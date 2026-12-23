@@ -22,7 +22,9 @@ import { DEX_IDS, DEX_MAX, DEX_BONUS, dexInfo } from '../core/dex.js';
 import { ATT_DAYS, ATT_MILESTONES, ATT_CYCLE } from '../data/attendance.js';
 import { attInfo } from '../core/attendance.js';
 import { questInfo, questReadyCount } from '../core/quests.js';
-import { QUEST_COINS, QUEST_DIA } from '../data/quests.js';
+import { QUEST_POINT } from '../data/quests.js';
+import { dealInfo, giftReady } from '../core/deals.js';
+import { PAID, cleanBuys, firstDouble, passInfo } from '../core/paid.js';
 import { adsToday, AD, SPEED } from '../core/ads.js';
 import { KEY, DIA, DIA_PACKS, keysNow, keyAdsLeft, shortNum, cleanName, NAME_MAX } from '../core/wallet.js';
 import { setRich, iconize, iconHTML, richText } from './icons.js';
@@ -39,7 +41,7 @@ import { DEX_ENEMIES } from '../data/achLines.js';
 import { playTarget } from './menuPlay.js';
 import { createMenuHero, paintMythic } from './menuHero.js';
 import { waveButton } from './battleHud.js';
-import { focusTarget, newAchCount, dexReadyCount, timeLeft, leadMythic } from './lobby.js';
+import { focusTarget, newAchCount, dexReadyCount, timeLeft, weekDaysLeft, leadMythic } from './lobby.js';
 import { drawMinhwaBoard } from './minhwaBoard.js';
 
 const stars = (n) => '⭐'.repeat(n) + '☆'.repeat(3 - n);
@@ -67,7 +69,7 @@ export function createHud(root, handlers) {
     keyPop: $('key-pop'), keyTitle: $('key-title'), keyNow: $('key-now'), btnKeyAd: $('btn-key-ad'), btnKeyFill: $('btn-key-fill'), btnKeyWait: $('btn-key-wait'), btnCloseKey: $('btn-close-key'), keyMsg: $('key-msg'),
     namePop: $('name-pop'), nameInput: $('name-input'), btnNameOk: $('btn-name-ok'), btnCloseName: $('btn-close-name'), nameHelp: $('name-help'),
     shop: $('shop'), btnShop: $('btn-shop'), btnCloseShop: $('btn-close-shop'), shopTabs: $('shop-tabs'),
-    shopHelp: $('shop-help'), shopList: $('shop-list'), shopMsg: $('shop-msg'), resultCoins: $('result-coins'), dots: $('map-dots'), achDot: root.querySelector('#btn-ach .new-dot'), dexDot: root.querySelector('#btn-dex .new-dot'),
+    shopList: $('shop-list'), shopMsg: $('shop-msg'), resultCoins: $('result-coins'), dots: $('map-dots'), achDot: root.querySelector('#btn-ach .new-dot'), dexDot: root.querySelector('#btn-dex .new-dot'), shopDot: root.querySelector('#btn-shop .new-dot'), btnStarter: $('btn-starter'), btnAchAll: $('btn-ach-all'), btnDexAll: $('btn-dex-all'),
     settings: $('settings'), btnSettings: $('btn-settings'), btnCloseSettings: $('btn-close-settings'), setMusic: $('set-music'), setSound: $('set-sound'),
     dailyBanner: $('daily-banner'), dailyPop: $('daily-pop'), dailyDate: root.querySelector('.daily-date'), dailyRows: root.querySelector('.daily-rows'),
     btnDailyGo: $('btn-daily-go'), btnCloseDaily: $('btn-close-daily'), ruleChip: $('rule-chip'),
@@ -75,9 +77,9 @@ export function createHud(root, handlers) {
     btnMaps: $('btn-maps'), mapPop: $('map-pop'), btnCloseMaps: $('btn-close-maps'), btnMapOk: $('btn-map-ok'),
     leadPop: $('lead-pop'), leadList: $('lead-list'), btnCloseLead: $('btn-close-lead'), btnLead: $('btn-lead'), btnProf: $('btn-prof'),
     leadName: $('lead-name'), profAv: root.querySelector('#btn-prof .prof-av'), btnEndless: $('btn-endless'), btnQuest: $('btn-quest'), questTag: root.querySelector('#btn-quest .rail-tag'), quest: $('quest'), questList: $('quest-list'),
-    questLeft: $('quest-left'), questMsg: $('quest-msg'), btnQuestBonus: $('btn-quest-bonus'), btnCloseQuest: $('btn-close-quest'),
+    questTabs: $('quest-tabs'), questPts: $('quest-pts'), questMsg: $('quest-msg'), btnQuestAll: $('btn-quest-all'), btnCloseQuest: $('btn-close-quest'),
     btnAtt: $('btn-att'), attDot: root.querySelector('#btn-att .rail-dot'), att: $('att'), attGrid: $('att-grid'), attSum: $('att-sum'), attMsg: $('att-msg'),
-    btnAttClaim: $('btn-att-claim'), btnAttAd: $('btn-att-ad'), btnShopAd: $('btn-shop-ad'),
+    btnAttClaim: $('btn-att-claim'), btnAttAd: $('btn-att-ad'),
     continuePop: $('continue-pop'), btnAdContinue: $('btn-ad-continue'), btnDiaContinue: $('btn-dia-continue'), continueText: root.querySelector('#continue-pop .continue-text'), continueMsg: $('continue-msg'), btnContinueNo: $('btn-continue-no'), btnCloseAtt: $('btn-close-att'),
     btnDex: $('btn-dex'), dex: $('dex'), dexList: $('dex-list'), btnCloseDex: $('btn-close-dex'), btnRetry: $('btn-retry'), btnResultMenu: $('btn-result-menu'),
   };
@@ -427,46 +429,70 @@ export function createHud(root, handlers) {
   for (const b of [el.btnLead, el.btnProf, el.leadName]) b.addEventListener('click', openLead);
   el.btnQuest.querySelector('.rail-ico').innerHTML = iconHTML('quest');
   el.btnAtt.querySelector('.rail-ico').innerHTML = iconHTML('calendar');
+  el.btnStarter.querySelector('.rail-ico').innerHTML = iconHTML('gift');
 
-  // 오늘의 임무 창(§114): 임무 3줄(진행 막대·받기), 셋 다 받으면 다이아 단추, 자정까지 남은 시간
+  // 임무 창(§114, §119): 오늘·이번 주 탭, 점수와 상자 셋, 임무 5줄(진행 막대·받기), 모두 받기
   let questSave = null;
   let questDay = null;
+  let questTab = 'day';
   let questTimer = 0;
+  // 받은 것 글자: 카드·골드·다이아
+  const gotText = (r) => [...Object.entries(r.cards ?? {}).map(([id, n]) => `${iconOf(id)}${nameOf(id)}×${n}`), r.coins && `🔘${r.coins}`, r.dia && `💎${r.dia}`].filter(Boolean).join(' ');
   function paintQuestBadge(save, day) {
     const n = questReadyCount(save, day);
     el.questTag.hidden = !n;
     el.questTag.textContent = String(n);
   }
+  const questLeft = () => {
+    const d = questTab === 'week' ? weekDaysLeft() : 0;
+    return t('quest.left', { time: d ? t('quest.dh', { d, h: Number(timeLeft().slice(0, 2)) }) : timeLeft() });
+  };
+  const tickQuest = () => { const n = el.questPts.querySelector('.pts-left b'); if (n) n.textContent = questLeft(); };
+  const chestText = (c) => (c.coins ? `🔘${c.coins}` : c.dia ? `💎${c.dia}` : c.mythic ? `${iconOf('phoenix')}×${c.mythic}` : t('quest.cards', { n: c.spirit }));
   function renderQuest(msg = '') {
-    const info = questInfo(questSave, questDay);
+    const info = questInfo(questSave, questDay, questTab);
+    for (const tab of el.questTabs.children) {
+      const on = tab.dataset.tab === questTab;
+      tab.classList.toggle('on', on);
+      tab.setAttribute('aria-selected', String(on));
+      tab.classList.toggle('has-new', questReadyCount(questSave, questDay, tab.dataset.tab) > 0);
+    }
+    el.questPts.innerHTML = iconize(`<div class="pts-hd"><span>${t(`quest.score.${questTab}`, { n: info.points, max: info.max })}</span><span class="pts-left">⏱<b>${questLeft()}</b></span></div>`
+      + `<div class="pts-track"><i style="width:${(info.points / info.max) * 100}%"></i>`
+      + info.chests.map((c) => `<button type="button" class="pts-chest${c.ready ? ' ready' : ''}${c.got ? ' got' : ''}" style="left:${(c.points / info.max) * 100}%"${c.ready ? '' : ' disabled'}>🎁<small>${chestText(c)}</small></button>`).join('')
+      + '</div>');
+    el.questPts.querySelectorAll('.pts-chest').forEach((b, i) => {
+      b.setAttribute('aria-label', t('quest.chest', { n: info.chests[i].points }));
+      b.addEventListener('click', () => handlers.onQuest?.('chest', questTab, i));
+    });
     el.questList.replaceChildren(...info.list.map((q, i) => {
       const row = document.createElement('div');
       row.className = `ach-row quest-row${q.done && !q.got ? ' ready' : ''}${q.got ? ' done' : ''}`;
+      row.dataset.id = q.id;
+      const pt = t('quest.pt', { n: QUEST_POINT });
       const side = q.got ? '<span class="ach-ok">✔</span>'
-        : q.done ? `<button type="button" class="btn primary ach-claim">${t('ach.claim')}<small>🔘${QUEST_COINS}</small></button>`
-          : `<span class="ach-rw">🔘${QUEST_COINS}</span>`;
+        : q.done ? `<button type="button" class="btn primary ach-claim">${t('ach.claim')}<small>${pt}</small></button>`
+          : `<span class="ach-rw">${pt}</span>`;
       row.innerHTML = iconize(`<span class="ach-icon">${q.icon}</span><div class="ach-info">`
         + `<div class="dex-name">${t(`quest.${q.id}`, { goal: q.goal })}</div>`
         + `<div class="dex-bar"><span style="width:${(q.have / q.goal) * 100}%"></span></div>`
         + `<div class="dex-sub">${q.have}/${q.goal}</div></div>${side}`);
-      row.querySelector('.ach-claim')?.addEventListener('click', () => handlers.onClaimQuest?.(questDay, i));
+      row.querySelector('.ach-claim')?.addEventListener('click', () => handlers.onQuest?.('claim', questTab, i));
       return row;
     }));
-    const got = info.list.filter((q) => q.got).length;
-    setRich(el.btnQuestBonus, info.bonusGot ? t('quest.bonusDone') : info.bonusReady ? t('quest.bonusGo', { dia: QUEST_DIA }) : t('quest.bonus', { dia: QUEST_DIA, n: got }));
-    el.btnQuestBonus.disabled = !info.bonusReady;
-    el.btnQuestBonus.classList.toggle('primary', info.bonusReady);
+    el.btnQuestAll.hidden = !questReadyCount(questSave, questDay, questTab);
     setRich(el.questMsg, msg);
-    setText(el.questLeft, t('quest.left', { time: timeLeft() }));
   }
   function closeQuest() { el.quest.hidden = true; clearInterval(questTimer); }
   el.btnQuest.addEventListener('click', () => {
+    questTab = !questReadyCount(questSave, questDay, 'day') && questReadyCount(questSave, questDay, 'week') ? 'week' : 'day';
     renderQuest();
     el.quest.hidden = false;
     clearInterval(questTimer);
-    questTimer = setInterval(() => setText(el.questLeft, t('quest.left', { time: timeLeft() })), 1000);
+    questTimer = setInterval(tickQuest, 1000);
   });
-  el.btnQuestBonus.addEventListener('click', () => handlers.onClaimQuestBonus?.(questDay));
+  for (const tab of el.questTabs.children) tab.addEventListener('click', () => { questTab = tab.dataset.tab; renderQuest(); });
+  el.btnQuestAll.addEventListener('click', () => handlers.onQuest?.('all', questTab, 0));
   el.btnCloseQuest.addEventListener('click', closeQuest);
   el.quest.addEventListener('click', (e) => { if (e.target === el.quest) closeQuest(); });
 
@@ -518,6 +544,7 @@ export function createHud(root, handlers) {
   const tick = () => {
     const tm = el.dailyBanner.querySelector('.rail-time');
     if (tm) tm.textContent = timeLeft();
+    if (attToday && today() !== attToday) handlers.onNewDay?.(); // 자정이 지나면 임무·출석·오늘의 상점을 새로
   };
 
   // 운 시험 창
@@ -697,7 +724,11 @@ export function createHud(root, handlers) {
     setRich(el.dexSum.querySelector('.dex-msg'), dexMsg);
     dexMsg = '';
     el.dexHelp.hidden = dexTab === 'yokai';
+    el.btnDexAll.hidden = !tabIds().some((id) => dexInfo(dexSave, id).ready);
   }
+  // 모두 레벨 올리기(§119)가 다루는 칸: 지금 탭의 정령 또는 신수
+  const tabIds = () => (dexTab === 'spirits' ? SPIRITS : dexTab === 'mythics' ? BEASTS : []);
+  el.btnDexAll.addEventListener('click', () => handlers.onDexAll?.(tabIds()));
   function dexCard(id) {
     const b = document.createElement('button');
     b.type = 'button';
@@ -731,6 +762,8 @@ export function createHud(root, handlers) {
       b.dataset.pct = String(d.max ? 100 : Math.min(100, Math.round((d.cards / d.needCards) * 100)));
       if (d.ready) { b.classList.add('ready'); b.insertAdjacentHTML('beforeend', '<span class="dex-up">UP</span>'); }
     }
+    // 완성(§119): 최고 레벨 정령·신수, 별 3개를 다 받은 요괴는 금테와 왕관
+    if (yokai ? starInfo(dexSave, id).claimed >= 3 : dexInfo(dexSave, id).max) { b.classList.add('full'); b.insertAdjacentHTML('beforeend', iconize('<span class="dex-crown">👑</span>')); }
     b.append(art, name, lv);
     if (stars) b.append(stars);
     if (!yokai) {
@@ -911,6 +944,9 @@ export function createHud(root, handlers) {
       const n = claimable(achSave).filter((x) => ACHIEVEMENTS.find((a) => a.id === x.id).cat === tab.dataset.tab).length;
       tab.classList.toggle('has-new', n > 0);
     }
+    const all = newAchCount(achSave);
+    el.btnAchAll.hidden = !all;
+    setText(el.btnAchAll, t('ach.claimAll', { count: all }));
     const lines = ACHIEVEMENTS.filter((a) => a.cat === achTab);
     // 받을 수 있는 줄이 위로, 다 받은 줄은 아래로
     const rank = (a) => { const p = progressOf(achSave, a.id); return p.ready ? 0 : p.done ? 2 : 1; };
@@ -935,6 +971,7 @@ export function createHud(root, handlers) {
     }));
     setRich(el.achMsg, msg);
   }
+  el.btnAchAll.addEventListener('click', () => handlers.onClaimAllAch?.());
   for (const tab of el.achTabs.children) tab.addEventListener('click', () => { achTab = tab.dataset.tab; renderAch(); });
   el.btnAch.addEventListener('click', () => {
     // 받을 것이 있는 갈래부터 연다
@@ -948,7 +985,7 @@ export function createHud(root, handlers) {
   // 결과 화면의 업적 달성: 이름과 받은 카드
   // 상점 창(§78): 탭마다 물건 칸. 누르면 handlers.onShop(종류, id)로 사거나(무늬는 고르기) 한다
   let shopSave = null;
-  let shopTab = 'dia';
+  let shopTab = 'best';
   const today = () => new Date().toLocaleDateString('sv-SE');
   const coinText = (n) => `🔘 ${n}`;
 
@@ -1046,10 +1083,7 @@ export function createHud(root, handlers) {
   el.keyPop.addEventListener('click', (e) => { if (e.target === el.keyPop) el.keyPop.hidden = true; });
   // 다이아·엽전 +: 상점 다이아 탭
   function openDiaShop() {
-    shopTab = 'dia';
-    setText(el.shopMsg, '');
-    renderShop();
-    el.shop.hidden = false;
+    openShop('dia');
   }
   el.badgeDia.addEventListener('click', openDiaShop);
   el.badgeCoins.addEventListener('click', openDiaShop);
@@ -1105,128 +1139,191 @@ export function createHud(root, handlers) {
     c.className = 'shop-art disc-art';
     return c;
   }
-  function shopItem({ art, name, desc, price, kind, id, state = null }) {
+  // 상점 한 칸. cur: coins·dia면 값에 아이콘이 붙고 모자라면 흐리게. was: 할인 전 값, flag: 위 딱지, info: 설명 옆 ⓘ를 눌렀을 때 보일 글
+  function shopItem({ art, name, desc = '', price = 0, cur = 'coins', kind, id, state = null, was = 0, flag = '', info = '' }) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'shop-item';
     b.dataset.kind = kind;
     b.dataset.id = id;
-    const coins = shopSave.shop.coins;
     const tag = document.createElement('span');
     tag.className = 'price';
     if (state) {
       b.classList.add(state.cls);
       setText(tag, state.text);
     } else {
-      setText(tag, coinText(price));
-      if (price > coins) b.classList.add('poor');
+      setText(tag, cur === 'dia' ? `💎 ${price}` : coinText(price));
+      if (price > (cur === 'dia' ? shopSave.dia ?? 0 : shopSave.shop.coins)) b.classList.add('poor');
+      if (was) { const s = document.createElement('s'); s.textContent = String(was); tag.prepend(s); }
     }
     const n = document.createElement('b');
     setText(n, name);
-    const d = document.createElement('small');
-    setText(d, desc);
-    b.append(art, n, d, tag);
+    b.append(art, n);
+    if (desc) {
+      const d = document.createElement('small');
+      setText(d, desc);
+      if (info) {
+        const i = document.createElement('span');
+        i.className = 'odds';
+        i.textContent = 'i';
+        i.title = info;
+        i.addEventListener('click', (e) => { e.stopPropagation(); setText(el.shopMsg, info); });
+        d.append(i);
+      }
+      b.append(d);
+    }
+    b.append(tag);
+    if (flag) { const f = document.createElement('span'); f.className = 'flag'; setText(f, flag); b.append(f); }
     // 신수 고르기 상자(§111)는 눌러서 신수 다섯을 펼치고 접는다
     b.addEventListener('click', () => { if (kind === 'diapickOpen') { pickOpen = !pickOpen; renderShop(); return; } handlers.onShop?.(kind, id); });
     return b;
   }
   let pickOpen = false; // 신수 고르기 상자를 펼쳤는지(§111)
-  function renderShop() {
-    if (!shopSave) return;
-    const s = shopSave.shop;
-    for (const tab of el.shopTabs.children) {
-      const on = tab.dataset.tab === shopTab;
-      tab.classList.toggle('on', on);
-      tab.setAttribute('aria-selected', String(on));
+  const shopHead = (title, side = '') => { const h = document.createElement('p'); h.className = 'shop-sec'; h.innerHTML = `<span></span>${side ? '<small></small>' : ''}`; setText(h.firstChild, title); if (side) setText(h.lastChild, side); return h; };
+  const shopIco = (name) => { const a = document.createElement('span'); a.className = 'shop-art shop-ico'; a.innerHTML = iconHTML(name); return a; };
+  const dexPic = (id) => Object.assign(dexArt(id, 48), { className: 'shop-art' });
+  const wearState = (using, owned) => (using ? { cls: 'using', text: t('shop.using') } : owned ? { cls: 'owned', text: t('shop.use') } : null);
+  // 가로로 긴 칸(스타터 묶음·월 회원·광고): 그림, 글, 초록 단추
+  function shopBanner({ cls, art, title, sub, go, id, kind, flag = '', off = false }) {
+    const d = document.createElement('div');
+    d.className = `shop-banner ${cls}`;
+    d.innerHTML = `${flag ? `<span class="flag">${flag}</span>` : ''}<span class="sb-art"></span><div class="sb-main"><b>${title}</b>${iconize(sub)}</div>`;
+    d.querySelector('.sb-art').append(art);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'sb-go';
+    b.id = id;
+    setText(b, go);
+    b.disabled = off;
+    b.addEventListener('click', () => { if (kind === 'ad') { b.disabled = true; handlers.onAdShop?.(today()); } else handlers.onShop?.(kind, ''); });
+    d.append(b);
+    return d;
+  }
+  // 추천(§119): 스타터 묶음, 월 회원, 오늘의 상점 6칸, 광고 골드
+  function shopBest() {
+    const day = today();
+    const out = [];
+    const chips = (list) => `<span class="sb-chips">${list.map((x) => `<span>${x}</span>`).join('')}</span>`;
+    if (!cleanBuys(shopSave.buys).starter) {
+      out.push(shopBanner({ cls: 'starter', art: dexArt('phoenix', 58), title: t('paid.starter'), flag: t('paid.once'), id: 'btn-buy-starter', kind: 'starter', go: PAID.starter.price,
+        sub: chips([`💎${PAID.starter.dia}`, `🔘${PAID.starter.coins.toLocaleString('en-US')}`, t('quest.mythicCards', { n: PAID.starter.mythic })]) }));
     }
-    setText(el.shopHelp, t(`shop.help.${shopTab}`));
-    // 광고 보고 무료 엽전(§103)
-    const shopLeft = adsToday(shopSave, today()).shopLeft;
-    setText(el.btnShopAd, shopLeft ? t('ad.shop', { n: AD.shopCoins, left: shopLeft }) : t('ad.shopDone'));
-    el.btnShopAd.disabled = !shopLeft;
-    let items = [];
-    if (shopTab === 'dia') {
-      // §107 다이아 사기(앱에서만 결제) + 다이아 쓰기
-      const head = (key) => { const h = document.createElement('p'); h.className = 'shop-sec'; setText(h, t(key)); return h; };
-      const ico = (name, n = '') => { const a = document.createElement('span'); a.className = 'shop-art shop-ico'; a.innerHTML = `${iconHTML(name)}${n}`; return a; };
-      const diaItem = ({ art, name, desc, price, kind, id, cost = 0, state = null }) => {
-        const b = shopItem({ art, name, desc, price: 0, kind, id, state: state ?? { cls: 'dia-price', text: price } });
-        if (cost > (shopSave.dia ?? 0)) b.classList.add('poor');
-        return b;
-      };
-      items = [
-        head('dia.buy'),
-        ...DIA_PACKS.map((pk) => diaItem({
-          art: ico('dia'), name: t('dia.pack', { n: pk.dia }), desc: pk.bonus ? t('dia.bonus', { n: pk.bonus }) : '', price: pk.price, kind: 'diapack', id: pk.id,
-        })),
-        head('dia.spend'),
-        diaItem({ art: ico('key'), name: t('dia.fill'), desc: t('dia.fillDesc', { n: keysNow(shopSave).max }), price: `💎 ${DIA.fill}`, cost: DIA.fill, kind: 'diafill', id: 'fill' }),
-        diaItem({ art: ico('yeopjeon'), name: t('dia.coins', { n: DIA.coins }), desc: t('dia.coinsDesc'), price: `💎 ${DIA.coinsCost}`, cost: DIA.coinsCost, kind: 'diacoins', id: 'coins' }),
-        diaItem({ art: ico('gift'), name: t('dia.box'), desc: `${t('dia.boxDesc', { n: DIA.boxCards })}\n${t('dia.odds', { list: Object.entries(boxOdds()).map(([id, p]) => `${mythicName(id)} ${p}%`).join(' · ') })}`, price: `💎 ${DIA.boxCost}`, cost: DIA.boxCost, kind: 'diabox', id: 'box' }),
-        // §111 편의 상품: 신수 고르기 상자(누르면 신수 다섯이 펼쳐진다), 열쇠 최대 +20
-        diaItem({ art: ico('gift'), name: t('dia.pick', { n: DIA2.pickCards }), desc: t('dia.pickDesc'), price: `💎 ${DIA2.pick}`, cost: DIA2.pick, kind: 'diapickOpen', id: 'pick',
-          state: pickOpen ? { cls: 'using', text: '▲' } : null }),
-        ...(pickOpen ? Object.keys(MYTHICS).map((id) => diaItem({
-          art: Object.assign(dexArt(id, 48), { className: 'shop-art' }), name: t('dia.pickOne', { name: mythicName(id), n: DIA2.pickCards }), desc: '', price: `💎 ${DIA2.pick}`, cost: DIA2.pick, kind: 'diapick', id,
-        })) : []),
-        diaItem({ art: ico('key'), name: t('dia.keyUp', { n: DIA2.keyUpN }), desc: t('dia.keyUpDesc', { from: KEY.max, to: KEY.max + DIA2.keyUpN }), price: `💎 ${DIA2.keyUp}`, cost: shopSave.keyUp ? 0 : DIA2.keyUp, kind: 'keyup', id: 'keyup',
-          state: shopSave.keyUp ? { cls: 'owned', text: t('dia.have') } : null }),
-        // §112 신수 겉모습: 색을 바꾼 신수(힘은 그대로). 가진 것은 눌러서 입기·벗기
-        head('dia.skins'),
-        ...Object.entries(SKINS).map(([id, sk]) => {
-          const owned = (shopSave.skins ?? []).includes(id);
-          const art = Object.assign(artCanvas(skinCanvas(id), 48), { className: 'shop-art' });
-          const state = shopSave.skin?.[sk.mythic] === id ? { cls: 'using', text: t('shop.using') } : owned ? { cls: 'owned', text: t('shop.use') } : null;
-          return diaItem({ art, name: t(`skin.${id}`), desc: t('dia.skinDesc', { name: mythicName(sk.mythic) }), price: `💎 ${sk.price}`, cost: owned ? 0 : sk.price, kind: 'skin', id, state });
-        }),
-        // §111 꾸미기·프로필: 사진 테, 칭호
-        head('dia.profile'),
-        ...Object.entries(FRAMES).map(([id, f]) => {
-          const owned = (shopSave.frames ?? []).includes(id);
-          const art = document.createElement('span');
-          art.className = 'shop-art frame-art';
-          art.style.setProperty('--ring1', f.ring[0]); art.style.setProperty('--ring2', f.ring[1]); art.style.setProperty('--glow', f.glow);
-          const state = shopSave.frame === id ? { cls: 'using', text: t('shop.using') } : owned ? { cls: 'owned', text: t('shop.use') } : null;
-          return diaItem({ art, name: t(`frame.${id}`), desc: t('dia.frameDesc'), price: `💎 ${f.price}`, cost: owned ? 0 : f.price, kind: 'frame', id, state });
-        }),
-        ...SHOP_TITLES.map((id) => {
-          const owned = (shopSave.titles ?? []).includes(id);
-          const art = ico('medal');
-          return diaItem({ art, name: t('dia.title', { name: t(`ttl.${id}`) }), desc: t('dia.titleDesc'), price: `💎 ${DIA2.title}`, cost: owned ? 0 : DIA2.title, kind: 'dtitle', id,
-            state: owned ? { cls: 'owned', text: t('dia.have') } : null });
-        }),
-      ];
-    } else if (shopTab === 'cards') {
-      items = DEX_IDS.map((id) => shopItem({
-        art: Object.assign(dexArt(id, 48), { className: 'shop-art' }), name: t('shop.card', { name: nameOf(id) }), desc: t('shop.cardDesc'),
-        price: MYTHICS[id] ? SHOP.cardPrice.mythic : SHOP.cardPrice.animal, kind: 'card', id,
-      }));
-    } else if (shopTab === 'boosts') {
-      items = Object.entries(SHOP.boosts).map(([id, b]) => {
+    const pass = passInfo(shopSave, day);
+    out.push(shopBanner({ cls: 'pass', art: shopIco('dia'), title: t('paid.pass'), id: 'btn-buy-pass', kind: pass.on ? 'passday' : 'pass', off: pass.on && !pass.ready,
+      go: pass.on ? t(pass.ready ? 'ach.claim' : 'deal.got') : PAID.pass.price,
+      sub: `<small>${pass.on ? t('paid.passLeft', { n: pass.left }) : t('paid.passNow', { dia: PAID.pass.dia })}<br>${t('paid.passDay', { days: PAID.pass.days, gift: `<span class="nw">💎${PAID.pass.dayDia} + 🔑${PAID.pass.dayKeys}</span>` })}</small>` }));
+    const head = shopHead(t('deal.title'), `⏱ ${t('deal.left', { time: timeLeft() })}`);
+    head.classList.add('deal-head');
+    out.push(head);
+    out.push(...dealInfo(shopSave, day).map((x, i) => {
+      const got = x.got ? { cls: 'sold', text: t('deal.got') } : null;
+      const common = { kind: 'deal', id: String(i), price: x.price, cur: x.cur, was: x.base, flag: x.off ? `-${x.off}%` : t('deal.daily') };
+      if (x.kind === 'gift') return shopItem({ ...common, art: shopIco('gift'), name: t('deal.gift'), desc: t('dia.coins', { n: x.n }), state: got ?? { cls: 'free', text: t('deal.free') } });
+      if (x.kind === 'keys') return shopItem({ ...common, art: shopIco('key'), name: t('deal.keys', { n: x.n }), desc: t('dia.coinsDesc'), state: got });
+      return shopItem({ ...common, art: dexPic(x.id), name: t('shop.card', { name: nameOf(x.id) }), desc: t('deal.n', { n: x.n }), state: got });
+    }));
+    const left = adsToday(shopSave, day).shopLeft;
+    out.push(shopBanner({ cls: 'ad', art: shopIco('tv'), title: t('ad.shop', { n: AD.shopCoins }), id: 'btn-shop-ad', kind: 'ad', off: !left, go: t('ad.watch'),
+      sub: `<small>${left ? t('ad.shopLeft', { left }) : t('ad.shopDone')}</small>` }));
+    return out;
+  }
+  // 다이아: 사기(앱에서만 결제, 묶음마다 처음 2배), 바꾸기, 신수 카드 상자
+  function shopDia() {
+    const odds = t('dia.odds', { list: Object.entries(boxOdds()).map(([id, p]) => `${mythicName(id)} ${p}%`).join(' · ') });
+    const dia = (o) => shopItem({ cur: 'dia', ...o });
+    return [
+      shopHead(t('dia.buy'), DIA_PACKS.some((pk) => firstDouble(shopSave, pk.id)) ? t('dia.firstHelp') : ''),
+      ...DIA_PACKS.map((pk) => {
+        const two = firstDouble(shopSave, pk.id);
+        return dia({ art: shopIco('dia'), name: two ? `${pk.dia} + ${pk.dia}` : t('dia.pack', { n: pk.dia }), desc: pk.bonus ? t('dia.bonus', { n: pk.bonus }) : '', kind: 'diapack', id: pk.id, state: { cls: 'cash', text: pk.price }, flag: two ? t('dia.first') : '' });
+      }),
+      shopHead(t('dia.spend')),
+      dia({ art: shopIco('key'), name: t('dia.fill'), desc: t('dia.fillDesc', { n: keysNow(shopSave).max }), price: DIA.fill, kind: 'diafill', id: 'fill' }),
+      dia({ art: shopIco('yeopjeon'), name: t('dia.coins', { n: DIA.coins }), desc: t('dia.coinsDesc'), price: DIA.coinsCost, kind: 'diacoins', id: 'coins' }),
+      dia({ art: shopIco('key'), name: t('dia.keyUp', { n: DIA2.keyUpN }), desc: t('dia.keyUpDesc', { from: KEY.max, to: KEY.max + DIA2.keyUpN }), price: DIA2.keyUp, kind: 'keyup', id: 'keyup', state: shopSave.keyUp ? { cls: 'owned', text: t('dia.have') } : null }),
+      shopHead(t('shop.mythicCards')),
+      dia({ art: shopIco('gift'), name: t('dia.box'), desc: t('dia.boxDesc', { n: DIA.boxCards }), info: odds, price: DIA.boxCost, kind: 'diabox', id: 'box' }),
+      dia({ art: shopIco('gift'), name: t('dia.pick'), desc: t('dia.pickDesc', { n: DIA2.pickCards }), price: DIA2.pick, kind: 'diapickOpen', id: 'pick', state: pickOpen ? { cls: 'using', text: '▲' } : null }),
+      ...(pickOpen ? Object.keys(MYTHICS).map((id) => dia({ art: dexPic(id), name: mythicName(id), desc: t('deal.n', { n: DIA2.pickCards }), price: DIA2.pick, kind: 'diapick', id })) : []),
+    ];
+  }
+  // 카드·도움: 판 도움(한 번에 하나만), 정령 카드, 신수 카드
+  function shopCards() {
+    const s = shopSave.shop;
+    const card = (id) => shopItem({ art: dexPic(id), name: nameOf(id), desc: t('deal.n', { n: 1 }), price: MYTHICS[id] ? SHOP.cardPrice.mythic : SHOP.cardPrice.animal, kind: 'card', id });
+    return [
+      shopHead(t('shop.boosts'), t('shop.oneOnly')),
+      ...Object.entries(SHOP.boosts).map(([id, b]) => {
         const art = document.createElement('span');
         art.className = 'shop-art shop-ico';
         setText(art, b.icon);
         const state = s.boost === id ? { cls: 'owned', text: t('shop.ready') } : s.boost ? { cls: 'blocked', text: coinText(b.price) } : null;
         return shopItem({ art, name: boostName(id), desc: boostDesc(id), price: b.price, kind: 'boost', id, state });
-      });
-    } else {
-      items = Object.entries(SHOP.discs).map(([id, d]) => {
-        const owned = s.discs.includes(id);
-        const state = s.disc === id ? { cls: 'using', text: t('shop.using') } : owned ? { cls: 'owned', text: t('shop.use') } : null;
-        return shopItem({ art: discArt(id), name: discName(id), desc: '', price: d.price, kind: 'disc', id, state });
-      });
-    }
-    el.shopList.replaceChildren(...items);
+      }),
+      shopHead(t('shop.spiritCards')), ...SPIRITS.map(card),
+      shopHead(t('shop.mythicCards')), ...BEASTS.map(card),
+    ];
   }
-  el.btnShopAd.addEventListener('click', () => { el.btnShopAd.disabled = true; handlers.onAdShop?.(today()); });
+  // 꾸미기: 신수 겉모습(§112), 사진 테와 칭호(§111), 받침 무늬(§78). 가진 것은 눌러서 쓰기·빼기
+  function shopStyle() {
+    const s = shopSave.shop;
+    const dia = (o) => shopItem({ cur: 'dia', ...o });
+    return [
+      shopHead(t('dia.skins')),
+      ...Object.entries(SKINS).map(([id, sk]) => dia({ art: Object.assign(artCanvas(skinCanvas(id), 48), { className: 'shop-art' }), name: t(`skin.${id}`), price: sk.price, kind: 'skin', id,
+        state: wearState(shopSave.skin?.[sk.mythic] === id, (shopSave.skins ?? []).includes(id)) })),
+      shopHead(t('dia.profile')),
+      ...Object.entries(FRAMES).map(([id, f]) => {
+        const art = document.createElement('span');
+        art.className = 'shop-art frame-art';
+        art.style.setProperty('--ring1', f.ring[0]); art.style.setProperty('--ring2', f.ring[1]); art.style.setProperty('--glow', f.glow);
+        return dia({ art, name: t(`frame.${id}`), price: f.price, kind: 'frame', id, state: wearState(shopSave.frame === id, (shopSave.frames ?? []).includes(id)) });
+      }),
+      ...SHOP_TITLES.map((id) => dia({ art: shopIco('medal'), name: t('dia.title', { name: t(`ttl.${id}`) }), desc: t('dia.titleDesc'), price: DIA2.title, kind: 'dtitle', id,
+        state: (shopSave.titles ?? []).includes(id) ? { cls: 'owned', text: t('dia.have') } : null })),
+      shopHead(t('shop.discs')),
+      ...Object.entries(SHOP.discs).map(([id, d]) => shopItem({ art: discArt(id), name: discName(id), price: d.price, kind: 'disc', id, state: wearState(s.disc === id, s.discs.includes(id)) })),
+    ];
+  }
+  const SHOP_PAGES = { best: shopBest, dia: shopDia, cards: shopCards, style: shopStyle };
+  function renderShop() {
+    if (!shopSave) return;
+    for (const tab of el.shopTabs.children) {
+      const on = tab.dataset.tab === shopTab;
+      tab.classList.toggle('on', on);
+      tab.setAttribute('aria-selected', String(on));
+      if (tab.dataset.tab === 'best') tab.classList.toggle('has-new', shopReady(shopSave));
+    }
+    el.shopList.replaceChildren(...SHOP_PAGES[shopTab]());
+  }
+  // 상점 빨간 점(§119): 오늘의 선물이나 월 회원 보상을 아직 안 받았으면
+  const shopReady = (save) => giftReady(save, today()) || passInfo(save, today()).ready;
+  function paintShopBadge(save) {
+    el.shopDot.hidden = !shopReady(save);
+    el.btnStarter.hidden = cleanBuys(save.buys).starter;
+  }
+  let shopTimer = 0;
+  function openShop(tab) {
+    shopTab = tab;
+    setText(el.shopMsg, '');
+    renderShop();
+    el.shop.hidden = false;
+    el.shopList.scrollTop = 0;
+    clearInterval(shopTimer);
+    shopTimer = setInterval(() => {
+      if (el.shop.hidden) { clearInterval(shopTimer); return; }
+      const n = el.shopList.querySelector('.deal-head small');
+      if (n) setText(n, `⏱ ${t('deal.left', { time: timeLeft() })}`);
+    }, 1000);
+  }
   el.btnAdContinue.addEventListener('click', () => { el.btnAdContinue.disabled = true; handlers.onAdContinue?.(true); });
   el.btnDiaContinue.addEventListener('click', () => { el.btnDiaContinue.disabled = true; handlers.onDiaContinue?.(); });
   el.btnContinueNo.addEventListener('click', () => handlers.onAdContinue?.(false));
-  el.btnShop.addEventListener('click', () => { setText(el.shopMsg, ''); renderShop(); el.shop.hidden = false; });
+  for (const b of [el.btnShop, el.btnStarter]) b.addEventListener('click', () => openShop('best'));
   el.btnCloseShop.addEventListener('click', () => { el.shop.hidden = true; });
   el.shop.addEventListener('click', (e) => { if (e.target === el.shop) el.shop.hidden = true; });
   for (const tab of el.shopTabs.children) {
-    tab.addEventListener('click', () => { shopTab = tab.dataset.tab; setText(el.shopMsg, ''); renderShop(); });
+    tab.addEventListener('click', () => { shopTab = tab.dataset.tab; setText(el.shopMsg, ''); renderShop(); el.shopList.scrollTop = 0; });
   }
 
   function statBadge(node, icon, label, value) {
@@ -1321,6 +1418,7 @@ export function createHud(root, handlers) {
       el.att.hidden = true;
       questSave = save; questDay = today;
       paintQuestBadge(save, today);
+      paintShopBadge(save);
       closeQuest();
       el.mapPop.hidden = true;
       el.leadPop.hidden = true;
@@ -1426,6 +1524,7 @@ export function createHud(root, handlers) {
       paintWallet(save);
       dexSave = save; achSave = save; lobbySave = save;
       paintDexBadge(save);
+      paintShopBadge(save);
       renderShop();
       setText(el.shopMsg, msg);
     },
@@ -1481,12 +1580,13 @@ export function createHud(root, handlers) {
     },
     // 상점 열기(외부에서): 다이아 탭
     openDiaShop() { openDiaShop(); },
-    // 임무 받기 뒤(§114). got: { coins } 또는 { dia }
+    // 임무·상자 받기 뒤(§114, §119). got: { points, coins, dia, cards }
     refreshQuest(save, got) {
       questSave = save; attSave = save; achSave = save; dexSave = save; shopSave = save; lobbySave = save;
       paintWallet(save);
       paintQuestBadge(save, questDay);
-      renderQuest(got.dia ? t('quest.gotDia', { dia: got.dia }) : t('quest.got', { coins: got.coins }));
+      paintDexBadge(save);
+      renderQuest(t('quest.got', { list: [got.points && t('quest.pt', { n: got.points }), gotText(got)].filter(Boolean).join(' ') }));
     },
     refreshAtt(save, got) {
       if (!got) { renderAtt(t('ad.fail')); return; }
@@ -1508,9 +1608,8 @@ export function createHud(root, handlers) {
       paintDexBadge(save);
       let msg = '';
       if (got?.cards) {
-        const extra = [got.coins && `🔘${got.coins}`, got.dia && `💎${got.dia}`].filter(Boolean).join(' ');
-        msg = t('ach.got', { cards: `${Object.entries(got.cards).map(([id, n]) => `${iconOf(id)}${nameOf(id)}×${n}`).join(' ')}${extra ? ` ${extra}` : ''}` });
-        if (got.title) msg += `\n${t('ach.gotTitle', { name: t(`ttl.${got.title}`) })}`;
+        msg = t('ach.got', { cards: gotText(got) });
+        for (const id of got.titles ?? [got.title].filter(Boolean)) msg += `\n${t('ach.gotTitle', { name: t(`ttl.${id}`) })}`;
       } else if (got?.coins || got?.dia) msg = t('ach.gotCoins', got);
       renderAch(msg);
     },

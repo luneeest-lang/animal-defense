@@ -1249,7 +1249,7 @@ html, body { background: #efe3c8; }
 .shop-item.using .price { background: #fff4e0; color: #2f7a3a; box-shadow: 0 0 0 2px #2f7a3a; }
 #shop .transfer-msg { color: var(--seal); text-align: center; }
 #result-coins { margin-bottom: 8px; }
-#shop .sheet-inner { height: min(100%, 620px); display: flex; flex-direction: column; } #shop .shop-grid { overflow-y: auto; align-content: start; flex: 1; padding: 2px; }
+#shop .sheet-inner { height: min(100%, 740px); display: flex; flex-direction: column; } #shop .shop-grid { overflow-y: auto; align-content: start; flex: 1; padding: 2px; }
 
 /* 특성을 더 잘 보이게 (§80): 도감 특성 두 줄 */
 .dex-traits { margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: rgba(42, 36, 32, 0.06); box-shadow: inset 0 0 0 1.5px rgba(42, 36, 32, 0.18); }
@@ -1435,8 +1435,6 @@ html, body { background: #efe3c8; }
 #quest { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 12px; background: rgba(8, 12, 8, 0.75); }
 #quest[hidden] { display: none; }
 #quest .sheet-inner { width: min(100%, 400px); }
-#quest .quest-left { margin: 4px 0 10px; text-align: center; font-weight: 800; color: #7a4a08; }
-#quest .quest-bonus { width: 100%; margin-top: 10px; }
 #quest-msg { min-height: 1.2em; text-align: center; font-weight: 800; color: #7a4a08; }
 .att-claim:disabled { opacity: 0.55; }
 @media (prefers-reduced-motion: reduce) { .att-cell.now { animation: none; } }
@@ -1457,7 +1455,6 @@ html, body { background: #efe3c8; }
 #continue-pop { position: fixed; z-index: 31; }
 .continue-text { margin: 0 0 14px; text-align: center; font-weight: 700; line-height: 1.4; }
 .sheet-inner .btn.ad-btn.big-btn { width: 100%; margin-top: 8px; }
-.shop-ad { display: block; width: 100%; margin: 0 0 8px; padding: 10px 8px; font-size: 0.92rem; }
 #result-coins .ad-btn { display: block; width: 100%; margin-top: 8px; padding: 10px 8px; font-size: 0.95rem; }
 .ad-done { margin: 6px 0 0; text-align: center; font-weight: 800; color: #2a2420; }
 .ad-test { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgba(20, 16, 12, 0.92); }
@@ -1717,4 +1714,83 @@ html, body { font-family: 'Jua', system-ui, -apple-system, "Noto Sans KR", sans-
   #result-level { margin-bottom: 7px; padding: 5px 12px 8px; }
   .rl-row { margin-bottom: 4px; }
   .rl-reward { margin-top: 6px; }
+}
+
+/* §119 상점: 추천 탭의 긴 칸(스타터·월 회원·광고), 할인 딱지, 갈래 제목 */
+#app #shop .shop-grid { gap: 11px 8px; padding: 12px 4px 12px; }
+#app #shop .shop-tab { font-size: 0.86rem; min-width: 0; padding: 0 2px; }
+#app .shop-sec { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin: 8px 0 0; color: #5a2f0a; text-shadow: none; }
+#app .shop-sec small { display: inline-flex; align-items: center; gap: 3px; font-size: 0.76rem; color: #5a2f0a; font-variant-numeric: tabular-nums; }
+#app .shop-sec small .px-icon { width: 14px; height: 14px; }
+#app .shop-item { position: relative; }
+#app .shop-item small { font-size: 0.76rem; min-height: 0; }
+#app .shop-item s { font-size: 0.72rem; color: #4a3208; }
+#app .shop-item .flag, #app .shop-banner .flag {
+  position: absolute; z-index: 2; top: -9px; left: 50%; transform: translateX(-50%); padding: 1px 7px; border-radius: 8px; white-space: nowrap;
+  font-size: 0.68rem; line-height: 1.35; background: #c22f22; color: #fff; box-shadow: 0 0 0 2px #2a1608;
+}
+#app .shop-banner .flag { left: 12px; transform: none; }
+#app .shop-item.free { background: linear-gradient(#f0ffd8, #c5ee9a); border-color: #2f7a3a; }
+#app .shop-item.free .price { background: #2f7a3a; color: #fff; }
+#app .shop-item.sold { opacity: 0.6; }
+#app .shop-item.sold .price { background: #e3d6bb; color: #3a2c1c; }
+.odds { position: relative; display: inline-block; width: 16px; height: 16px; margin-left: 2px; border-radius: 50%; line-height: 16px; text-align: center; font-size: 0.68rem; background: #3a1d06; color: #fff; }
+.odds::after { content: ''; position: absolute; inset: -14px -5px -3px -14px; }
+.nw { white-space: nowrap; }
+#shop .transfer-msg { word-break: keep-all; }
+.shop-banner { grid-column: 1 / -1; position: relative; display: flex; align-items: center; gap: 9px; padding: 9px 10px; border-radius: 16px; color: #3a1d06; box-shadow: 0 0 0 3px #2a1608, 0 3px 0 3px #2a1608; margin-bottom: 3px; }
+.shop-banner.starter { padding-top: 14px; background: linear-gradient(#ffe48f, #f7b23a); }
+.shop-banner.pass { background: linear-gradient(#cfe6ff, #a3cbf8); }
+.shop-banner.ad { padding: 7px 10px; margin-top: 2px; background: linear-gradient(#f0ffd8, #c5ee9a); }
+.sb-art { flex: none; width: 54px; display: grid; place-items: center; }
+.sb-art canvas { width: 58px; height: 58px; image-rendering: pixelated; }
+.shop-banner.ad .sb-art { width: 40px; }
+.shop-banner.ad .shop-ico { width: 40px; height: 40px; }
+.sb-main { flex: 1; min-width: 0; text-align: left; }
+.sb-main > b { display: block; font-size: 1.02rem; line-height: 1.2; font-weight: normal; }
+.sb-main small { display: block; margin-top: 2px; font-size: 0.76rem; line-height: 1.45; word-break: keep-all; }
+.sb-main .px-icon { width: 14px; height: 14px; vertical-align: -2px; }
+.sb-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.sb-chips > span { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; border-radius: 8px; font-size: 0.76rem; white-space: nowrap; background: #fffaf0; box-shadow: inset 0 0 0 1.5px #8a5a24; }
+.sb-go { flex: none; min-width: 58px; min-height: 44px; padding: 4px 10px; border: 0; border-radius: 12px; font: inherit; font-size: 0.92rem; white-space: nowrap; cursor: pointer; touch-action: manipulation; background: linear-gradient(#3f9a2c, #256b16); color: #fff; box-shadow: 0 0 0 2.5px #2a1608, 0 3px 0 2.5px #2a1608; }
+.sb-go:active:not(:disabled) { transform: translateY(2px); }
+.sb-go:disabled { background: #d8ccb2; color: #4d4339; cursor: default; }
+
+/* §119 임무: 점수 막대와 상자 셋, 모두 받기 단추(업적·도감도 같은 단추) */
+#app #quest .sheet-inner { width: min(100%, 420px); }
+.pts { margin: 8px 0; padding: 9px 14px 6px; border-radius: 14px; background: #fffaf0; color: #3a1d06; box-shadow: inset 0 0 0 2px #2a1608; }
+.pts-hd { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 0.86rem; white-space: nowrap; }
+.pts-left { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+.pts-left b { font-weight: normal; }
+.pts-left .px-icon { width: 16px; height: 16px; }
+.pts-track { position: relative; height: 12px; margin: 30px 18px 24px 0; border-radius: 7px; background: #e3d6bb; }
+.pts-track > i { position: absolute; inset: 0 auto 0 0; border-radius: 7px; background: linear-gradient(#ffd34d, #f0a82a); }
+.pts-chest { position: absolute; top: -26px; width: 56px; height: 58px; margin-left: -28px; padding: 0; border: 0; background: none; color: #3a1d06; font: inherit; text-align: center; touch-action: manipulation; }
+.pts-chest > .px-icon { display: block; width: 26px; height: 26px; margin: 0 auto; }
+.pts-chest small { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 2px; font-size: 0.68rem; line-height: 1.2; white-space: nowrap; color: #3a1d06; }
+.pts-chest small .px-icon { width: 13px; height: 13px; }
+.pts-chest.got > .px-icon { filter: grayscale(0.8); opacity: 0.5; }
+.pts-chest.ready { cursor: pointer; }
+.pts-chest.ready > .px-icon { filter: drop-shadow(0 0 4px #ffb300) drop-shadow(0 0 2px #ff8a00); animation: chest-hop 0.9s ease-in-out infinite; }
+@keyframes chest-hop { 50% { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .pts-chest.ready > .px-icon { animation: none; } }
+#app .allget { width: 100%; margin: 8px 0; }
+#app .allget[hidden] { display: none; }
+
+/* §119 도감 완성: 금테와 왕관 */
+#app .dex-card.full { border-color: #a8700f; box-shadow: 0 0 0 3px #ffcf3a, 0 0 9px 2px #ffb300; }
+.dex-crown { position: absolute; z-index: 1; top: 0; left: 3px; }
+.dex-crown .px-icon { width: 20px; height: 20px; }
+
+#app .dex-sum .dex-msg { margin-top: 8px; }
+/* 옆 아이콘이 셋이라(§119) 작은 폰에서는 위로 올리고 줄여 맵 줄에 닿지 않게 */
+@media (max-height: 700px) { #app .rail { top: 40px; } }
+@media (max-height: 600px) {
+  #app .rail { top: 2px; gap: 1px; }
+  #app .rail-btn .rail-ico { width: 42px; height: 42px; }
+  #app .rail-btn .rail-ico .px-icon { width: 25px; height: 25px; }
+  #app .rail-btn .rail-ico canvas { width: 34px; height: 34px; }
+  #app .rail-btn .rail-name { margin-top: 4px; font-size: 0.72rem; }
+  #app .rail-btn .rail-sub { font-size: 0.6rem; }
+  #app .rail-btn .rail-time { top: 31px; font-size: 0.6rem; }
 }
