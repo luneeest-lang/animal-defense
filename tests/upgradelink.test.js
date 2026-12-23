@@ -19,6 +19,7 @@ const mythicAt = (g, type, i) => {
   return t0;
 };
 
+import { TOWERS } from '../js/data/towers.js';
 test('신수마다 강화를 받는 동물은 재료 첫째 동물이다', () => {
   assert.equal(ownerOf('phoenix'), 'eagle');
   assert.equal(ownerOf('haetae'), 'elephant');
@@ -72,6 +73,21 @@ test('강화한 동물은 단계마다 4%로 청년이 되어 소환된다 (강�
   g2.gold = 1e6;
   g2.countdown = 5;
   for (let i = 0; i < 20; i++) assert.equal(summonTower(g2, seq([0.3, 0.5, 0]))?.level ?? 0, 0);
+});
+
+test('정보창 효과 한 줄(§121): 신수·정령 모두 두 언어에 있고 짧다', () => {
+  const n = { slowDuration: 1.5, poisonDuration: 3, burnTime: 3, stunTime: 1, stun: 12, buff: 25, killGold: 2 };
+  for (const lang of ['ko', 'en']) {
+    setLang(lang);
+    for (const id of [...Object.keys(TOWERS), ...Object.keys(MYTHICS)]) {
+      const line = t(`eff.${id}`, n);
+      assert.ok(!line.startsWith('eff.') && !/undefined|NaN/.test(line), `${lang} ${id}`);
+      assert.ok(line.length <= (lang === 'ko' ? 40 : 70), `${lang} ${id} ${line.length}`);
+      if (lang === 'ko') assert.ok(!/요$|다$/.test(line), line);
+      else assert.ok(!/[가-힣]/.test(line), line);
+    }
+  }
+  setLang('ko');
 });
 
 test('정보창·강화 글자가 두 언어에 있다', () => {

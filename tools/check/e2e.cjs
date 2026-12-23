@@ -963,7 +963,7 @@ async function flow(b, label, viewport, locale, url) {
   }
   },
   async () => {
-  // 정보창(§120): 신수 5종과 정령을 눌렀을 때 글이 짧다(신수 4줄, 수치는 2줄 안)
+  // 정보창(§120, §121): 신수 5종과 정령을 누르면 효과 한 줄·수치·능력(특성)이 짧게 나온다
   for (const [loc, w] of [['ko-KR', 320], ['ko-KR', 390], ['en-US', 320], ['en-US', 360]]) {
     const ip = await b.newPage({ viewport: { width: w, height: 740 }, locale: loc });
     const ierr = [];
@@ -981,6 +981,7 @@ async function flow(b, label, viewport, locale, url) {
       Object.keys(MYTHICS).forEach((id, i) => { const m = addTower(g, 'eagle', ...cells[i], 3); Object.assign(m, { type: id, level: 0, mythic: true, stars: i % 4, exp: 0 }); list.push([m.col, m.row]); });
       Object.keys(TOWERS).forEach((id, i) => { const m = addTower(g, id, ...cells[i + 5], 3); list.push([m.col, m.row]); });
       Object.assign(g, { gold: 500, waveNumber: 3, clearedWave: 3, countdown: 60 });
+      Object.keys(TOWERS).forEach((id) => { g.traits[id] = 'b'; });
       g.schedule = { golden: [], missions: [] };
       localStorage.setItem('td-tutorial', 'done');
       localStorage.setItem('td-run-v1', JSON.stringify(snapshotGame(g)));
@@ -1002,7 +1003,7 @@ async function flow(b, label, viewport, locale, url) {
       });
       if (process.env.SHOT) await ip.screenshot({ path: `${process.env.SHOT}/${loc}-${w}-${seen}.png` });
       if (s.open) seen += 1;
-      if (!s.open || s.lines > 3 || s.title > 34) bad.push(s);
+      if (!s.open || s.lines < 3 || s.lines > (loc === 'en-US' ? 6 : 5) || s.title > 34 || /undefined|NaN/.test(s.text)) bad.push(s);
       if (loc === 'en-US') bad.push(...await hangulIn(ip));
       bad.push(...await lowContrast(ip, '#tower-info'));
       if (s.open) await ip.click('#btn-close-info');

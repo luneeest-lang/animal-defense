@@ -632,7 +632,17 @@ export function createHud(root, handlers) {
   }
   const powerLine = (tw) => `${(tw.stars ?? 0) >= MAX_STARS ? '✨' : '🔒'} ${t('info.power', { text: t(`power.${tw.type}`) })}`;
 
-  // 정보창은 꼭 필요한 것만(§120): 이름·별, 수치, 별 3개 능력, 강화. 긴 설명은 도감에 있다
+  // 무슨 효과인지 짧은 한 줄(§121)
+  function effectLine(game, tw) {
+    const s = effectiveStats(game, tw);
+    const r1 = (v) => Math.round(v * 10) / 10;
+    return t(`eff.${tw.type}`, {
+      slowDuration: r1(s.slowDuration), poisonDuration: r1(s.poisonDuration), burnTime: r1(s.burnTime), stunTime: r1(s.stunTime),
+      stun: Math.round(s.stunChance * 100), buff: Math.round((s.buffSpeed - 1) * 100), killGold: s.killGold,
+    });
+  }
+
+  // 정보창은 꼭 필요한 것만(§120): 이름·별, 효과 한 줄, 수치, 특성이나 별 3개 능력, 강화
   function refreshInfo(game) {
     if (!shownTower || !game.towers.includes(shownTower)) {
       shownTower = null;
@@ -645,8 +655,8 @@ export function createHud(root, handlers) {
       ? t('info.mythic', { icon: MYTHICS[tw.type].icon, name: mythicName(tw.type), stars: starText(tw) })
       : t('info.animal', { name: towerName(tw.type), stage: stageName(tw.level), grade: gradeName(gradeOf(tw)) }));
     const trait = !tw.mythic && game.traits[tw.type];
-    const traitLine = trait ? ` · ${TRAITS[tw.type][trait].icon} ${traitName(tw.type, trait)}` : '';
-    setText(el.infoStats, tw.mythic ? `${statsLine(game, tw)}\n${powerLine(tw)}` : statsLine(game, tw) + traitLine);
+    const traitLine = trait ? `\n${TRAITS[tw.type][trait].icon} ${traitName(tw.type, trait)}: ${traitDesc(tw.type, trait)}` : '';
+    setText(el.infoStats, `${effectLine(game, tw)}\n${statsLine(game, tw)}${tw.mythic ? `\n${powerLine(tw)}` : traitLine}`);
     // §92: 신수는 주재료 동물 강화를 받는다는 것을 노란 줄로
     if (tw.mythic) {
       const owner = ownerOf(tw.type);
