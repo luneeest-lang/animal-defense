@@ -85,6 +85,7 @@ export function createSound() {
   let master = null;
   let settings = { music: true, sfx: true };
   let musicWanted = false;
+  let asleep = false; // 앱이 뒤로 가 있는 동안(§122)
   let musicTimer = null;
   let nextNoteAt = 0;
   let step = 0;
@@ -99,7 +100,7 @@ export function createSound() {
       master.gain.value = 0.9;
       master.connect(ctx.destination);
     }
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state !== 'running') ctx.resume?.(); // 아이폰은 전화 뒤에 interrupted가 된다
     syncMusic();
   }
 
@@ -259,7 +260,7 @@ export function createSound() {
   }
 
   function syncMusic() {
-    const on = !!ctx && musicWanted && settings.music;
+    const on = !!ctx && !asleep && musicWanted && settings.music;
     if (on && !musicTimer) {
       nextNoteAt = ctx.currentTime + 0.1;
       musicTimer = setInterval(scheduleMusic, 60);
@@ -271,6 +272,17 @@ export function createSound() {
 
   return {
     unlock,
+    // 앱이 뒤로 가면 소리를 모두 끄고, 돌아오면 다시 켠다
+    sleep() {
+      asleep = true;
+      syncMusic();
+      ctx?.suspend?.();
+    },
+    wake() {
+      asleep = false;
+      if (ctx && ctx.state !== 'running') ctx.resume?.();
+      syncMusic();
+    },
     play,
     playEvents(events) {
       for (const name of soundsFor(events)) play(name);

@@ -1803,3 +1803,32 @@ html, body { font-family: 'Jua', system-ui, -apple-system, "Noto Sans KR", sans-
   :lang(en) #panel .dock-actions .summon-btn .label .px-icon { width: 20px; height: 20px; }
 }
 @media (max-width: 340px) { :lang(en) #panel .dock-actions .summon-btn .label .px-icon { display: none; } }
+
+/* 노치·홈 막대 피하기(§122): 화면을 덮는 창은 안전 영역 안에서만 */
+:is(#shop, #ach, #att, #quest, #dex, #transfer, #result) {
+  padding: calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+}
+/* 전투 화면 맨 아래 여백은 아래 받침 색으로 잇는다 */
+#screen-game { padding-bottom: 0; }
+#panel, .theme-minhwa #panel { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+/* 안전 영역 때문에 로비 가운데가 낮아지면 옆 아이콘을 줄인다 */
+.lobby-stage { container: stage / size; }
+@container stage (max-height: 370px) {
+  #app .rail { top: 40px; gap: 4px; }
+  #app .rail-btn .rail-ico { width: 48px; height: 48px; border-radius: 15px; }
+  #app .rail-btn .rail-ico .px-icon { width: 30px; height: 30px; }
+  #app .rail-btn .rail-ico canvas { width: 40px; height: 40px; }
+  #app .rail-btn .rail-name { margin-top: 5px; }
+  #app .rail-btn .rail-time { top: 36px; }
+}
+@container stage (max-height: 270px) {
+  #app .rail { top: 2px; gap: 1px; }
+  #app .rail-btn .rail-ico { width: 42px; height: 42px; }
+  #app .rail-btn .rail-ico .px-icon { width: 25px; height: 25px; }
+  #app .rail-btn .rail-ico canvas { width: 34px; height: 34px; }
+  #app .rail-btn .rail-name { margin-top: 4px; font-size: 0.72rem; }
+  #app .rail-btn .rail-sub { font-size: 0.6rem; }
+  #app .rail-btn .rail-time { top: 31px; font-size: 0.6rem; }
+}
+#name-pop .ttl-sec { justify-content: center; gap: 6px; }
+html { -webkit-touch-callout: none; }

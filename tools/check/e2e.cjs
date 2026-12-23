@@ -963,6 +963,96 @@ async function flow(b, label, viewport, locale, url) {
   }
   },
   async () => {
+  // 뒤로 가기·앱 내림(§122): 브라우저 뒤로 가기와 앱(Capacitor) 단추 둘 다
+  for (const [loc, native] of [['ko-KR', false], ['en-US', true]]) {
+    const bp = await b.newPage({ viewport: { width: 390, height: 844 }, locale: loc });
+    const berr = [];
+    bp.on('pageerror', (e) => berr.push(e.message));
+    await bp.addInitScript((nat) => {
+      if (location.protocol === 'about:') return;
+      localStorage.setItem('td-tutorial', 'done');
+      if (!localStorage.getItem('td-save-v1')) localStorage.setItem('td-save-v1', JSON.stringify({ version: 1, unlocked: 1, records: {}, collection: {}, dia: 100, att: { last: new Date().toLocaleDateString('sv-SE'), total: 1 } }));
+      if (nat) window.Capacitor = { Plugins: { App: { addListener: (n, f) => { if (n === 'backButton') window.__back = f; }, exitApp: () => { window.__exit = true; } } } };
+    }, native);
+    await bp.goto('about:blank'); await bp.goto(BASE); await bp.waitForTimeout(700);
+    const back = async () => { if (native) await bp.evaluate(() => window.__back()); else await bp.evaluate(() => history.back()); await bp.waitForTimeout(350); };
+    const open = (id) => bp.evaluate((x) => (document.getElementById(x)?.getClientRects().length ?? 0) > 0, id);
+    const got = {};
+    await bp.click('#btn-shop'); await bp.waitForTimeout(200);
+    const shop = await open('shop'); await back(); got.shop = shop && !await open('shop');
+    await bp.click('#btn-settings'); await bp.waitForTimeout(150); await bp.click('#btn-transfer'); await bp.waitForTimeout(150);
+    const tr = await open('transfer'); await back(); got.transfer = tr && !await open('transfer');
+    // 전투: 정보창이 없으면 일시정지, 한 번 더 누르면 계속
+    await bp.click('#btn-play'); await bp.waitForTimeout(500);
+    await back(); got.pause = await open('pause-pop');
+    await back(); got.resume = !await open('pause-pop') && await open('screen-game');
+    // 앱을 내렸다 돌아오면 일시정지 창, 소환한 것까지 저장
+    await bp.click('#btn-summon'); await bp.waitForTimeout(200);
+    await bp.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+    const run = await bp.evaluate(() => JSON.parse(localStorage.getItem('td-run-v1') || 'null'));
+    await bp.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); });
+    await bp.waitForTimeout(300);
+    got.away = run?.towers.length === 1 && await open('pause-pop');
+    // 로비: 끌지 묻는다. 아니오면 그대로
+    await bp.click('#btn-menu'); await bp.waitForTimeout(400);
+    if (await open('confirm')) { await bp.click('#confirm-ok'); await bp.waitForTimeout(300); }
+    await back(); got.ask = await open('confirm');
+    const text = await bp.textContent('#confirm-text');
+    const low = await lowContrast(bp, '#confirm'); const han = loc === 'en-US' ? await hangulIn(bp) : [];
+    await bp.click('#confirm-cancel'); await bp.waitForTimeout(200); got.stay = !await open('confirm') && await open('screen-menu');
+    await back(); await bp.click('#confirm-ok'); await bp.waitForTimeout(500);
+    got.exit = native ? await bp.evaluate(() => window.__exit === true) : bp.url() === 'about:blank';
+    check(`뒤로 가기 ${native ? '앱' : '브라우저'} ${loc}: 창 닫기 → 일시정지 → 계속, 앱을 내리면 저장·일시정지, 로비면 끌지 묻는다`,
+      Object.values(got).every(Boolean) && Object.keys(got).length === 8 && low.length === 0 && han.length === 0 && berr.length === 0, JSON.stringify({ got, text, low, han, berr: berr.slice(0, 2) }));
+    await bp.close();
+  }
+  },
+  async () => {
+  // 노치·홈 막대(§122): 위 54·아래 34를 비우고, 모든 창의 제목·닫기·아래 단추가 그 안에 있다
+  await Promise.all([[360, 740], [390, 844]].map(async ([w, h]) => {
+    const [T, B] = [54, 34];
+    const c = await b.newContext({ viewport: { width: w, height: h }, locale: 'ko-KR' });
+    const np = await c.newPage();
+    const cdp = await c.newCDPSession(np);
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: T, bottom: B, left: 0, right: 0 } });
+    await np.addInitScript(() => {
+      localStorage.setItem('td-tutorial', 'done');
+      if (!localStorage.getItem('td-save-v1')) localStorage.setItem('td-save-v1', JSON.stringify({ version: 1, unlocked: 2, records: { meadow: { bestWave: 30, stars: 3 } }, collection: { squirrel: 6 }, dex: { phoenix: 3 }, dia: 100, att: { last: new Date().toLocaleDateString('sv-SE'), total: 1 } }));
+    });
+    await np.goto(BASE); await np.waitForTimeout(700);
+    const bad = [];
+    const scan = async (root) => bad.push(...await np.evaluate(([root, T, B]) => [...document.querySelectorAll(`${root} button, ${root} input, ${root} h2`)].filter((e) => {
+      const r = e.getBoundingClientRect();
+      if (!r.width || e.closest('[id$=list], .shop-grid, .result-scroll')) return false;
+      return r.top < T - 1 || r.bottom > innerHeight - B + 1;
+    }).map((e) => `${root} ${e.id || e.className || e.tagName}`), [root, T, B]));
+    const env = await np.evaluate(() => { const d = document.createElement('div'); d.style.paddingTop = 'env(safe-area-inset-top)'; document.body.append(d); const v = getComputedStyle(d).paddingTop; d.remove(); return v; });
+    await scan('#screen-menu');
+    // 옆 아이콘이 맵 줄에 가리지 않는다
+    if (await np.evaluate(() => { const top = document.getElementById('btn-maps').getBoundingClientRect().top; return [...document.querySelectorAll('.rail-btn')].some((e) => e.getBoundingClientRect().bottom > top + 1); })) bad.push('옆 아이콘이 가림');
+    for (const [btn, root, close] of [['#btn-shop', '#shop', '#btn-close-shop'], ['#btn-ach', '#ach', '#btn-close-ach'], ['#btn-dex', '#dex', '#btn-close-dex'], ['#btn-quest', '#quest', '#btn-close-quest'], ['#btn-att', '#att', '#btn-close-att'], ['#btn-settings', '#settings', '#btn-close-settings'], ['#btn-maps', '#map-pop', '#btn-close-maps'], ['#btn-lead', '#lead-pop', '#btn-close-lead'], ['#btn-name', '#name-pop', '#btn-close-name']]) {
+      await np.click(btn); await np.waitForTimeout(300); await scan(root);
+      if (process.env.SHOT) await np.screenshot({ path: `${process.env.SHOT}/safe-${w}-${root.slice(1)}.png` });
+      await np.click(close); await np.waitForTimeout(120);
+    }
+    if (process.env.SHOT) await np.screenshot({ path: `${process.env.SHOT}/safe-${w}-lobby.png` });
+    await np.click('#btn-play'); await np.waitForTimeout(600); await scan('#screen-game');
+    if (process.env.SHOT) await np.screenshot({ path: `${process.env.SHOT}/safe-${w}-game.png` });
+    check(`안전 영역 ${w}x${h}: 노치·홈 막대 자리에 단추와 제목이 없다`, env === `${T}px` && bad.length === 0, JSON.stringify({ env, bad: bad.slice(0, 6) }));
+    await c.close();
+  }));
+  // 인터넷 없이(앱 안에서처럼): 바깥 주소를 하나도 부르지 않는다
+  {
+    const op = await b.newPage({ viewport: { width: 390, height: 844 }, locale: 'ko-KR' });
+    const out = [];
+    op.on('request', (r) => { if (!/^(data|blob):/.test(r.url()) && !r.url().startsWith(new URL(BASE).origin)) out.push(r.url()); });
+    await op.addInitScript(() => localStorage.setItem('td-tutorial', 'done'));
+    await op.goto(BASE); await op.waitForTimeout(800); await op.evaluate(() => document.getElementById('btn-play').click()); await op.waitForTimeout(800);
+    check('인터넷 없이: 게임이 바깥 주소를 부르지 않는다', out.length === 0, out.slice(0, 3).join(' '));
+    await op.close();
+  }
+  },
+  async () => {
   // 정보창(§120, §121): 신수 5종과 정령을 누르면 효과 한 줄·수치·능력(특성)이 짧게 나온다
   for (const [loc, w] of [['ko-KR', 320], ['ko-KR', 390], ['en-US', 320], ['en-US', 360]]) {
     const ip = await b.newPage({ viewport: { width: w, height: 740 }, locale: loc });

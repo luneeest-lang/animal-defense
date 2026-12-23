@@ -40,6 +40,7 @@ import { mapToScreen } from './ui/input.js';
 import { newEnemies, loadSeen, saveSeen } from './ui/enemyIntro.js';
 import { initPlatform, sdkStore, createPlayTracker, watchMute } from './platform.js';
 import { createConfirm } from './ui/confirm.js';
+import { attachBack } from './ui/back.js';
 import { LEAD_KEY } from './ui/lobby.js';
 import { runCoins, addCoins, buyCard, buyBoost, buyDisc, selectDisc, takeBoost, applyBoost } from './core/shop.js';
 
@@ -158,7 +159,6 @@ function endTutorial() {
   tutorial = null;
   try { store.setItem(TUTORIAL_KEY, 'done'); } catch { /* 저장이 안 되면 이번 판만 끝낸다 */ }
 }
-let autoPaused = false;
 let held = null; // 운 시험 대박 뒤 잠깐 늦춘 특성 고르기 { game, choice, until }
 let finished = false;
 let lastTs = 0;
@@ -604,7 +604,6 @@ function selectTower(tower) {
 function togglePause() {
   if (!game || game.status !== 'running') return;
   ui.paused = !ui.paused;
-  autoPaused = false;
 }
 
 const towerAt = (col, row) => game.towers.find((t) => t.col === col && t.row === row);
@@ -722,7 +721,6 @@ function enterGame(g) {
   ui.paused = false;
   ui.mythicOpen = false;
   ui.luckOpen = false;
-  autoPaused = false;
   drag = null;
   selectTower(null);
   hud.showGame();
@@ -908,21 +906,32 @@ window.addEventListener('keydown', (e) => {
   else if (e.key === 'm' || e.key === 'M') ui.mythicOpen = !ui.mythicOpen && game.status === 'running';
 });
 
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) {
-    autosave();
-    if (game && game.status === 'running' && !ui.paused) {
-      ui.paused = true;
-      autoPaused = true;
-    }
-  } else {
-    lastTs = performance.now();
-    if (autoPaused) {
-      ui.paused = false;
-      autoPaused = false;
-    }
-  }
+// 앱을 내리거나 전화가 오면(§122): 저장하고, 전투를 멈추고, 소리를 끈다. 돌아오면 일시정지 창에서 이어서 한다
+function goAway() {
+  autosave();
+  drag = null;
+  sound.sleep();
+  // 고르기 창이 떠 있거나 광고를 보는 중이면 이미 멈춰 있다
+  if (game && game.status === 'running' && !ui.asking && !ui.mythicOpen && !ui.luckOpen && !game.cardChoices && !game.traitChoice) ui.paused = true;
+}
+function comeBack() {
+  lastTs = performance.now();
+  sound.wake();
+}
+document.addEventListener('visibilitychange', () => (document.hidden ? goAway() : comeBack()));
+window.addEventListener('pagehide', goAway);
+window.addEventListener('pageshow', (e) => { if (e.persisted) comeBack(); });
+
+attachBack({
+  inGame: () => {
+    if (!game) return false;
+    if (game.status === 'running' && !ui.paused) togglePause();
+    return true;
+  },
+  askExit: () => askConfirm(t('app.exit')),
 });
+// 길게 눌렀을 때 뜨는 브라우저 메뉴 막기(글자 칸은 빼고)
+document.addEventListener('contextmenu', (e) => { if (!e.target.closest?.('input, textarea')) e.preventDefault(); });
 
 // 화면 가로 크기가 크게 바뀌면(회전, 창 크기 조절) 자동 일시정지한다.
 // 모바일 주소창 때문에 세로만 바뀌는 경우는 무시한다.
@@ -931,8 +940,7 @@ window.addEventListener('resize', () => {
   renderer.resize();
   if (Math.abs(window.innerWidth - lastWidth) > 40 && game && game.status === 'running') {
     ui.paused = true;
-    autoPaused = false;
-  }
+    }
   lastWidth = window.innerWidth;
 });
 new ResizeObserver(() => renderer.resize()).observe(document.getElementById('stage'));
