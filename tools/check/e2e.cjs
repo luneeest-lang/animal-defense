@@ -1008,6 +1008,44 @@ async function flow(b, label, viewport, locale, url) {
   }
   },
   async () => {
+  // 휴대폰 앱(§124): 기록은 앱 저장소에도 두고, 브라우저 저장소가 지워져도 남는다. 전투 중에만 화면을 켜 둔다
+  const c = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'ko-KR' });
+  const ap = await c.newPage();
+  const aerr = []; ap.on('pageerror', (e) => aerr.push(e.message));
+  const prefs = new Map(); const lamp = [];
+  await ap.exposeFunction('__get', (k) => prefs.get(k) ?? null);
+  await ap.exposeFunction('__set', (k, v) => { prefs.set(k, v); });
+  await ap.exposeFunction('__del', (k) => { prefs.delete(k); });
+  await ap.exposeFunction('__lamp', (v) => { lamp.push(v); });
+  await ap.addInitScript(() => {
+    window.Capacitor = { Plugins: {
+      App: { addListener: (n, f) => { window.__back = f; }, exitApp() {} },
+      Preferences: { get: async ({ key }) => ({ value: await window.__get(key) }), set: ({ key, value }) => window.__set(key, value), remove: ({ key }) => window.__del(key) },
+      KeepAwake: { keepAwake: () => window.__lamp('on'), allowSleep: () => window.__lamp('off') },
+    } };
+    if (!sessionStorage.getItem('seeded')) {
+      sessionStorage.setItem('seeded', '1');
+      localStorage.setItem('td-tutorial', 'done');
+      localStorage.setItem('td-save-v1', JSON.stringify({ version: 1, unlocked: 2, records: {}, collection: {}, dia: 777, att: { last: new Date().toLocaleDateString('sv-SE'), total: 1 } }));
+    }
+  });
+  const dia = () => ap.evaluate(() => document.getElementById('screen-menu').textContent.includes('777'));
+  const got = {};
+  await ap.goto(BASE); await ap.waitForTimeout(800);
+  got.moved = await dia() && !!prefs.get('td-save-v1') && prefs.get('td-tutorial') === 'done';
+  await ap.click('#btn-play'); await ap.waitForTimeout(500); got.on = lamp.join() === 'on';
+  await ap.evaluate(() => window.__back()); await ap.waitForTimeout(300); got.pauseOff = lamp.join() === 'on,off';
+  await ap.evaluate(() => window.__back()); await ap.waitForTimeout(300); got.again = lamp.join() === 'on,off,on';
+  await ap.click('#btn-summon'); await ap.waitForTimeout(200); await ap.evaluate(() => window.__back()); await ap.waitForTimeout(200);
+  await ap.click('#btn-menu'); await ap.waitForTimeout(400);
+  if (await ap.isVisible('#confirm')) { await ap.click('#confirm-ok'); await ap.waitForTimeout(300); }
+  got.lobbyOff = lamp.at(-1) === 'off';
+  await ap.evaluate(() => localStorage.clear()); await ap.reload(); await ap.waitForTimeout(800);
+  got.kept = await dia() && await ap.evaluate(() => localStorage.getItem('td-save-v1') !== null && localStorage.getItem('td-run-v1') !== null);
+  check('휴대폰 앱: 기록이 앱 저장소에 남고, 전투 중에만 화면을 켜 둔다', Object.values(got).every(Boolean) && aerr.length === 0, JSON.stringify({ got, lamp, aerr: aerr.slice(0, 2) }));
+  await c.close();
+  },
+  async () => {
   // 노치·홈 막대(§122): 위 54·아래 34를 비우고, 모든 창의 제목·닫기·아래 단추가 그 안에 있다
   await Promise.all([[360, 740], [390, 844]].map(async ([w, h]) => {
     const [T, B] = [54, 34];

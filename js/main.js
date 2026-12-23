@@ -39,6 +39,7 @@ import { createTutorialView } from './ui/tutorialView.js';
 import { mapToScreen } from './ui/input.js';
 import { newEnemies, loadSeen, saveSeen } from './ui/enemyIntro.js';
 import { initPlatform, sdkStore, createPlayTracker, watchMute } from './platform.js';
+import { appStore, createAwake } from './nativeApp.js';
 import { createConfirm } from './ui/confirm.js';
 import { attachBack } from './ui/back.js';
 import { LEAD_KEY } from './ui/lobby.js';
@@ -60,15 +61,19 @@ function openStore() {
   }
 }
 
-// CrazyGames에서 열렸으면 SDK를 준비하고(최대 3초) 기록을 SDK 데이터 모듈에 저장한다 (platform.js). 그 밖에는 브라우저 저장소
+// CrazyGames에서 열렸으면 SDK를 준비하고(최대 3초) 기록을 SDK 데이터 모듈에 저장한다 (platform.js).
+// 휴대폰 앱이면 앱 전용 저장소(nativeApp.js), 그 밖에는 브라우저 저장소
 const platform = await initPlatform();
 // 정령 그림(매끈한 원본, ui/pixel.js)을 읽어 둔 뒤에 화면을 굽는다
 await loadSpiritArt();
-const store = platform ? sdkStore(platform, openStore()) : openStore();
+const plugins = window.Capacitor?.Plugins;
+const store = platform ? sdkStore(platform, openStore()) : await appStore(plugins?.Preferences, openStore()) ?? openStore();
 // 사이트가 소리를 끄라고 하면 게임 안 소리 설정과 상관없이 끈다
 let platformMuted = false;
 let adMuted = false; // 광고가 도는 동안 소리 끄기(§103)
-const trackPlay = createPlayTracker(platform);
+const tellSite = createPlayTracker(platform);
+const keepAwake = createAwake(plugins?.KeepAwake);
+const trackPlay = (now) => { tellSite(now); keepAwake(now); };
 
 // 언어: 저장한 선택이 먼저, 없으면 휴대폰(브라우저) 언어가 한국어일 때만 한국어. 화면을 만들기 전에 정한다
 function readLang() {

@@ -1121,3 +1121,9 @@ PC 보조 단축키: 1~5로 동물 선택, 스페이스로 일시정지, ESC로 
 - **서명**: 시험용 열쇠(`app/android/app/test.keystore`)를 저장소에 둔다. 어디서 만들어도 덮어 깔 수 있다. 스토어용 열쇠는 따로 만들고 절대 올리지 않는다(`.gitignore`).
 - **이름·ID를 바꿀 때**: `app/capacitor.config.json`, `app/android/app/build.gradle`(namespace·applicationId), `strings.xml`, `MainActivity.java`의 package와 폴더. ID가 바뀌면 폰에서는 다른 앱이라 시험 기록이 이어지지 않는다.
 - 광고는 아직 시험 광고 화면(3초)이다. AdMob·결제·앱 저장소(Preferences)는 다음 단계.
+
+## 124. 앱: 기록 안전하게 저장, 전투 중 화면 켜 두기
+- 요청(2026-12-23): 둘 다 넣기. §123 앱이 실제 안드로이드 폰에서 켜지는 것은 사용자가 확인했다.
+- **기록**(`js/nativeApp.js` `appStore`): 앱에서는 앱 전용 저장소(Capacitor Preferences)가 기준이다. 켤 때 한 번 읽어 메모리에 두고, 쓰고 지울 때 앱 저장소와 브라우저 저장소에 함께 한다. 앱 저장소에 기록이 없으면(처음, 5초 안에 못 읽음) 브라우저 기록을 옮겨 담는다. 저장하는 키는 `GAME_KEYS`(`js/platform.js`)이고, 새 키를 만들면 여기에 넣는다(안 넣으면 `tests/nativeApp.test.js`가 잡는다). 빠져 있던 대표 신수(`td-hero-lead`)를 넣었다.
+- **화면 켜 두기**(`createAwake`, `@capacitor-community/keep-awake`): 전투가 실제로 도는 동안만. 일시정지·고르기 창·결과·로비에서는 폰 설정대로 꺼진다.
+- 웹에서는 플러그인이 없어 그대로다. 시험용 앱 버전 0.1.1. 전투 규칙은 안 바뀌어 균형 시뮬레이션은 돌리지 않았다.
