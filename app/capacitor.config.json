@@ -1,0 +1,10 @@
+{
+  "appId": "com.luneeest.sinsu",
+  "appName": "쪼꼬미 신수단",
+  "webDir": "www",
+  "backgroundColor": "#efe3c8",
+  "zoomEnabled": false,
+  "plugins": {
+    "SystemBars": { "style": "LIGHT", "initialViewportFitValueHint": "cover" }
+  }
+}

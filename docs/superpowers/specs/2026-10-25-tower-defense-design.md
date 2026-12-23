@@ -1111,3 +1111,13 @@ PC 보조 단축키: 1~5로 동물 선택, 스페이스로 일시정지, ESC로 
 - 길게 눌렀을 때 뜨는 브라우저 메뉴를 막았다(글자 칸은 빼고). 닉네임 창의 칭호 제목이 양쪽으로 벌어진 것도 고쳤다.
 - 검사: 뒤로 가기(브라우저·앱 흉내), 앱 내림, 노치 흉내 360x740·390x844, 바깥 주소를 부르지 않는지. 실제 기기 확인은 앱으로 감싼 뒤에.
 - 전투 규칙은 안 바뀌어 균형 시뮬레이션은 돌리지 않았다.
+
+## 123. 안드로이드 앱(시험용)
+- 요청(2026-12-23): 안드로이드 앱 만들기. 앱 이름과 ID는 스토어에 올리기 직전에 정하기로 해서 지금 값은 임시다(`쪼꼬미 신수단`, `com.luneeest.sinsu`).
+- **폴더**: `app/`(Capacitor 9, 게임 쪽 `package.json`과 따로). `app/www/`와 `app/node_modules/`는 만들어지는 것이라 저장소에 올리지 않는다.
+- **게임 넣기**(`tools/app/build.mjs`): `index.html`·css·js·icons를 `app/www`로 옮기고 `<html data-platform="app">`을 붙인다. CrazyGames SDK 주소는 빼고, 앱에서는 그 연결을 켜지 않는다.
+- **설정**: 세로 고정, 게임으로 표시(큰 화면에서도 세로 고정이 풀리지 않게), 한지 바탕, 어두운 상태 표시줄 글자, 확대 막음. 안드로이드 8(API 26) 이상.
+- **아이콘·첫 화면**(`tools/app/icons.py`): 붉은 테두리는 폰마다 잘리는 모양이 달라 빼고 해태만 가운데 둔다. 첫 화면은 한지 바탕에 해태.
+- **서명**: 시험용 열쇠(`app/android/app/test.keystore`)를 저장소에 둔다. 어디서 만들어도 덮어 깔 수 있다. 스토어용 열쇠는 따로 만들고 절대 올리지 않는다(`.gitignore`).
+- **이름·ID를 바꿀 때**: `app/capacitor.config.json`, `app/android/app/build.gradle`(namespace·applicationId), `strings.xml`, `MainActivity.java`의 package와 폴더. ID가 바뀌면 폰에서는 다른 앱이라 시험 기록이 이어지지 않는다.
+- 광고는 아직 시험 광고 화면(3초)이다. AdMob·결제·앱 저장소(Preferences)는 다음 단계.

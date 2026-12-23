@@ -11,6 +11,7 @@ const INIT_TIMEOUT_MS = 3000;
 // CrazyGames용 파일(tools/promo/single.mjs가 <html data-platform="crazygames">를 붙인다)이거나,
 // CrazyGames 주소(crazygames.com과 그 하위 주소)이거나, 시험용 ?platform=crazygames
 export function isCrazyGames(hostname, search, buildPlatform) {
+  if (buildPlatform === 'app') return false; // 휴대폰 앱(tools/app/build.mjs)
   if (buildPlatform === 'crazygames') return true;
   if (/(^|[?&])platform=crazygames(&|$)/.test(search)) return true;
   return hostname === 'crazygames.com' || hostname.endsWith('.crazygames.com');

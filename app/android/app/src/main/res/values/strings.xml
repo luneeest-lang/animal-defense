@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">쪼꼬미 신수단</string>
+    <string name="title_activity_main">쪼꼬미 신수단</string>
+    <string name="package_name">com.luneeest.sinsu</string>
+    <string name="custom_url_scheme">com.luneeest.sinsu</string>
+</resources>
