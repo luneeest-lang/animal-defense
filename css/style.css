@@ -1794,3 +1794,12 @@ html, body { font-family: 'Jua', system-ui, -apple-system, "Noto Sans KR", sans-
   #app .rail-btn .rail-sub { font-size: 0.6rem; }
   #app .rail-btn .rail-time { top: 31px; font-size: 0.6rem; }
 }
+
+/* 정보창(§120): 짧은 글이 낱말 가운데서 끊기지 않게 */
+#ti-stats { word-break: keep-all; }
+/* 영어 'Summon'은 길어서 좁은 폰에서 옆 단추를 덮었다 */
+@media (max-width: 380px) {
+  :lang(en) #panel .dock-actions .summon-btn .label { font-size: 1.15rem; }
+  :lang(en) #panel .dock-actions .summon-btn .label .px-icon { width: 20px; height: 20px; }
+}
+@media (max-width: 340px) { :lang(en) #panel .dock-actions .summon-btn .label .px-icon { display: none; } }

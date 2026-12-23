@@ -13,7 +13,7 @@ import { ENEMIES } from '../data/enemies.js';
 import { bakeAnimals, bakeMythics, bakeSprites, isSmooth } from './pixel.js';
 import { ENEMY_LOOK } from '../data/sprites.js';
 import { MYTHICS, gradeOf } from '../data/mythics.js';
-import { findMaterials, canCraft, RECIPE_LEVELS, MAX_STARS, STAR_EXP, STAR_DAMAGE, ownerOf, upgradeBonus, boostedMythics } from '../core/mythics.js';
+import { findMaterials, canCraft, RECIPE_LEVELS, MAX_STARS, STAR_EXP, ownerOf, upgradeBonus, boostedMythics } from '../core/mythics.js';
 import {
   t, lang, towerName, enemyTip, mythicName, mythicDesc, unitName, enemyName, bossSkill, mapName, mapPlace, cardName, cardDesc,
   stageName, gradeName, missionLabel, traitName, traitDesc, boostName, boostDesc, discName, ruleName, ruleDesc,
@@ -611,7 +611,7 @@ export function createHud(root, handlers) {
   function statsLine(game, tower) {
     const s = effectiveStats(game, tower);
     const parts = [
-      t('stat.damage', { value: Math.round(s.damage * 10) / 10 }),
+      t('stat.damage', { value: s.damage < 10 ? Math.round(s.damage * 10) / 10 : Math.round(s.damage) }),
       s.range ? t('stat.range', { value: s.range.toFixed(1) }) : t('stat.rangeAll'),
       t('stat.speed', { value: (1 / s.cooldown).toFixed(1) }),
     ];
@@ -619,23 +619,20 @@ export function createHud(root, handlers) {
     if (s.shots) parts.push(t('stat.shots', { value: s.shots }));
     if (s.burnDps) parts.push(t('stat.burn', { value: Math.round(s.burnDps) }));
     if (s.slowFactor) parts.push(t('stat.slow', { value: Math.round((1 - s.slowFactor) * 100) }));
-    if (s.poisonDps) parts.push(t('stat.poison', { value: Math.round(s.poisonDps * 10) / 10 }));
+    if (s.poisonDps) parts.push(t('stat.poison', { value: s.poisonDps < 10 ? Math.round(s.poisonDps * 10) / 10 : Math.round(s.poisonDps) }));
     if (s.bossMult) parts.push(t('stat.boss', { value: s.bossMult }));
     if (!tower.mythic && TOWERS[tower.type].groundOnly) parts.push(t('stat.groundOnly'));
     return parts.join(' · ');
   }
 
-  // 신수 별·경험치·별 3개 능력 (§89)
-  function starLine(tw) {
+  // 신수 별과 먹인 만큼(§89)
+  function starText(tw) {
     const stars = tw.stars ?? 0;
-    const need = stars < MAX_STARS ? STAR_EXP[stars] : 0;
-    const parts = [t('info.stars', { stars, exp: Math.floor(tw.exp ?? 0), need })];
-    if (stars) parts.push(t('info.starDamage', { pct: Math.round(stars * STAR_DAMAGE * 100) }));
-    parts.push(`${stars >= MAX_STARS ? '✨' : '🔒'} ${t('info.power', { text: t(`power.${tw.type}`) })}`);
-    if (stars < MAX_STARS) parts.push(t('info.feedTip'));
-    return `\n${parts.join(' · ')}`;
+    return t('info.stars', { stars, exp: Math.floor(tw.exp ?? 0), need: stars < MAX_STARS ? STAR_EXP[stars] : 0 });
   }
+  const powerLine = (tw) => `${(tw.stars ?? 0) >= MAX_STARS ? '✨' : '🔒'} ${t('info.power', { text: t(`power.${tw.type}`) })}`;
 
+  // 정보창은 꼭 필요한 것만(§120): 이름·별, 수치, 별 3개 능력, 강화. 긴 설명은 도감에 있다
   function refreshInfo(game) {
     if (!shownTower || !game.towers.includes(shownTower)) {
       shownTower = null;
@@ -645,18 +642,16 @@ export function createHud(root, handlers) {
     el.info.hidden = false;
     const tw = shownTower;
     setText(el.infoTitle, tw.mythic
-      ? t('info.mythic', { icon: MYTHICS[tw.type].icon, name: mythicName(tw.type) })
+      ? t('info.mythic', { icon: MYTHICS[tw.type].icon, name: mythicName(tw.type), stars: starText(tw) })
       : t('info.animal', { name: towerName(tw.type), stage: stageName(tw.level), grade: gradeName(gradeOf(tw)) }));
     const trait = !tw.mythic && game.traits[tw.type];
-    const traitLine = trait ? ` · ${TRAITS[tw.type][trait].icon} ${t('info.trait', { name: traitName(tw.type, trait) })}` : '';
-    setText(el.infoStats, tw.mythic ? `${mythicDesc(tw.type)}. ${statsLine(game, tw)}${starLine(tw)}` : statsLine(game, tw) + traitLine);
+    const traitLine = trait ? ` · ${TRAITS[tw.type][trait].icon} ${traitName(tw.type, trait)}` : '';
+    setText(el.infoStats, tw.mythic ? `${statsLine(game, tw)}\n${powerLine(tw)}` : statsLine(game, tw) + traitLine);
     // §92: 신수는 주재료 동물 강화를 받는다는 것을 노란 줄로
     if (tw.mythic) {
       const owner = ownerOf(tw.type);
       const level = game.upgrades[owner] ?? 0;
-      const can = upgradeCost(game, owner) !== null;
-      setText(el.infoLink, t('info.upgradeLink', { name: towerName(owner), level, mythic: mythicName(tw.type), pct: Math.round(upgradeBonus(game, owner) * 100) })
-        + (can ? ` · ${t('info.upgradeTip', { name: towerName(owner) })}` : ''));
+      setText(el.infoLink, t('info.upgradeLink', { name: towerName(owner), level, pct: Math.round(upgradeBonus(game, owner) * 100) }));
     }
     el.infoLink.hidden = !tw.mythic;
     const noSell = !!ruleOf(game).noSell;

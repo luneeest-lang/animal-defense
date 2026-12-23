@@ -963,6 +963,58 @@ async function flow(b, label, viewport, locale, url) {
   }
   },
   async () => {
+  // 정보창(§120): 신수 5종과 정령을 눌렀을 때 글이 짧다(신수 4줄, 수치는 2줄 안)
+  for (const [loc, w] of [['ko-KR', 320], ['ko-KR', 390], ['en-US', 320], ['en-US', 360]]) {
+    const ip = await b.newPage({ viewport: { width: w, height: 740 }, locale: loc });
+    const ierr = [];
+    ip.on('pageerror', (e) => ierr.push(e.message));
+    await ip.goto(BASE); await ip.waitForTimeout(500);
+    const info = await ip.evaluate(async () => {
+      const { MAPS } = await import('./js/data/maps.js');
+      const { createGame, addTower, emptyCells } = await import('./js/core/game.js');
+      const { snapshotGame } = await import('./js/core/snapshot.js');
+      const { MYTHICS } = await import('./js/data/mythics.js');
+      const { TOWERS } = await import('./js/data/towers.js');
+      const g = createGame(MAPS[1]);
+      const cells = emptyCells(g).sort((p, q) => p[1] - q[1]);
+      const list = [];
+      Object.keys(MYTHICS).forEach((id, i) => { const m = addTower(g, 'eagle', ...cells[i], 3); Object.assign(m, { type: id, level: 0, mythic: true, stars: i % 4, exp: 0 }); list.push([m.col, m.row]); });
+      Object.keys(TOWERS).forEach((id, i) => { const m = addTower(g, id, ...cells[i + 5], 3); list.push([m.col, m.row]); });
+      Object.assign(g, { gold: 500, waveNumber: 3, clearedWave: 3, countdown: 60 });
+      g.schedule = { golden: [], missions: [] };
+      localStorage.setItem('td-tutorial', 'done');
+      localStorage.setItem('td-run-v1', JSON.stringify(snapshotGame(g)));
+      return { cols: g.map.cols, rows: g.map.rows, list };
+    });
+    await ip.goto(BASE); await ip.waitForTimeout(600);
+    await ip.click('#btn-continue'); await ip.waitForTimeout(400);
+    const r = await ip.locator('#board').boundingBox();
+    const cell = Math.min((r.width - 12) / info.cols, (r.height - 12) / info.rows);
+    const bad = [];
+    let seen = 0;
+    for (const [c, rr] of info.list) {
+      await ip.mouse.click(r.x + (r.width - cell * info.cols) / 2 + (c + 0.5) * cell, r.y + (r.height - cell * info.rows) / 2 + (rr + 0.5) * cell);
+      await ip.waitForTimeout(120);
+      const s = await ip.evaluate(() => {
+        const e = document.getElementById('ti-stats'); const n = (x) => Math.round(x.clientHeight / parseFloat(getComputedStyle(x).lineHeight));
+        const title = document.getElementById('ti-title');
+        return { open: !document.getElementById('tower-info').hidden, text: `${title.textContent} | ${e.textContent}`, lines: n(e), title: title.getBoundingClientRect().height, link: document.getElementById('ti-link').hidden };
+      });
+      if (process.env.SHOT) await ip.screenshot({ path: `${process.env.SHOT}/${loc}-${w}-${seen}.png` });
+      if (s.open) seen += 1;
+      if (!s.open || s.lines > 3 || s.title > 34) bad.push(s);
+      if (loc === 'en-US') bad.push(...await hangulIn(ip));
+      bad.push(...await lowContrast(ip, '#tower-info'));
+      if (s.open) await ip.click('#btn-close-info');
+    }
+    // 소환 단추 글자가 단추 밖으로 나가지 않는다
+    const spill = await ip.evaluate(() => { const q = document.getElementById('btn-summon'); const o = q.getBoundingClientRect(); return [...q.children].some((e) => { const x = e.getBoundingClientRect(); return x.width && (x.left < o.left + 2 || x.right > o.right - 2); }); });
+    if (spill) bad.push('소환 단추 글자 넘침');
+    check(`정보창 ${loc} ${w}: 신수 5·정령 5 모두 짧게 나오고 읽힌다, 오류 없음`, seen === 10 && bad.length === 0 && ierr.length === 0, JSON.stringify({ seen, bad: bad.slice(0, 4), ierr: ierr.slice(0, 2) }));
+    await ip.close();
+  }
+  },
+  async () => {
   // 신수 먹이기(§89): 정령을 신수 위로 끌어 놓으면 정령이 사라지고 신수의 별·경험치가 오른다
   {
     const fp = await b.newPage({ viewport: { width: 390, height: 844 }, locale: 'ko-KR' });

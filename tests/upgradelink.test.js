@@ -77,9 +77,12 @@ test('강화한 동물은 단계마다 4%로 청년이 되어 소환된다 (강�
 test('정보창·강화 글자가 두 언어에 있다', () => {
   for (const lang of ['ko', 'en']) {
     setLang(lang);
-    const line = t('info.upgradeLink', { name: 'A', level: 3, mythic: 'B', pct: 60 });
+    const line = t('info.upgradeLink', { name: 'A', level: 3, pct: 60 });
     assert.ok(line.includes('60') && !line.startsWith('info.'), lang);
-    assert.ok(!t('info.upgradeTip', { name: 'A' }).startsWith('info.'));
+    // §120: 정보창은 짧게
+    assert.ok(t('info.upgradeLink', { name: lang === 'ko' ? '도토리새' : 'Stone Turtle', level: 5, pct: 100 }).length <= 40);
+    assert.match(t('info.stars', { stars: 1, exp: 20, need: 100 }), /⭐☆☆ 20\/100/);
+    assert.equal(t('info.stars', { stars: 3, exp: 0, need: 0 }), '⭐⭐⭐');
     assert.ok(!t('fx.upgradeBoost', { name: 'B', pct: 20 }).startsWith('fx.'));
     assert.ok(!t('fx.young').startsWith('fx.'));
     if (lang === 'en') assert.ok(!/[가-힣]/.test(line + t('fx.young')));
