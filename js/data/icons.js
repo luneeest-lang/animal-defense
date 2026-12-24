@@ -953,6 +953,27 @@ export const ICONS = {
       '................',
     ],
   },
+  horn: {
+    palette: { K: '#2a2420', R: '#d4512f', r: '#a83a20', W: '#fff4e0', w: '#dccdb0', Y: '#d9a627' },
+    rows: [
+      '................',
+      '..........KK....',
+      '.........KWWK.K.',
+      '.......KKWWWK..K',
+      '.....KKRRWWWK..K',
+      '..KKKRRRRWWWK.K.',
+      '.KYYRRRRRWWWKK..',
+      '.KYYRRRRRWWWK.KK',
+      '.KYYrrrrrwwwK...',
+      '.KYYrrrrrwwwKK..',
+      '..KKKrrrrwwwK.K.',
+      '....KYYKKwwwK..K',
+      '....KYYK.KwwK...',
+      '....KYYK..KK....',
+      '.....KK.........',
+      '................',
+    ],
+  },
   quest: {
     palette: { K: '#2a2420', b: '#a8743e', W: '#fff8e6', G: '#3fa34d', g: '#b9ab90', Y: '#d9a627' },
     rows: [

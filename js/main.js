@@ -38,10 +38,11 @@ import { createTutorial, advance as advanceTutorial, next as nextTutorial, block
 import { createTutorialView } from './ui/tutorialView.js';
 import { mapToScreen } from './ui/input.js';
 import { newEnemies, loadSeen, saveSeen } from './ui/enemyIntro.js';
-import { initPlatform, sdkStore, createPlayTracker, watchMute } from './platform.js';
+import { initPlatform, isCrazyGames, sdkStore, createPlayTracker, watchMute } from './platform.js';
 import { appStore, createAwake } from './nativeApp.js';
 import { createConfirm } from './ui/confirm.js';
 import { attachBack } from './ui/back.js';
+import { showsTitle, createTitle } from './ui/title.js';
 import { LEAD_KEY } from './ui/lobby.js';
 import { runCoins, addCoins, buyCard, buyBoost, buyDisc, selectDisc, takeBoost, applyBoost } from './core/shop.js';
 
@@ -954,6 +955,9 @@ new ResizeObserver(() => renderer.resize()).observe(document.getElementById('sta
 for (const type of ['pointerdown', 'keydown']) window.addEventListener(type, () => sound.unlock());
 
 hud.showSaveWarning(!writeSave(store, save));
+const crazy = isCrazyGames(window.location.hostname, window.location.search, document.documentElement.dataset.platform);
+if (showsTitle({ crazy, automated: navigator.webdriver })) createTitle({ sound, onEnter: () => showMenu(save, menuRunInfo()) });
+else $('title').hidden = true;
 showMenu(save, menuRunInfo());
 
 // 기록 옮기기 창: 이 기기의 코드를 보여 주고, 다른 기기 코드를 합친다(savecode.js)

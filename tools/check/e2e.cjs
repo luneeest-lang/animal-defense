@@ -1008,6 +1008,53 @@ async function flow(b, label, viewport, locale, url) {
   }
   },
   async () => {
+  // 첫 화면(§125): 대문 → 누르면 문이 열리고 로비, 출석 창은 그 뒤에. 창·뒤로 가기·계정 연결 미리보기 (자동 검사 표시를 끄고 본다)
+  await Promise.all([['ko-KR', 390, 844], ['en-US', 360, 640], ['en-US', 390, 844], ['ko-KR', 360, 740]].map(async ([loc, w, h]) => {
+    const c = await b.newContext({ viewport: { width: w, height: h }, locale: loc, hasTouch: true });
+    const tp = await c.newPage(); const err = [];
+    tp.on('pageerror', (e) => err.push(e.message));
+    await tp.addInitScript(() => {
+      Object.defineProperty(navigator, 'webdriver', { get: () => false });
+      window.Capacitor = { Plugins: { App: { addListener: (n, f) => { window.__back = f; }, exitApp() {} } } };
+      localStorage.setItem('td-tutorial', 'done');
+    });
+    const got = {}; const wait = (ms) => tp.waitForTimeout(ms);
+    const cut = (sel) => tp.evaluate((q) => [...document.querySelectorAll(q)].filter((e) => e.offsetParent !== null || e.getClientRects().length).filter((e) => {
+      const r = e.getBoundingClientRect(); return r.left < -1 || r.right > innerWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1 || e.scrollWidth > e.clientWidth + 1;
+    }).map((e) => e.id || e.className || e.textContent), sel);
+    const hits = () => tp.evaluate(() => { const R = (q) => document.querySelector(q).getBoundingClientRect(); const over = (a, d) => a.left < d.right && d.left < a.right && a.top < d.bottom && d.top < a.bottom;
+      return over(R('.title-icons'), R('.title-sign')) || over(R('#title-start span'), R('.title-sign')); });
+    await tp.goto(BASE); await tp.waitForSelector('#title.ready', { timeout: 6000 }).catch(() => {}); await wait(300);
+    got.gate = await tp.isVisible('#title-start') && await tp.isHidden('#att') && await tp.isHidden('#btn-account');
+    got.fits = (await cut('.title-sign, .title-sign span, .title-icons button, #title-ver')).length === 0 && !(await hits());
+    const han = loc === 'en-US' ? await hangulIn(tp) : [];
+    const low = await lowContrast(tp, '#title-start');
+    if (process.env.SHOT) await tp.screenshot({ path: `${process.env.SHOT}/title-${loc}-${w}.png` });
+    await tp.click('#btn-title-news'); await wait(300); got.news = await tp.isVisible('#news');
+    if (process.env.SHOT) await tp.screenshot({ path: `${process.env.SHOT}/title-news-${loc}-${w}.png` });
+    low.push(...await lowContrast(tp, '#news'));
+    await tp.evaluate(() => window.__back()); await wait(150); got.newsBack = await tp.isHidden('#news') && await tp.isVisible('#title');
+    await tp.click('#btn-title-settings'); await wait(300); await tp.click('#btn-transfer'); await wait(200); await tp.click('#btn-close-transfer'); got.settings = true;
+    await tp.evaluate(() => window.__back()); await wait(200); got.exitAsk = await tp.isVisible('#confirm'); await tp.click('#confirm-cancel');
+    await tp.touchscreen.tap(w / 2, h - 20); await wait(350);
+    if (process.env.SHOT) await tp.screenshot({ path: `${process.env.SHOT}/title-open-${loc}-${w}.png` });
+    await wait(1100);
+    got.lobby = await tp.isHidden('#title') && await tp.isVisible('#btn-play'); got.attAfter = await tp.isVisible('#att');
+    await tp.click('#btn-close-att'); await tp.click('#btn-play'); await wait(500); got.play = await tp.isVisible('#screen-game');
+    await tp.goto(`${BASE}?account=1`); await tp.waitForSelector('#title.ready', { timeout: 6000 }).catch(() => {}); await wait(200);
+    got.chip = (await cut('#btn-account')).length === 0;
+    await tp.click('#btn-account'); await wait(500);
+    got.sheet = (await cut('#account .title-logo span, #account-sheet .btn, #account-msg')).length === 0;
+    if (process.env.SHOT) await tp.screenshot({ path: `${process.env.SHOT}/title-account-${loc}-${w}.png` });
+    low.push(...await lowContrast(tp, '#account-sheet')); if (loc === 'en-US') han.push(...await hangulIn(tp));
+    await tp.click('#btn-google'); got.soon = /준비|soon/.test(await tp.textContent('#account-msg'));
+    await tp.click('#btn-guest'); await wait(150); got.guest = await tp.isHidden('#account') && await tp.isVisible('#title');
+    check(`첫 화면 ${loc} ${w}×${h}: 대문 → 로비 → 출석, 새 소식·설정·뒤로 가기, 계정 연결 미리보기`,
+      Object.values(got).every(Boolean) && Object.keys(got).length === 13 && low.length === 0 && han.length === 0 && err.length === 0, JSON.stringify({ got, low, han, err: err.slice(0, 2) }));
+    await c.close();
+  }));
+  },
+  async () => {
   // 휴대폰 앱(§124): 기록은 앱 저장소에도 두고, 브라우저 저장소가 지워져도 남는다. 전투 중에만 화면을 켜 둔다
   const c = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'ko-KR' });
   const ap = await c.newPage();

@@ -1832,3 +1832,62 @@ html, body { font-family: 'Jua', system-ui, -apple-system, "Noto Sans KR", sans-
 }
 #name-pop .ttl-sec { justify-content: center; gap: 6px; }
 html { -webkit-touch-callout: none; }
+
+/* ── 첫 화면: 신수단 대문(§125) ── 시안(390×844) 좌표에 --u를 곱해 그림과 글자 자리를 맞춘다 */
+.title { position: fixed; inset: 0; z-index: 35; overflow: hidden; background: #f3d9a4; text-align: center; user-select: none; -webkit-user-select: none; --u: 1; }
+.title[hidden] { display: none; }
+.title > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#title:not(.ready) > :not(canvas) { visibility: hidden; }
+#title.gone { opacity: 0; transform: scale(1.5); transition: opacity 0.32s ease-in, transform 0.32s ease-in; }
+#title.opening :is(#title-start span, .title-icons, #btn-account, #title-ver) { opacity: 0; transition: opacity 0.15s; }
+.title-logo { position: absolute; left: 0; right: 0; margin: 0; font-size: calc(70px * var(--u)); line-height: 0.98; letter-spacing: -0.01em; }
+.title-logo span {
+  display: block; color: #ffd23f; background: linear-gradient(#fff6b0, #ffd23f 50%, #ff9a1f); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(3px 0 0 #4a2410) drop-shadow(-3px 0 0 #4a2410) drop-shadow(0 3px 0 #4a2410) drop-shadow(0 -3px 0 #4a2410) drop-shadow(0 4px 0 #2a1408);
+}
+:lang(en) .title-logo { font-size: calc(50px * var(--u)); line-height: 1.1; }
+.title-sign {
+  left: 50%; right: auto; bottom: calc(352px * var(--u)); width: calc(282px * var(--u)); height: calc(176px * var(--u)); transform: translateX(-50%);
+  display: grid; align-content: center; border-radius: 14px; background: linear-gradient(#5a3a22, #2e1b0e);
+  box-shadow: 0 0 0 4px #1a0e06, 0 0 0 9px #e8b84a, 0 0 0 13px #1a0e06, 0 10px 0 13px rgba(0, 0, 0, 0.25);
+}
+#title-start { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: none; color: #fff; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#title-start span { position: absolute; left: 0; right: 0; bottom: calc(246px * var(--u)); font-size: calc(29px * var(--u)); text-shadow: var(--ol); animation: title-tap 1.5s ease-in-out infinite; }
+@keyframes title-tap { 50% { transform: scale(1.07); } }
+@media (prefers-reduced-motion: reduce) { #title-start span { animation: none; } }
+.title-icons { position: absolute; top: calc(16px + env(safe-area-inset-top)); left: calc(16px + env(safe-area-inset-left)); display: grid; gap: 14px; }
+.title-icons button {
+  display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 15px; background: linear-gradient(#fff9ea, #ead9b4); cursor: pointer;
+  box-shadow: 0 0 0 2.5px var(--ink), 0 4px 0 2.5px var(--ink);
+}
+.title-icons button:active { transform: translateY(3px); }
+.title-icons .px-icon { width: 30px; height: 30px; display: block; }
+@media (max-height: 760px) { .title-icons { grid-auto-flow: column; } }
+#btn-account {
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: max(calc(40px * var(--u)), calc(env(safe-area-inset-bottom) + 6px)); min-height: 38px; padding: 6px 16px; border: 0; border-radius: 12px;
+  background: #2a1608; color: #fff4d6; font: inherit; font-size: 1rem; white-space: nowrap; cursor: pointer;
+}
+#btn-account[hidden] { display: none; }
+#btn-account b { color: #ffd86a; }
+#title-ver { position: absolute; right: 12px; bottom: calc(8px + env(safe-area-inset-bottom)); color: #3a2212; font-size: 0.8rem; }
+.news-pop ul { margin: 10px 0 4px; padding: 0 0 0 20px; display: grid; gap: 10px; text-align: left; line-height: 1.4; }
+/* 첫 화면에서 연 설정 → 기록 옮기기가 대문 위에 뜨게 */
+#title:not([hidden]) ~ #transfer { z-index: 45; }
+/* 계정 연결: 달밤 + 아래 로그인 판 */
+#account { z-index: 38; background: #1b2540; }
+#account .title-logo { bottom: calc(var(--lift, 280px) + 368px * var(--u)); font-size: calc(66px * var(--u)); }
+:lang(en) #account .title-logo { font-size: calc(54px * var(--u)); }
+#app #btn-close-account { position: absolute; top: calc(14px + env(safe-area-inset-top)); right: calc(14px + env(safe-area-inset-right)); }
+#account-sheet {
+  position: absolute; left: 0; right: 0; bottom: 0; margin: 0 auto; max-width: 480px; display: grid; gap: 15px; padding: 22px 26px calc(16px + env(safe-area-inset-bottom));
+  border-radius: 26px 26px 0 0; background: linear-gradient(#fffaf0, #f0dcb0); box-shadow: 0 0 0 4px #2a1608, inset 0 3px 0 #fff; animation: sheet-up 0.28s ease-out both;
+}
+@keyframes sheet-up { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { #account-sheet { animation: none; } }
+#app #account-sheet .btn { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; margin: 0; border: 0; border-radius: 16px; font-size: 1.25rem; box-shadow: 0 0 0 3px #2a1608, var(--bump); }
+#app #btn-google { background: #fff; color: #2a2420; text-shadow: none; }
+#btn-google i { color: #1a62d6; font: 700 1.35rem Arial, sans-serif; }
+#app #btn-apple { background: linear-gradient(#4b4038, #241c17); color: #fff; text-shadow: none; }
+#account-msg { min-height: 1.3em; margin: 4px 0 0; color: #5a3a22; font-size: 0.9rem; }
+/* 폭 320 폰: 할인 값(원래 값 + 새 값)이 칸을 3px 넘던 것(§125) */
+@media (max-width: 340px) { #app .shop-item .price { gap: 2px; padding: 2px 5px; } }

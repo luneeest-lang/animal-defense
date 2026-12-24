@@ -10,7 +10,7 @@ import { scale2x, crispSize } from './scale2x.js';
 
 // 무대 신수는 크게 보이므로 Scale2x를 두 번 해서 계단을 다듬은 그림을 쓴다(§94). 한 번 만들면 다시 쓴다
 const smooth = {};
-function hdMythic(id) {
+export function hdMythic(id) {
   const key = lookKey(id); // §112 겉모습마다 따로
   if (smooth[key]) return smooth[key];
   const src = mythicLook(id);

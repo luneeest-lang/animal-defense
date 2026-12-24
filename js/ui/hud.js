@@ -70,7 +70,7 @@ export function createHud(root, handlers) {
     namePop: $('name-pop'), nameInput: $('name-input'), btnNameOk: $('btn-name-ok'), btnCloseName: $('btn-close-name'), nameHelp: $('name-help'),
     shop: $('shop'), btnShop: $('btn-shop'), btnCloseShop: $('btn-close-shop'), shopTabs: $('shop-tabs'),
     shopList: $('shop-list'), shopMsg: $('shop-msg'), resultCoins: $('result-coins'), dots: $('map-dots'), achDot: root.querySelector('#btn-ach .new-dot'), dexDot: root.querySelector('#btn-dex .new-dot'), shopDot: root.querySelector('#btn-shop .new-dot'), btnStarter: $('btn-starter'), btnAchAll: $('btn-ach-all'), btnDexAll: $('btn-dex-all'),
-    settings: $('settings'), btnSettings: $('btn-settings'), btnCloseSettings: $('btn-close-settings'), setMusic: $('set-music'), setSound: $('set-sound'),
+    title: $('title'), settings: $('settings'), btnSettings: $('btn-settings'), btnCloseSettings: $('btn-close-settings'), setMusic: $('set-music'), setSound: $('set-sound'),
     dailyBanner: $('daily-banner'), dailyPop: $('daily-pop'), dailyDate: root.querySelector('.daily-date'), dailyRows: root.querySelector('.daily-rows'),
     btnDailyGo: $('btn-daily-go'), btnCloseDaily: $('btn-close-daily'), ruleChip: $('rule-chip'),
     luckPop: $('luck-pop'), luckOdds: root.querySelector('.luck-odds'), btnLuckBet: $('btn-luck-bet'), btnCloseLuck: $('btn-close-luck'),
@@ -1436,8 +1436,8 @@ export function createHud(root, handlers) {
       el.result.hidden = true;
       el.menu.hidden = false;
       renderDaily(save, today);
-      // 그날 처음 로비에 오면 출석 창을 한 번 연다(자동 검사·홍보 촬영 중에는 열지 않는다)
-      if (attInfo(save, today).ready && attAutoDay !== today && !navigator.webdriver) { attAutoDay = today; openAtt(); }
+      // 그날 처음 로비에 오면 출석 창을 한 번 연다(첫 화면이 덮고 있으면 문이 열린 뒤에. 자동 검사·홍보 촬영 중에는 열지 않는다)
+      if (attInfo(save, today).ready && attAutoDay !== today && !navigator.webdriver && el.title.hidden) { attAutoDay = today; openAtt(); }
       el.btnContinue.hidden = !run;
       el.btnPlay.hidden = !!run;
       hero.start();
