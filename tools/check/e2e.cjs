@@ -1008,8 +1008,8 @@ async function flow(b, label, viewport, locale, url) {
   }
   },
   async () => {
-  // 첫 화면(§125): 대문 → 누르면 문이 열리고 로비, 출석 창은 그 뒤에. 창·뒤로 가기·계정 연결 (자동 검사 표시를 끄고 본다)
-  await Promise.all([['ko-KR', 390, 844], ['en-US', 360, 640], ['en-US', 390, 844], ['ko-KR', 360, 740]].map(async ([loc, w, h]) => {
+  // 첫 화면(§125): 대문과 로그인 단추가 한 화면에 → 손님으로 시작하면 문이 열리고 로비, 출석 창은 그 뒤에 (자동 검사 표시를 끄고 본다)
+  await Promise.all([['ko-KR', 390, 844], ['en-US', 360, 640], ['en-US', 390, 844], ['ko-KR', 320, 568]].map(async ([loc, w, h]) => {
     const c = await b.newContext({ viewport: { width: w, height: h }, locale: loc, hasTouch: true });
     const tp = await c.newPage(); const err = [];
     tp.on('pageerror', (e) => err.push(e.message));
@@ -1023,12 +1023,12 @@ async function flow(b, label, viewport, locale, url) {
       const r = e.getBoundingClientRect(); return r.left < -1 || r.right > innerWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1 || e.scrollWidth > e.clientWidth + 1;
     }).map((e) => e.id || e.className || e.textContent), sel);
     const hits = () => tp.evaluate(() => { const R = (q) => document.querySelector(q).getBoundingClientRect(); const over = (a, d) => a.left < d.right && d.left < a.right && a.top < d.bottom && d.top < a.bottom;
-      return over(R('.title-icons'), R('.title-sign')) || over(R('#title-start span'), R('.title-sign')); });
+      return ['#btn-title-news', '#btn-title-settings', '#title-sheet'].some((q) => over(R(q), R('.title-sign'))); });
     await tp.goto(BASE); await tp.waitForSelector('#title.ready', { timeout: 6000 }).catch(() => {}); await wait(300);
-    got.gate = await tp.isVisible('#title-start') && await tp.isHidden('#att') && await tp.isVisible('#btn-account');
-    got.fits = (await cut('.title-sign, .title-sign span, .title-icons button, #title-ver')).length === 0 && !(await hits());
+    got.gate = await tp.isVisible('.title-sign') && await tp.isVisible('#btn-google') && await tp.isVisible('#btn-apple') && await tp.isVisible('#btn-guest') && await tp.isHidden('#att');
+    got.fits = (await cut('.title-sign, .title-sign span, .title-ico, #title-sheet .btn, #account-msg, #title-ver')).length === 0 && !(await hits());
     const han = loc === 'en-US' ? await hangulIn(tp) : [];
-    const low = [...await lowContrast(tp, '#title-start'), ...await lowContrast(tp, '#btn-account')];
+    const low = await lowContrast(tp, '#title-sheet');
     if (process.env.SHOT) await tp.screenshot({ path: `${process.env.SHOT}/title-${loc}-${w}.png` });
     await tp.click('#btn-title-news'); await wait(300); got.news = await tp.isVisible('#news');
     if (process.env.SHOT) await tp.screenshot({ path: `${process.env.SHOT}/title-news-${loc}-${w}.png` });
@@ -1036,21 +1036,15 @@ async function flow(b, label, viewport, locale, url) {
     await tp.evaluate(() => window.__back()); await wait(150); got.newsBack = await tp.isHidden('#news') && await tp.isVisible('#title');
     await tp.click('#btn-title-settings'); await wait(300); await tp.click('#btn-transfer'); await wait(200); await tp.click('#btn-close-transfer'); got.settings = true;
     await tp.evaluate(() => window.__back()); await wait(200); got.exitAsk = await tp.isVisible('#confirm'); await tp.click('#confirm-cancel');
-    await tp.touchscreen.tap(w / 2, h - 20); await wait(350);
+    await tp.click('#btn-google'); got.soon = /준비|soon/.test(await tp.textContent('#account-msg')) && (await cut('#account-msg')).length === 0 && await tp.isVisible('#title');
+    if (loc === 'en-US') han.push(...await hangulIn(tp));
+    await tp.click('#btn-guest'); await wait(350);
     if (process.env.SHOT) await tp.screenshot({ path: `${process.env.SHOT}/title-open-${loc}-${w}.png` });
     await wait(1100);
     got.lobby = await tp.isHidden('#title') && await tp.isVisible('#btn-play'); got.attAfter = await tp.isVisible('#att');
     await tp.click('#btn-close-att'); await tp.click('#btn-play'); await wait(500); got.play = await tp.isVisible('#screen-game');
-    await tp.goto(BASE); await tp.waitForSelector('#title.ready', { timeout: 6000 }).catch(() => {}); await wait(200);
-    got.chip = (await cut('#btn-account')).length === 0;
-    await tp.click('#btn-account'); await wait(500);
-    got.sheet = (await cut('#account .title-logo span, #account-sheet .btn, #account-msg')).length === 0;
-    if (process.env.SHOT) await tp.screenshot({ path: `${process.env.SHOT}/title-account-${loc}-${w}.png` });
-    low.push(...await lowContrast(tp, '#account-sheet')); if (loc === 'en-US') han.push(...await hangulIn(tp));
-    await tp.click('#btn-google'); got.soon = /준비|soon/.test(await tp.textContent('#account-msg'));
-    await tp.click('#btn-guest'); await wait(150); got.guest = await tp.isHidden('#account') && await tp.isVisible('#title');
-    check(`첫 화면 ${loc} ${w}×${h}: 대문 → 로비 → 출석, 새 소식·설정·뒤로 가기, 계정 연결`,
-      Object.values(got).every(Boolean) && Object.keys(got).length === 13 && low.length === 0 && han.length === 0 && err.length === 0, JSON.stringify({ got, low, han, err: err.slice(0, 2) }));
+    check(`첫 화면 ${loc} ${w}×${h}: 대문과 로그인 단추 → 손님으로 시작 → 로비 → 출석, 새 소식·설정·뒤로 가기`,
+      Object.values(got).every(Boolean) && Object.keys(got).length === 10 && low.length === 0 && han.length === 0 && err.length === 0, JSON.stringify({ got, low, han, err: err.slice(0, 2) }));
     await c.close();
   }));
   },

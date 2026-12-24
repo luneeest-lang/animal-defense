@@ -11,15 +11,17 @@ test('첫 화면: 웹게임 사이트와 자동 검사·촬영에서는 바로 �
   assert.equal(showsTitle({ automated: true }), false);
 });
 
-test('계정 연결: 첫 화면에 늘 보인다', () => {
-  assert.match(fs.readFileSync('index.html', 'utf8'), /<button id="btn-account" type="button"><span/);
+test('첫 화면 하나에 대문과 로그인 단추가 함께 있다', () => {
+  const title = fs.readFileSync('index.html', 'utf8').match(/<section id="title"[\s\S]*?<\/section>/)[0];
+  for (const id of ['title-art', 'btn-google', 'btn-apple', 'btn-guest']) assert.ok(title.includes(`id="${id}"`), id);
 });
 
-test('대문 크기: 폭에 맞추되 낮은 화면에서는 줄인다', () => {
-  assert.equal(titleUnit(390, 844), 1);
-  assert.ok(titleUnit(360, 640) < 360 / 390);
-  // 지붕 꼭대기가 화면 안에 있다 (지붕은 밑에서 680)
-  for (const [w, h] of [[320, 568], [360, 640], [390, 844], [430, 932], [768, 1024]]) assert.ok(680 * titleUnit(w, h) < h - 60, `${w}x${h}`);
+test('대문 크기: 로그인 판 위에 지붕까지 다 들어간다', () => {
+  for (const [w, h, sheet, top] of [[320, 568, 215, 0], [360, 640, 215, 0], [390, 844, 270, 54], [430, 932, 300, 59], [768, 1024, 270, 0]]) {
+    const u = titleUnit(w, h, sheet, top);
+    assert.ok(u > 0.5 && u <= w / 390, `${w}x${h} ${u}`);
+    assert.ok(h - sheet - (756 - 164) * u >= top + 24 - 0.01, `${w}x${h}`);
+  }
 });
 
 test('버전: 첫 화면 숫자와 안드로이드 앱 버전이 같다', () => {

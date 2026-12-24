@@ -1,5 +1,5 @@
 // 첫 화면 그림(§125). 390×844 시안 좌표로 그리고 화면 크기에 맞춰 늘린다.
-// paintGate: 신수단 대문(기와지붕·두 짝 문·문지기 해태와 구미호), paintMoon: 계정 연결 화면의 달밤과 천마
+// paintGate: 신수단 대문(지붕 뒤로 뜨는 해·기와지붕·두 짝 문·문지기 해태와 구미호)
 import { bakeAnimals } from './pixel.js';
 import { hdMythic } from './menuHero.js';
 
@@ -43,11 +43,11 @@ function sprite(x, img, cx, foot, s, { flip = false, shadow = true } = {}) {
 export function paintGate(x, box, now, open = 0, still = false) {
   const bob = (i, a) => (still ? 0 : Math.sin(now / 560 + i * 1.7) * a);
   x.fillStyle = down(x, box.t, 700, '#f7e7bd', '#f3d9a4', '#dfc48b'); x.fillRect(box.l, box.t, box.r - box.l, box.b - box.t);
-  dot(x, 312, Math.max(92, box.t + 62), 34, 'rgba(204,66,46,0.9)');
+  dot(x, 195, 200, 53, 'rgba(204,66,46,0.9)');
   const drift = still ? 0 : Math.sin(now / 5200) * 10;
   hills(x, box, (i) => 330 - Math.abs(Math.sin(i / 95 + 0.6)) * 190, 'rgba(70,90,90,0.2)');
   hills(x, box, (i) => 380 - Math.abs(Math.sin(i / 70 + 2)) * 150, 'rgba(60,84,70,0.28)');
-  cloud(x, 78 + drift, 112, 0.8, '#fff6df'); cloud(x, 330 - drift, 156, 0.6, '#fff6df');
+  cloud(x, 24 + drift, 236, 0.7, '#fff6df'); cloud(x, 372 - drift, 226, 0.6, '#fff6df');
   hills(x, box, (i) => 545 + Math.sin(i / 70 + 1) * 16, '#8fae62');
   // 문 안쪽: 열리면 환한 빛
   rounded(x, 62, 300, 266, 372, 4, open ? down(x, 300, 672, '#fffbe6', '#ffe39a') : '#3a2212');
@@ -80,27 +80,4 @@ export function paintGate(x, box, now, open = 0, still = false) {
   sprite(x, hdMythic('gumiho'), 322, 750 + bob(1, 2), 130, { flip: true });
   const A = bakeAnimals();
   ['squirrel', 'penguin', 'elephant'].forEach((id, i) => sprite(x, A[id][0], 155 + i * 42, 746 - Math.abs(bob(i, 5)), 40));
-}
-
-const STARS = (() => { let s = 9; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; return Array.from({ length: 70 }, () => [r(), r() * 0.62, 0.6 + r() * 1.3, 0.25 + r() * 0.6]); })();
-
-// 아래 562가 로그인 판의 윗변
-export function paintMoon(x, box, now, still = false) {
-  const wave = (i, a) => (still ? 0 : Math.sin(now / 620 + i * 1.3) * a);
-  const w = box.r - box.l;
-  x.fillStyle = down(x, box.t, 700, '#1b2540', '#3b4a6b', '#8a7f86', '#2a2f3a'); x.fillRect(box.l, box.t, w, box.b - box.t);
-  STARS.forEach(([a, b, r, o]) => dot(x, box.l + a * w, box.t + b * (562 - box.t), r, `rgba(255,244,214,${o})`));
-  const g = x.createRadialGradient(195, 330, 4, 195, 330, 230); g.addColorStop(0, 'rgba(255,236,180,0.55)'); g.addColorStop(1, 'rgba(255,236,180,0)');
-  x.fillStyle = g; x.fillRect(-40, 95, 470, 470);
-  dot(x, 195, 330, 112, '#fdeebf');
-  for (const [a, b, c] of [[150, 290, 20], [238, 300, 13], [222, 378, 24]]) dot(x, a, b, c, 'rgba(222,190,120,0.35)');
-  hills(x, box, (i) => 480 - Math.abs(Math.sin(i / 88 + 0.9)) * 130, '#4b587a');
-  const d = still ? 0 : Math.sin(now / 5200) * 10;
-  cloud(x, 40 + d, 352, 0.9, '#b9c0d6'); cloud(x, 350 - d, 300, 0.75, '#aab2cb');
-  hills(x, box, (i) => 505 + Math.sin(i / 62 + 2.4) * 26, '#39465f');
-  sprite(x, hdMythic('cheonma'), 195, 444 + wave(0, 4), 216, { shadow: false });
-  cloud(x, 195, 446, 1.35, '#e9ecf4');
-  hills(x, box, (i) => 538 + Math.sin(i / 62 + 1.2) * 10, '#2f4b3a');
-  const A = bakeAnimals();
-  ['squirrel', 'penguin', 'elephant', 'eagle', 'snake'].forEach((id, i) => sprite(x, A[id][i === 2 ? 2 : 1], 43 + i * 76, 551 - Math.abs(wave(i, 4)), 68));
 }
