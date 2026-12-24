@@ -819,15 +819,19 @@ export function createHud(root, handlers) {
     return wrap;
   }
   const box = (title, html) => `<div class="dd-box"><b class="dd-title">${title}</b>${html}</div>`;
+  let dexScroll = 0;
   function openDexDetail(id) {
     const yokai = dexTab === 'yokai';
     const d = el.dexDetail;
+    const scroller = el.dex.querySelector('.dex-inner');
+    if (!el.dexList.hidden) dexScroll = scroller.scrollTop;
     d.replaceChildren();
     const back = document.createElement('button');
     back.type = 'button';
     back.className = 'btn dd-back';
     setText(back, t('dex.back'));
-    back.addEventListener('click', () => { d.hidden = true; el.dexList.hidden = false; el.dexSum.hidden = false; el.dexTabs.hidden = false; el.dexHelp.hidden = yokai; });
+    // 별을 받거나 레벨을 올렸을 수 있으니 목록을 새로 그리고(§127), 보던 자리로 돌아간다
+    back.addEventListener('click', () => { el.dexSum.hidden = false; el.dexTabs.hidden = false; renderDex(); scroller.scrollTop = dexScroll; });
     const head = document.createElement('div');
     head.className = 'dd-head';
     const seen = yokai ? killsOf(id) > 0 : countOf(id) > 0;
@@ -902,7 +906,7 @@ export function createHud(root, handlers) {
     el.dexTabs.hidden = true;
     el.dexHelp.hidden = true;
     d.hidden = false;
-    el.dex.querySelector('.dex-inner').scrollTop = 0;
+    scroller.scrollTop = 0;
   }
   for (const tab of el.dexTabs.children) tab.addEventListener('click', () => { dexTab = tab.dataset.tab; renderDex(); });
   el.btnDex.addEventListener('click', () => {

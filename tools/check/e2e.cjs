@@ -704,13 +704,17 @@ async function flow(b, label, viewport, locale, url) {
     await xp.click('.dd-star-claim'); await xp.waitForTimeout(150);
     await xp.click('.dd-star-claim'); await xp.waitForTimeout(150);
     const afterStar = await sv();
+    // §127 받고 목록으로 돌아오면 빨간 별표가 사라지고 받은 별·점수가 바로 보인다
+    await xp.click('.dd-back'); await xp.waitForTimeout(100);
+    const back = await xp.evaluate(() => ({ ready: document.querySelectorAll('#dex-list .dex-card.ready, #dex-list .dex-up').length, on: document.querySelectorAll('#dex-list [data-id="boss"] .ys.on').length, score: document.querySelector('.dex-score b').textContent.replace(/\D/g, '') }));
+    await xp.click('#dex-list .dex-card[data-id="boss"]'); await xp.waitForTimeout(150);
     const lowY = await lowContrast(xp, '#dex');
     const han = loc === 'en-US' ? await hangulIn(xp) : [];
     await xp.click('#btn-close-dex'); await xp.waitForTimeout(150);
-    check(`도감 넓히기 ${label}: 단계 칸 20개(연 칸 4), 점수 보상 🔘150, 보스 별 2개(정령 카드·💎2), 글자가 읽힌다, 오류 없음`,
-      dot && cells === 20 && open === 4 && afterMs.dexMs === 1 && afterMs.shop.coins === 150 && msMsg.length > 0 && readyCards === 1
+    check(`도감 넓히기 ${label}: 단계 칸 20개(연 칸 4), 점수 보상 🔘150, 보스 별 2개(정령 카드·💎2), 돌아오면 별표가 사라진다, 글자가 읽힌다, 오류 없음`,
+      dot && cells === 20 && open === 4 && afterMs.dexMs === 1 && afterMs.shop.coins === 150 && msMsg.length > 0 && readyCards === 1 && back.ready === 0 && back.on === 2 && back.score === '28'
         && afterStar.ystars.boss === 2 && afterStar.shop.coins === 150 && afterStar.dia === 2 && Object.values(afterStar.collection).reduce((x, y) => x + y, 0) === 1 && lowS.length === 0 && lowY.length === 0 && han.length === 0 && xerr.length === 0,
-      JSON.stringify({ dot, cells, open, ms: afterMs.dexMs, c1: afterMs.shop.coins, msMsg, readyCards, ys: afterStar.ystars, c2: afterStar.shop.coins, dia: afterStar.dia, cards: afterStar.collection, lowS, lowY, han, xerr: xerr.slice(0, 2) }));
+      JSON.stringify({ dot, cells, open, ms: afterMs.dexMs, c1: afterMs.shop.coins, msMsg, readyCards, back, ys: afterStar.ystars, c2: afterStar.shop.coins, dia: afterStar.dia, cards: afterStar.collection, lowS, lowY, han, xerr: xerr.slice(0, 2) }));
     await xp.close();
   }
   },
