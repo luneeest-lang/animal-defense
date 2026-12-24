@@ -232,16 +232,21 @@ async function flow(b, label, viewport, locale, url) {
     const attAdGone = await ap.isHidden('#btn-att-ad');
     await ap.click('#btn-close-att'); await ap.waitForTimeout(150);
     check(`광고 ${loc}: 출석 한 번 더 받기 → 신수 카드·골드 225 더, 단추 사라짐`, attAd && adAfter.coins === 850 && adAfter.beasts === 2 && attAdGone && lowAd.length === 0, JSON.stringify({ attAd, adAfter, attAdGone, lowAd }));
-    // §103 광고: 상점 무료 골드 50, 남은 횟수 5 → 4
+    // §128 광고 보고 오늘의 상점 새로고침: 선물 말고 5칸이 바뀌고, 골드는 그대로, 남은 횟수 5 → 4
     await ap.click('#btn-shop'); await ap.waitForTimeout(250);
-    const lowShop = await lowContrast(ap, '#btn-shop-ad');
-    await ap.click('#btn-shop-ad');
+    const dealNames = () => ap.evaluate(() => [...document.querySelectorAll('.shop-item[data-kind="deal"] b')].map((e) => e.textContent));
+    const dealsWere = await dealNames();
+    const lowShop = await lowContrast(ap, '#btn-shop-roll');
+    await ap.click('.shop-item[data-kind="deal"][data-id="0"]'); await ap.waitForTimeout(150);
+    await ap.click('#btn-shop-roll');
     await ap.waitForSelector('#ad-test', { state: 'detached', timeout: 5000 }).catch(() => {});
     await ap.waitForTimeout(300);
-    const shopAfter = await ap.evaluate(() => JSON.parse(localStorage.getItem('td-save-v1')).shop.coins);
-    const shopText = await ap.textContent('.shop-banner.ad small');
+    const shopAfter = await ap.evaluate(() => { const s = JSON.parse(localStorage.getItem('td-save-v1')); return { coins: s.shop.coins, deal: s.deal }; });
+    const shopText = await ap.textContent('.shop-banner.roll small');
+    const dealsNow = await dealNames();
+    const dealsNew = [1, 2, 3, 4].every((i) => dealsNow[i] !== dealsWere[i]) && await ap.locator('.shop-item[data-kind="deal"].sold, .shop-item[data-kind="deal"] .sold').count() === 1;
     const hanShop = loc === 'en-US' ? await hangulIn(ap) : [];
-    check(`광고 ${loc}: 상점 무료 골드 +75, 남은 횟수 4, 글자가 읽힌다, 오류 없음`, shopAfter === 925 && /4/.test(shopText) && lowShop.length === 0 && hanShop.length === 0 && aerr.length === 0, JSON.stringify({ shopAfter, shopText, lowShop, hanShop, aerr }));
+    check(`광고 ${loc}: 오늘의 상점 새로고침 → 카드 4칸이 바뀜, 받은 선물은 그대로, 남은 횟수 4, 글자가 읽힌다, 오류 없음`, shopAfter.coins === 925 && shopAfter.deal.roll === 1 && shopAfter.deal.got === 1 && dealsNew && /4/.test(shopText) && lowShop.length === 0 && hanShop.length === 0 && aerr.length === 0, JSON.stringify({ shopAfter, dealsWere, dealsNow, shopText, lowShop, hanShop, aerr }));
     await ap.close();
   }
   const playBefore = await m.textContent('#btn-play');

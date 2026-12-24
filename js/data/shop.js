@@ -24,6 +24,7 @@ export const SHOP = {
     mythicN: 1, // 신수 카드 (골드)
     mythicDia: { n: 2, price: 48 }, // 신수 카드 (다이아)
     keys: { n: 20, price: 12 }, // 열쇠 (다이아)
+    rolls: 5, // 광고 보고 새로고침, 하루 횟수(§128)
   },
   // 꾸미기: 동물 발밑 받침 원판 무늬 (ui/render.js drawBaseDisc)
   discs: {

@@ -23,9 +23,9 @@ import { ATT_DAYS, ATT_MILESTONES, ATT_CYCLE } from '../data/attendance.js';
 import { attInfo } from '../core/attendance.js';
 import { questInfo, questReadyCount } from '../core/quests.js';
 import { QUEST_POINT } from '../data/quests.js';
-import { dealInfo, giftReady } from '../core/deals.js';
+import { dealInfo, giftReady, rollLeft } from '../core/deals.js';
 import { PAID, cleanBuys, firstDouble, passInfo } from '../core/paid.js';
-import { adsToday, AD, SPEED } from '../core/ads.js';
+import { adsToday, SPEED } from '../core/ads.js';
 import { KEY, DIA, DIA_PACKS, keysNow, keyAdsLeft, shortNum, cleanName, NAME_MAX } from '../core/wallet.js';
 import { setRich, iconize, iconHTML, richText } from './icons.js';
 import { ACHIEVEMENTS, progressOf, achPoints, claimedTiers, tierCount, nextChest, claimable, seenEnemies, ownedTitles } from '../core/achievements.js';
@@ -1194,7 +1194,7 @@ export function createHud(root, handlers) {
   const shopIco = (name) => { const a = document.createElement('span'); a.className = 'shop-art shop-ico'; a.innerHTML = iconHTML(name); return a; };
   const dexPic = (id) => Object.assign(dexArt(id, 48), { className: 'shop-art' });
   const wearState = (using, owned) => (using ? { cls: 'using', text: t('shop.using') } : owned ? { cls: 'owned', text: t('shop.use') } : null);
-  // 가로로 긴 칸(스타터 묶음·월 회원·광고): 그림, 글, 초록 단추
+  // 가로로 긴 칸(스타터 묶음·월 회원·새로고침): 그림, 글, 초록 단추
   function shopBanner({ cls, art, title, sub, go, id, kind, flag = '', off = false }) {
     const d = document.createElement('div');
     d.className = `shop-banner ${cls}`;
@@ -1206,11 +1206,11 @@ export function createHud(root, handlers) {
     b.id = id;
     setText(b, go);
     b.disabled = off;
-    b.addEventListener('click', () => { if (kind === 'ad') { b.disabled = true; handlers.onAdShop?.(today()); } else handlers.onShop?.(kind, ''); });
+    b.addEventListener('click', () => { if (kind === 'roll') { b.disabled = true; handlers.onShopRoll?.(); } else handlers.onShop?.(kind, ''); });
     d.append(b);
     return d;
   }
-  // 추천(§119): 스타터 묶음, 월 회원, 오늘의 상점 6칸, 광고 골드
+  // 추천(§119): 스타터 묶음, 월 회원, 오늘의 상점 6칸, 새로고침(§128)
   function shopBest() {
     const day = today();
     const out = [];
@@ -1233,9 +1233,9 @@ export function createHud(root, handlers) {
       if (x.kind === 'keys') return shopItem({ ...common, art: shopIco('key'), name: t('deal.keys', { n: x.n }), desc: t('dia.coinsDesc'), state: got });
       return shopItem({ ...common, art: dexPic(x.id), name: t('shop.card', { name: nameOf(x.id) }), desc: t('deal.n', { n: x.n }), state: got });
     }));
-    const left = adsToday(shopSave, day).shopLeft;
-    out.push(shopBanner({ cls: 'ad', art: shopIco('tv'), title: t('ad.shop', { n: AD.shopCoins }), id: 'btn-shop-ad', kind: 'ad', off: !left, go: t('ad.watch'),
-      sub: `<small>${left ? t('ad.shopLeft', { left }) : t('ad.shopDone')}</small>` }));
+    const left = rollLeft(shopSave, day);
+    out.push(shopBanner({ cls: 'roll', art: shopIco('tv'), title: t('deal.roll'), id: 'btn-shop-roll', kind: 'roll', off: !left, go: t('ad.watch'),
+      sub: `<small>${left ? t('deal.rollLeft', { left }) : t('deal.rollDone')}</small>` }));
     return out;
   }
   // 다이아: 사기(앱에서만 결제, 묶음마다 처음 2배), 바꾸기, 신수 카드 상자

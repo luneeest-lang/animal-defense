@@ -17,9 +17,9 @@ import { buyFrame, useFrame, buyTitle, pickBox, buyKeyUp, canDiaContinue, diaCon
 import { evaluate as evaluateAchievements, claim as claimAchievement, claimChest, claimAll as claimAllAch, setTitle } from './core/achievements.js';
 import { claimAtt } from './core/attendance.js';
 import { runStats, addQuestRun, touchVisit, claimQuest, claimQuestChest, claimAllQuest } from './core/quests.js';
-import { buyDeal } from './core/deals.js';
+import { buyDeal, rollDeal } from './core/deals.js';
 import { claimPass, PAID } from './core/paid.js';
-import { useShopAd, useAttDouble, doubleCoins, canContinue, continueGame, AD, SPEED, fastLeft, useFastAd, speedOf } from './core/ads.js';
+import { useAttDouble, doubleCoins, canContinue, continueGame, SPEED, fastLeft, useFastAd, speedOf } from './core/ads.js';
 import { gainXp } from './core/account.js';
 import { createAds } from './ui/ads.js';
 import { KEY, DIA, keysNow, spendKeys, adKeys, fillKeys, diaToCoins, diaCardBox } from './core/wallet.js';
@@ -455,14 +455,12 @@ const hud = createHud(document.getElementById('app'), {
     sound.play('upgrade');
     hud.refreshAtt(save, { ...r, ad: true });
   },
-  onAdShop: async (today) => {
+  // §128 광고 보고 오늘의 상점 새로고침 (하루 5번)
+  onShopRoll: async () => {
     if (!(await ads.showRewarded())) { hud.refreshShop(save, t('ad.fail')); return; }
-    const next = useShopAd(save, today);
-    if (!next) { hud.refreshShop(save, ''); return; }
-    save = next;
-    hud.showSaveWarning(!writeSave(store, save));
-    sound.play('upgrade');
-    hud.refreshShop(save, t('ad.shopGot', { n: AD.shopCoins }));
+    const next = rollDeal(save, todayStr());
+    if (next) keepSave(next);
+    hud.refreshShop(save, next ? t('deal.rolled') : '');
   },
   // §107 열쇠: 광고 +10(하루 3번), 다이아 30으로 가득
   onKeyAd: async (today) => {

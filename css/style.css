@@ -1743,11 +1743,11 @@ html, body { font-family: 'Jua', system-ui, -apple-system, "Noto Sans KR", sans-
 .shop-banner { grid-column: 1 / -1; position: relative; display: flex; align-items: center; gap: 9px; padding: 9px 10px; border-radius: 16px; color: #3a1d06; box-shadow: 0 0 0 3px #2a1608, 0 3px 0 3px #2a1608; margin-bottom: 3px; }
 .shop-banner.starter { padding-top: 14px; background: linear-gradient(#ffe48f, #f7b23a); }
 .shop-banner.pass { background: linear-gradient(#cfe6ff, #a3cbf8); }
-.shop-banner.ad { padding: 7px 10px; margin-top: 2px; background: linear-gradient(#f0ffd8, #c5ee9a); }
+.shop-banner.roll { padding: 7px 10px; margin-top: 2px; background: linear-gradient(#f0ffd8, #c5ee9a); }
 .sb-art { flex: none; width: 54px; display: grid; place-items: center; }
 .sb-art canvas { width: 58px; height: 58px; image-rendering: pixelated; }
-.shop-banner.ad .sb-art { width: 40px; }
-.shop-banner.ad .shop-ico { width: 40px; height: 40px; }
+.shop-banner.roll .sb-art { width: 40px; }
+.shop-banner.roll .shop-ico { width: 40px; height: 40px; }
 .sb-main { flex: 1; min-width: 0; text-align: left; }
 .sb-main > b { display: block; font-size: 1.02rem; line-height: 1.2; font-weight: normal; }
 .sb-main small { display: block; margin-top: 2px; font-size: 0.76rem; line-height: 1.45; word-break: keep-all; }

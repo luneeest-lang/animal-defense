@@ -1,7 +1,7 @@
-// §103 보상형 광고: ① 결과 엽전 2배 ② 졌을 때 이어하기(생명 +5, 한 판 1번) ③ 출석 2배(하루 1번) ④ 상점 무료 엽전(하루 5번)
+// §103 보상형 광고: ① 결과 엽전 2배 ② 졌을 때 이어하기(생명 +5, 한 판 1번) ③ 출석 2배(하루 1번) ④ 오늘의 상점 새로고침(§128, tests/deals.test.js)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AD, SPEED, fastLeft, useFastAd, speedOf, mergeAds, defaultAds, cleanAds, adsToday, useShopAd, useAttDouble, doubleCoins, canContinue, continueGame } from '../js/core/ads.js';
+import { AD, SPEED, fastLeft, useFastAd, speedOf, mergeAds, defaultAds, cleanAds, adsToday, useAttDouble, doubleCoins, canContinue, continueGame } from '../js/core/ads.js';
 import { claimAtt } from '../js/core/attendance.js';
 import { ATT_DAYS } from '../js/data/attendance.js';
 import { defaultSave, loadSave } from '../js/storage.js';
@@ -16,18 +16,11 @@ const D = '2026-12-20';
 test('기본값과 정리: 날이 바뀌면 횟수가 새로', () => {
   assert.deepEqual(defaultSave().ads, defaultAds());
   assert.deepEqual(cleanAds({ day: 'x', shop: 9 }), defaultAds());
-  const s = { ...defaultSave(), ads: { day: '2026-12-19', shop: 5, att: true } };
-  assert.deepEqual(adsToday(s, D), { shopLeft: AD.shopPerDay, attDouble: true });
-  assert.deepEqual(adsToday(s, '2026-12-19'), { shopLeft: 0, attDouble: false });
-});
-
-test('④ 상점 무료 엽전: 하루 5번, 한 번에 50', () => {
-  let s = defaultSave();
-  const c0 = s.shop.coins;
-  for (let i = 0; i < AD.shopPerDay; i++) s = useShopAd(s, D);
-  assert.equal(s.shop.coins, c0 + AD.shopCoins * AD.shopPerDay);
-  assert.equal(useShopAd(s, D), null);
-  assert.ok(useShopAd(s, '2026-12-21'));
+  const s = { ...defaultSave(), ads: { day: '2026-12-19', att: true } };
+  assert.deepEqual(adsToday(s, D), { attDouble: true });
+  assert.deepEqual(adsToday(s, '2026-12-19'), { attDouble: false });
+  // 예전 기록의 상점 무료 골드 횟수(shop)는 버린다(§128)
+  assert.deepEqual(cleanAds({ day: D, shop: 3, att: true, fast: 0 }), { day: D, att: true, fast: 0 });
 });
 
 test('③ 출석 2배: 오늘 받은 뒤 한 번, 오늘 칸 보상을 한 번 더', () => {
@@ -62,7 +55,7 @@ test('② 이어하기: 진 판에서 한 번, 생명 +5로 다시 진행. 이�
 });
 
 test('저장·저장 코드에 광고 횟수가 남는다', () => {
-  const s = useShopAd(defaultSave(), D);
+  const s = useAttDouble(claimAtt(defaultSave(), D, first).save, D, first).save;
   assert.deepEqual(loadSave({ getItem: () => JSON.stringify(s) }).ads, s.ads);
   assert.deepEqual(importCode(exportCode(s)).ads, s.ads);
 });
@@ -84,8 +77,8 @@ test('⑤ 배속(§116): 기본 1.5배, 광고를 보면 20분 동안 2.5배', (
 
 test('⑤ 배속 시간은 저장되고, 날이 바뀌거나 다른 광고를 봐도 남는다', () => {
   const now = Date.now();
-  const s = { ...useFastAd(defaultSave(), now), ads: { ...useFastAd(defaultSave(), now).ads, day: D, shop: 1 } };
-  assert.equal(useShopAd(s, '2026-12-21').ads.fast, s.ads.fast);
+  const s = { ...useFastAd(defaultSave(), now), ads: { ...useFastAd(defaultSave(), now).ads, day: '2026-12-19', att: true } };
+  assert.equal(useAttDouble(claimAtt(s, D, first).save, D, first).save.ads.fast, s.ads.fast);
   assert.equal(cleanAds({ day: null, fast: 123 }).fast, 123, '날짜가 없어도 남는다');
   assert.equal(cleanAds({ day: D, fast: 'x' }).fast, 0);
   assert.equal(cleanAds({ day: D, fast: -5 }).fast, 0);

@@ -12,10 +12,10 @@ test('저장 키와 기본값', () => {
       summons: 0, merges: 0, gold: 0, upgrades: 0, luck: 0, skips: 0, feeds: 0, plays: 0, lastStand: 0, noSell: 0, dailyWins: 0, dailyBest: 0, made: {},
     },
     shop: { coins: 0, discs: ['hanji'], disc: 'hanji', boost: null, winDay: null },
-    daily: { last: null, streak: 0 }, att: { last: null, total: 0 }, ads: { day: null, shop: 0, att: false, fast: 0 },
+    daily: { last: null, streak: 0 }, att: { last: null, total: 0 }, ads: { day: null, att: false, fast: 0 },
     keys: { n: 50, t: 0, day: null, ad: 0 }, dia: 0, name: '', title: null, stages: {}, ystars: {}, dexMs: 0, frames: [], frame: null, titles: [], keyUp: false, skins: [], skin: {},
     quest: { day: { key: null, prog: [0, 0, 0, 0, 0], got: 0, ch: 0 }, week: { key: null, prog: [0, 0, 0, 0, 0], got: 0, ch: 0 } },
-    xp: 0, deal: { day: null, got: 0 }, buys: { starter: false, first: [], pass: null, got: null },
+    xp: 0, deal: { day: null, got: 0, roll: 0 }, buys: { starter: false, first: [], pass: null, got: null },
   });
   assert.deepEqual(loadSave(fakeStore(null)), defaultSave());
 });

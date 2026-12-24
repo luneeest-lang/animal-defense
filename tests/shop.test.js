@@ -88,13 +88,11 @@ test('기록 옮기기 코드에도 엽전·무늬가 담기고, 합치면 더 �
   assert.deepEqual(mergeSaves(m, m).shop, m.shop);
 });
 
-test('골드 보상 1.5배(§115): 출석·임무·광고·도감 별도 함께 올랐다', async () => {
+test('골드 보상 1.5배(§115): 출석·임무·도감 별도 함께 올랐다', async () => {
   const { ATT_DAYS, ATT_MILESTONES } = await import('../js/data/attendance.js');
-  const { AD } = await import('../js/core/ads.js');
   const { starReward } = await import('../js/data/dexbook.js');
   assert.deepEqual(ATT_DAYS.filter((d) => d.coins).map((d) => d.coins), [75, 120, 180, 225]);
   assert.deepEqual(ATT_MILESTONES.filter((d) => d.coins).map((d) => d.coins), [300, 750]);
-  assert.equal(AD.shopCoins, 75);
   assert.deepEqual([starReward('soldier', 0).coins, starReward('tank', 1).coins], [30, 75]);
   assert.deepEqual(SHOP.earn.winBonus, [30, 60, 90, 150]);
 });
