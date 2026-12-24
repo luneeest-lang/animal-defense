@@ -383,7 +383,7 @@ const hud = createHud(document.getElementById('app'), {
     save = r.save;
     hud.showSaveWarning(!writeSave(store, save));
     sound.play('upgrade');
-    hud.refreshDex(save, id, t('dex.starGot', { n: r.star, reward: r.dia ? `💎${r.dia}` : `🔘${r.coins}` }));
+    hud.refreshDex(save, id, t('dex.starGot', { n: r.star, reward: hud.gotText(r) }));
   },
   onDexMs: () => {
     const r = claimMilestone(save);
@@ -391,7 +391,7 @@ const hud = createHud(document.getElementById('app'), {
     save = r.save;
     hud.showSaveWarning(!writeSave(store, save));
     sound.play('upgrade');
-    const reward = [r.coins && `🔘${r.coins}`, r.dia && `💎${r.dia}`, ...Object.entries(r.cards).map(([id, n]) => `${mythicName(id)}×${n}`), r.title && `🏅${t(`ttl.${r.title}`)}`].filter(Boolean).join(' ');
+    const reward = [hud.gotText(r), r.title && `🏅${t(`ttl.${r.title}`)}`].filter(Boolean).join(' ');
     hud.refreshDex(save, null, t('dex.msGot', { reward }));
   },
   // 출석 보상 받기(§102)

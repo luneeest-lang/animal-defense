@@ -91,7 +91,8 @@ test('다이아 묶음: 60·330·700, 결제는 더하기만', () => {
 
 test('정리: 이상한 값은 기본으로', () => {
   assert.deepEqual(cleanKeys(null, T0), defaultKeys());
-  assert.equal(cleanKeys({ n: 999, t: T0 }, T0).n, KEY.max);
+  assert.equal(cleanKeys({ n: 999, t: T0 }, T0).n, 999, '보상으로 넘친 열쇠는 그대로(§126)');
+  assert.equal(cleanKeys({ n: 1e12, t: T0 }, T0).n, KEY.cap);
   assert.equal(cleanKeys({ n: -3, t: T0 }, T0).n, 0);
   assert.equal(cleanKeys({ n: 10, t: T0 + 999 * MIN }, T0).t, T0, '앞날 시간은 지금으로');
   assert.equal(cleanDia(-1), 0);

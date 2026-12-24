@@ -12,7 +12,6 @@ import {
 } from '../js/core/achievements.js';
 import { exportCode, importCode, mergeSaves } from '../js/savecode.js';
 
-const seq = (...v) => { let i = 0; return () => v[i++ % v.length]; };
 const ctxOf = (over = {}) => ({ game: createGame(MAPS[0]), won: false, wave: 3, endless: false, ...over });
 const cardsIn = (c, pool) => Object.entries(c).filter(([id]) => pool[id]).reduce((s, [, n]) => s + n, 0);
 const withTotals = (t) => ({ ...defaultSave(), totals: { ...defaultSave().totals, ...t } });
@@ -25,7 +24,7 @@ test('업적 줄 40개·단계 163개(§109), 갈래 3개, id가 겹치지 않�
   for (const a of ACH_LINES) {
     assert.ok(ACH_CATS.includes(a.cat), a.id);
     a.tiers.forEach((tr, i) => {
-      assert.ok((tr.reward.common ?? 0) + (tr.reward.mythic ?? 0) + (tr.reward.dia ?? 0) > 0, a.id);
+      assert.ok(Object.keys(tr.reward).some((k) => k !== 'title'), a.id);
       if (i) assert.ok(tr.goal > a.tiers[i - 1].goal, a.id);
     });
   }
@@ -49,19 +48,20 @@ test('판이 끝나면 누적 기록이 쌓이고 닿은 단계를 알려 주지
   assert.equal(evaluate(r.save, { game: createGame(MAPS[0]), won: false, wave: 0, endless: false }).unlocked.length, 0);
 });
 
-test('받기: 한 번에 한 단계씩, 보상 카드가 들어오고 점수가 오른다', () => {
+test('받기: 한 번에 한 단계씩, 보상이 들어오고 점수가 오른다', () => {
   let save = withTotals({ kills: 1200 });
   assert.deepEqual(claimable(save).map((x) => x.id), ['kills']);
   assert.equal(claimableCount(save), 2, '1단계·2단계 둘 다 받을 수 있다');
-  const r1 = claim(save, 'kills', seq(0.1));
+  const r1 = claim(save, 'kills');
   assert.equal(r1.tier, 0);
-  assert.equal(cardsIn(r1.cards, TOWERS), 3);
+  assert.equal(r1.coins, 150, '1단계는 골드');
+  assert.equal(r1.save.shop.coins, save.shop.coins + 150);
   save = r1.save;
   assert.equal(save.achievements.kills, 1);
   assert.equal(achPoints(save), 10);
-  const r2 = claim(save, 'kills', seq(0.1));
-  assert.equal(r2.tier, 1);
-  assert.equal(cardsIn(r2.cards, TOWERS), 6);
+  const r2 = claim(save, 'kills');
+  assert.equal(r2.tier, 1, '2단계는 정령 카드');
+  assert.equal(cardsIn(r2.cards, TOWERS), 5);
   assert.equal(claim(r2.save, 'kills'), null, '3단계(1만 마리)는 아직');
   assert.equal(claim(defaultSave(), 'perfect'), null);
   assert.equal(claim(defaultSave(), 'nope'), null);

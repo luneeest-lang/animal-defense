@@ -55,28 +55,26 @@ test('요괴 별: 보통 10·100·1000마리, 보스·금두꺼비는 1·10·50�
   assert.equal(starReadyCount(s), 3);
 });
 
-test('별 받기: 하나씩, 1·2번째는 엽전, 3번째는 다이아', () => {
+test('별 받기: 하나씩, 세 개 모두 받을 수 있다', () => {
   let s = kills({ boss: 60 });
   const coins0 = s.shop.coins;
   const r1 = claimStar(s, 'boss');
   assert.equal(r1.star, 1);
-  assert.ok(r1.coins > 0);
   assert.equal(r1.save.shop.coins, coins0 + r1.coins);
   s = claimStar(r1.save, 'boss').save;
   const r3 = claimStar(s, 'boss');
-  assert.ok(r3.dia > 0);
-  assert.equal(r3.save.dia, r3.dia);
+  assert.equal(r3.star, 3);
   assert.equal(claimStar(r3.save, 'boss'), null, '다 받음');
   assert.equal(claimStar(kills({ soldier: 9 }), 'soldier'), null, '아직');
   assert.equal(starsClaimed(r3.save), 3);
 });
 
-test('도감 점수: 단계 칸 5점·받은 별 3점·도감 레벨 1점씩, 보상 다섯 번(엽전·💎·신수 카드·칭호·💎)', () => {
+test('도감 점수: 단계 칸 5점·받은 별 3점·도감 레벨 1점씩, 보상 다섯 번(골드·열쇠·신수 카드·칭호·💎)', () => {
   const s = { ...defaultSave(), stages: { squirrel: 15, eagle: 1 }, ystars: { boss: 2 }, dex: { squirrel: 4, phoenix: 2 } };
   assert.equal(dexScore(s), 5 * 5 + 2 * 3 + 6);
   assert.deepEqual(DEX_MILESTONES.map((m) => m.score), [20, 50, 100, 200, 300]);
   const kinds = DEX_MILESTONES.map((m) => Object.keys(m).filter((k) => k !== 'score')[0]);
-  assert.deepEqual(kinds, ['coins', 'dia', 'mythic', 'title', 'dia']);
+  assert.deepEqual(kinds, ['coins', 'keys', 'cards', 'title', 'dia']);
   assert.ok(TITLES[DEX_MILESTONES[3].title]);
   assert.equal(nextMilestone(s).ready, true);
   const r = claimMilestone(s, first);

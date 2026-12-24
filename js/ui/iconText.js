@@ -8,6 +8,7 @@ export const EMOJI_ICONS = {
   '⚔️': 'swords', '⚔': 'swords', '⏱️': 'clock', '⏱': 'clock', '🔒': 'lock', '⚡': 'bolt', '🔭': 'scope',
   '💰': 'bag', '🧊': 'ice', '👑': 'crown', '✔': 'check', '✖': 'cross', '💾': 'disk',
   '🌰': 'acorn', '💥': 'quake', '🌀': 'push', '❄️': 'snow', '❄': 'snow', '☠️': 'skull', '☠': 'skull', '🦠': 'germ', '🔘': 'yeopjeon', '📅': 'calendar', '📋': 'quest', '📢': 'horn', '📺': 'tv', '🔑': 'key', '💎': 'dia',
+  '👹': 'oni', '🌊': 'wave', '🌟': 'glowStar', '📚': 'books', '📜': 'scroll', '🌠': 'comet',
   '🐿️': 'animal:squirrel', '🐿': 'animal:squirrel', '🐘': 'animal:elephant', '🐧': 'animal:penguin', '🦅': 'animal:eagle', '🐍': 'animal:snake',
   '🔥': 'mythic:phoenix', '🦊': 'mythic:gumiho', '🐎': 'mythic:cheonma', '🐯': 'mythic:haetae', '🦒': 'mythic:girin',
 };

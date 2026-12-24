@@ -186,7 +186,7 @@ async function flow(b, label, viewport, locale, url) {
   await m.click('#set-music'); await m.waitForTimeout(100);
   await m.click('#btn-close-settings'); await m.waitForTimeout(150);
   check('로비: 설정 창 배경음 스위치·닫기', musicOff && !(await m.isVisible('#settings')));
-  // §98: 받을 업적 단계가 있으면 빨간 점, 업적 창에서 받기를 누르면 카드가 들어오고 점이 사라진다
+  // §98: 받을 업적 단계가 있으면 빨간 점, 업적 창에서 받기를 누르면 보상(골드 150)이 들어오고 점이 사라진다
   await m.evaluate(() => {
     localStorage.setItem('td-save-v1', JSON.stringify({ version: 1, unlocked: 2, records: { meadow: { bestWave: 30, stars: 3 } }, collection: {}, achievements: { firstClear: true, map_meadow: 3 }, totals: { kills: 150, golden: 0, mythicsUsed: [] } }));
   });
@@ -196,10 +196,10 @@ async function flow(b, label, viewport, locale, url) {
   const claimBtns = await m.locator('#ach-list .ach-claim').count();
   await m.click('#ach-list .ach-claim'); await m.waitForTimeout(200);
   const gotMsg = await m.textContent('#ach-msg');
-  const claimed = await m.evaluate(() => { const s = JSON.parse(localStorage.getItem('td-save-v1')); return { k: s.achievements.kills, cards: Object.values(s.collection).reduce((a, b) => a + b, 0) }; });
+  const claimed = await m.evaluate(() => { const s = JSON.parse(localStorage.getItem('td-save-v1')); return { k: s.achievements.kills, coins: s.shop.coins }; });
   await m.click('#btn-close-ach'); await m.waitForTimeout(100);
   await m.reload(); await m.waitForTimeout(800);
-  check('로비: 받을 업적이 있으면 빨간 점, 받기를 누르면 카드가 들어오고 점이 사라진다', dotBefore && claimBtns === 1 && /받았어요/.test(gotMsg) && claimed.k === 1 && claimed.cards === 3 && !(await m.isVisible('#btn-ach .new-dot')), JSON.stringify({ dotBefore, claimBtns, gotMsg, claimed }));
+  check('로비: 받을 업적이 있으면 빨간 점, 받기를 누르면 보상이 들어오고 점이 사라진다', dotBefore && claimBtns === 1 && /받았어요/.test(gotMsg) && claimed.k === 1 && claimed.coins === 150 && !(await m.isVisible('#btn-ach .new-dot')), JSON.stringify({ dotBefore, claimBtns, gotMsg, claimed }));
   // §102 출석: 받을 게 있으면 빨간 점, 받기를 누르면 골드이 들어오고 누적이 늘고 점이 사라진다. 영어 화면에도 한글이 없다
   for (const loc of ['ko-KR', 'en-US']) {
     const ap = await b.newPage({ viewport: { width: 360, height: 600 }, locale: loc, isMobile: true, hasTouch: true });
@@ -634,14 +634,32 @@ async function flow(b, label, viewport, locale, url) {
     await tp.click('#ach-tabs .shop-tab[data-tab="battle"]'); await tp.waitForTimeout(100);
     const killRow = await tp.textContent('#ach-list .ach-row[data-id="kills"] .dex-name');
     const lowAch = await lowContrast(tp, '#ach');
+    // §126 보상 종류가 골고루 보이고, 그림이 모두 도트이고, 칸 밖으로 넘치지 않고, 탭이 첫 줄에 닿지 않는다
+    const { kinds, emoji, cut } = await tp.evaluate(() => {
+      const kinds = new Set(); const emoji = []; const cut = [];
+      for (const tab of document.querySelectorAll('#ach-tabs .shop-tab')) {
+        tab.click();
+        for (const r of document.querySelectorAll('#ach-list .ach-row')) {
+          const box = r.getBoundingClientRect();
+          for (const e of r.querySelectorAll('.ach-rw, .ach-claim')) { kinds.add(e.querySelector('.px-icon')?.src); if (e.getBoundingClientRect().right > box.right + 0.5) cut.push(r.dataset.id); }
+          if (!r.querySelector('.ach-icon .px-icon')) emoji.push(r.dataset.id);
+          if (r.classList.contains('ready') && getComputedStyle(r.querySelector('.ach-icon')).filter !== 'none') cut.push('회색');
+        }
+        if (document.querySelector('#ach-list .ach-row').getBoundingClientRect().top < tab.getBoundingClientRect().bottom + 6) cut.push('tab');
+        const all = document.getElementById('btn-ach-all');
+        if (!all.hidden && document.querySelector('#ach-list .ach-row').getBoundingClientRect().top < all.getBoundingClientRect().bottom + 6) cut.push('모두 받기');
+      }
+      document.querySelector('#ach-tabs [data-tab="battle"]').click();
+      return { kinds: kinds.size, emoji, cut };
+    });
     const hanAch = loc === 'en-US' ? await hangulIn(tp) : [];
     await tp.click('#ach-list .ach-row[data-id="kills"] .ach-claim'); await tp.waitForTimeout(200);
     const got = await sv();
     const msg = await tp.textContent('#ach-msg');
     await tp.click('#btn-close-ach'); await tp.waitForTimeout(150);
-    check(`업적 ${label}: 40줄, V단계·신수 이름 줄, 마지막 단계에 💎10과 칭호, 글자가 읽힌다`,
-      rows === 40 && /V/.test(killRow) && madeRow.length > 2 && got.achievements.kills === 5 && got.dia === 10 && msg.length > 0 && lowAch.length === 0 && hanAch.length === 0,
-      JSON.stringify({ rows, killRow, madeRow, k: got.achievements.kills, dia: got.dia, msg, lowAch, hanAch }));
+    check(`업적 ${label}: 40줄, V단계·신수 이름 줄, 마지막 단계에 💎30과 칭호, 보상 그림이 골고루, 글자가 읽힌다`,
+      rows === 40 && /V/.test(killRow) && madeRow.length > 2 && got.achievements.kills === 5 && got.dia === 30 && kinds >= 6 && emoji.length === 0 && cut.length === 0 && msg.length > 0 && lowAch.length === 0 && hanAch.length === 0,
+      JSON.stringify({ rows, killRow, madeRow, k: got.achievements.kills, dia: got.dia, kinds, emoji, cut, msg, lowAch, hanAch }));
     await tp.click('#btn-name'); await tp.waitForTimeout(200);
     const chips = await tp.locator('#title-list .ttl-chip').count();
     await tp.click('#title-list .ttl-chip[data-title="hunter"]'); await tp.waitForTimeout(200);
@@ -689,10 +707,10 @@ async function flow(b, label, viewport, locale, url) {
     const lowY = await lowContrast(xp, '#dex');
     const han = loc === 'en-US' ? await hangulIn(xp) : [];
     await xp.click('#btn-close-dex'); await xp.waitForTimeout(150);
-    check(`도감 넓히기 ${label}: 단계 칸 20개(연 칸 4), 점수 보상 🔘100, 보스 별 2개(🔘20+50), 글자가 읽힌다, 오류 없음`,
+    check(`도감 넓히기 ${label}: 단계 칸 20개(연 칸 4), 점수 보상 🔘150, 보스 별 2개(정령 카드·💎2), 글자가 읽힌다, 오류 없음`,
       dot && cells === 20 && open === 4 && afterMs.dexMs === 1 && afterMs.shop.coins === 150 && msMsg.length > 0 && readyCards === 1
-        && afterStar.ystars.boss === 2 && afterStar.shop.coins === 255 && lowS.length === 0 && lowY.length === 0 && han.length === 0 && xerr.length === 0,
-      JSON.stringify({ dot, cells, open, ms: afterMs.dexMs, c1: afterMs.shop.coins, msMsg, readyCards, ys: afterStar.ystars, c2: afterStar.shop.coins, lowS, lowY, han, xerr: xerr.slice(0, 2) }));
+        && afterStar.ystars.boss === 2 && afterStar.shop.coins === 150 && afterStar.dia === 2 && Object.values(afterStar.collection).reduce((x, y) => x + y, 0) === 1 && lowS.length === 0 && lowY.length === 0 && han.length === 0 && xerr.length === 0,
+      JSON.stringify({ dot, cells, open, ms: afterMs.dexMs, c1: afterMs.shop.coins, msMsg, readyCards, ys: afterStar.ystars, c2: afterStar.shop.coins, dia: afterStar.dia, cards: afterStar.collection, lowS, lowY, han, xerr: xerr.slice(0, 2) }));
     await xp.close();
   }
   },

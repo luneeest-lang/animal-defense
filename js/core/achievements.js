@@ -1,13 +1,13 @@
 // 업적(§98): 줄마다 단계(I→II→III)가 있고, 판이 끝날 때 누적 기록을 더한 뒤 닿은 단계를 알려 준다.
-// 보상(도감 카드)은 업적 창에서 '받기'를 눌러 한 단계씩 받는다. 받은 단계마다 업적 점수 10점, 점수 상자에서 엽전.
+// 보상은 업적 창에서 '받기'를 눌러 한 단계씩 받는다. 받은 단계마다 업적 점수 10점, 점수 상자에서 엽전.
 // 저장: save.achievements { 줄 id: 받은 단계 수 }, save.achChest(받은 점수 상자 수),
 //       save.totals { kills, golden, mythicsUsed, enemyKills{요괴: 수}, waves, awakens, mythics, star3, perfect }
-import { TOWERS } from '../data/towers.js';
 import { MYTHICS } from '../data/mythics.js';
 import { MAPS } from '../data/maps.js';
 import { ENEMIES } from '../data/enemies.js';
 import { ACH_LINES, ACH_POINTS, ACH_CHESTS, DEX_ENEMIES } from '../data/achLines.js';
-import { addCards, DEX_MAX } from './dex.js';
+import { DEX_MAX } from './dex.js';
+import { giveReward } from './rewards.js';
 import { addCoins } from './shop.js';
 import { addDia } from './wallet.js';
 import { TITLES } from '../data/titles.js';
@@ -137,28 +137,13 @@ export function evaluate(save, ctx) {
   return { save: next, unlocked };
 }
 
-const pick = (list, rng) => list[Math.min(list.length - 1, Math.floor(rng() * list.length))];
-function rewardCards(reward, rng) {
-  const cards = {};
-  const give = (pool, n) => { for (let i = 0; i < n; i++) { const id = pick(pool, rng); cards[id] = (cards[id] ?? 0) + 1; } };
-  give(Object.keys(TOWERS), reward.common ?? 0);
-  give(Object.keys(MYTHICS), reward.mythic ?? 0);
-  return cards;
-}
-
-// 받기: 다음 단계 하나의 보상(카드·엽전·다이아·칭호)을 넣는다. 받을 것이 없으면 null
-export function claim(save, id, rng = Math.random) {
+// 받기: 다음 단계 하나의 보상(골드·카드·열쇠·다이아·칭호)을 넣는다. 받을 것이 없으면 null
+export function claim(save, id) {
   const a = byId[id];
   if (!a) return null;
   const tier = claimedOf(save, id);
   if (tier >= reachedOf(save, a)) return null;
-  const reward = a.tiers[tier].reward;
-  const cards = rewardCards(reward, rng);
-  const added = addCards({ ...save, achievements: { ...(save.achievements ?? {}), [id]: tier + 1 } }, cards);
-  let next = added.save;
-  if (reward.coins) next = addCoins(next, reward.coins);
-  if (reward.dia) next = addDia(next, reward.dia);
-  return { save: next, cards, ready: added.ready, tier, coins: reward.coins ?? 0, dia: reward.dia ?? 0, title: reward.title ?? null };
+  return { ...giveReward({ ...save, achievements: { ...(save.achievements ?? {}), [id]: tier + 1 } }, a.tiers[tier].reward), tier };
 }
 
 // 가진 칭호: 받은 업적 단계에 붙은 칭호 (§111에서 산 칭호도 더한다)
@@ -196,12 +181,12 @@ export function claimChest(save) {
 }
 
 // 모두 받기(§119): 받을 수 있는 단계를 모두 받고 점수 상자까지 연다. 받을 게 없으면 null
-export function claimAll(save, rng = Math.random) {
-  const out = { save, count: 0, coins: 0, dia: 0, cards: {}, titles: [] };
-  const add = (r) => { out.save = r.save; out.coins += r.coins; out.dia += r.dia; };
+export function claimAll(save) {
+  const out = { save, count: 0, coins: 0, keys: 0, dia: 0, cards: {}, titles: [] };
+  const add = (r) => { out.save = r.save; out.coins += r.coins; out.keys += r.keys ?? 0; out.dia += r.dia; };
   for (const { id, count } of claimable(save)) {
     for (let i = 0; i < count; i++) {
-      const r = claim(out.save, id, rng);
+      const r = claim(out.save, id);
       add(r);
       out.count += 1;
       for (const [k, n] of Object.entries(r.cards)) out.cards[k] = (out.cards[k] ?? 0) + n;

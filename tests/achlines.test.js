@@ -21,7 +21,7 @@ test('업적 40줄·163단계, 줄마다 보상이 있고 칭호는 20종 이상
   for (const a of ACH_LINES) {
     for (const tr of a.tiers) {
       const r = tr.reward;
-      assert.ok((r.common ?? 0) + (r.mythic ?? 0) + (r.coins ?? 0) + (r.dia ?? 0) > 0 || r.title, a.id);
+      assert.ok(Object.keys(r).some((k) => k !== 'title'), a.id);
       if (r.title) assert.ok(TITLES[r.title], `${a.id} → ${r.title}`);
     }
   }

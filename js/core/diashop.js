@@ -45,7 +45,7 @@ export function buyKeyUp(save, now = Date.now()) {
   if (!paid) return null;
   const up = { ...paid, keyUp: true };
   const k = keysNow(up, now);
-  const n = Math.min(k.max, k.n + DIA2.keyUpN);
+  const n = Math.max(k.n, Math.min(k.max, k.n + DIA2.keyUpN));
   return { ...up, keys: { ...(up.keys ?? {}), n, t: n >= k.max ? 0 : now - (KEY.regenMs - k.next) } };
 }
 

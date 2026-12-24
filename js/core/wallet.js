@@ -11,6 +11,7 @@ export const KEY = {
   regenMs: 6 * 60 * 1000, // 6분에 1개
   adGive: 10, // 광고 한 번
   adPerDay: 3,
+  cap: 9999, // 보상으로 받은 열쇠는 최대를 넘어도 버리지 않는다(§126). 저장이 깨졌을 때를 위한 끝값
   plus: 20, // §111 열쇠 최대 +20(다이아로 한 번 사면 계속)
 };
 // 이 기록의 열쇠 최대 (50, 사면 70)
@@ -34,7 +35,7 @@ export const defaultKeys = () => ({ n: KEY.max, t: 0, day: null, ad: 0 });
 
 export function cleanKeys(raw, now = Date.now(), max = KEY.max) {
   if (!raw || typeof raw !== 'object' || !isNum(raw.n)) return defaultKeys();
-  const n = Math.min(max, Math.max(0, Math.floor(raw.n)));
+  const n = Math.min(KEY.cap, Math.max(0, Math.floor(raw.n)));
   const t = n >= max ? 0 : isNum(raw.t) && raw.t >= 0 && raw.t <= now ? raw.t : now;
   const day = typeof raw.day === 'string' && DAY_RE.test(raw.day) ? raw.day : null;
   const ad = day && Number.isInteger(raw.ad) ? Math.min(KEY.adPerDay, Math.max(0, raw.ad)) : 0;
@@ -69,15 +70,15 @@ export function adKeys(save, today, now = Date.now()) {
   const used = adToday(k, today);
   if (used >= KEY.adPerDay) return null;
   const max = keyMaxOf(save);
-  const n = Math.min(max, k.n + KEY.adGive);
+  const n = Math.max(k.n, Math.min(max, k.n + KEY.adGive));
   return { ...save, keys: { ...k, n, t: n >= max ? now : k.t, day: today, ad: used + 1 } };
 }
 
-// 열쇠를 더한다(가득까지만). got: 실제로 늘어난 수
-export function addKeys(save, give, now = Date.now()) {
+// 열쇠를 더한다. over가 아니면 가득까지만. got: 실제로 늘어난 수
+export function addKeys(save, give, now = Date.now(), over = false) {
   const k = settle(save, now);
   const max = keyMaxOf(save);
-  const n = Math.min(max, k.n + give);
+  const n = over ? Math.min(KEY.cap, k.n + give) : Math.max(k.n, Math.min(max, k.n + give));
   return { save: { ...save, keys: { ...k, n, t: n >= max ? now : k.t } }, got: n - k.n };
 }
 

@@ -34,7 +34,7 @@ import { FRAMES } from '../data/frames.js';
 import { SKINS } from '../data/skins.js';
 import { setWornSkins, lookKey, skinCanvas } from './skins.js';
 import { DIA2, SHOP_TITLES, boxOdds } from '../core/diashop.js';
-import { STAGE_SPIRITS, STAGES, stageOpen, stagesOpen, starInfo, starGoals, STAR_REWARDS, dexScore, nextMilestone } from '../core/dexbook.js';
+import { STAGE_SPIRITS, STAGES, stageOpen, stagesOpen, starInfo, starGoals, starReward, dexScore, nextMilestone } from '../core/dexbook.js';
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
 import { DEX_ENEMIES } from '../data/achLines.js';
@@ -436,8 +436,8 @@ export function createHud(root, handlers) {
   let questDay = null;
   let questTab = 'day';
   let questTimer = 0;
-  // 받은 것 글자: 카드·골드·다이아
-  const gotText = (r) => [...Object.entries(r.cards ?? {}).map(([id, n]) => `${iconOf(id)}${nameOf(id)}×${n}`), r.coins && `🔘${r.coins}`, r.dia && `💎${r.dia}`].filter(Boolean).join(' ');
+  // 받은 것 글자: 카드·골드·열쇠·다이아
+  const gotText = (r) => [...Object.entries(r.cards ?? {}).map(([id, n]) => `${iconOf(id)}${nameOf(id)}×${n}`), r.coins && `🔘${r.coins}`, r.keys && `🔑${r.keys}`, r.dia && `💎${r.dia}`].filter(Boolean).join(' ');
   function paintQuestBadge(save, day) {
     const n = questReadyCount(save, day);
     el.questTag.hidden = !n;
@@ -695,8 +695,11 @@ export function createHud(root, handlers) {
   const killsOf = (id) => dexSave.totals?.enemyKills?.[id] ?? 0;
   // 만난 정령·신수: 레벨이 있거나 카드가 있으면
   const countOf = (id) => (dexSave.collection?.[id] ?? 0) + (dexSave.dex?.[id] ?? 0);
-  // 보상 글자(§110): 엽전·다이아·신수 카드·칭호
-  const msReward = (r) => [r.coins && `🔘${r.coins}`, r.dia && `💎${r.dia}`, r.mythic && `${iconOf('phoenix')}×${r.mythic}`, r.title && `🏅${t(`ttl.${r.title}`)}`].filter(Boolean).join(' ');
+  // 보상 글자(§126): 카드·골드·열쇠·다이아·칭호. 카드는 받을 그 정령·신수 그림
+  const rewardList = (r, title) => [...Object.entries(r.cards ?? {}).map(([id, n]) => `${iconOf(id)}×${n}`), r.coins && `🔘${r.coins}`,
+    r.keys && `🔑${r.keys}`, r.dia && `💎${r.dia}`, r.title && title].filter(Boolean).join(' ');
+  // 도감은 칭호 이름까지, 업적 줄은 자리가 좁아 메달만
+  const msReward = (r) => rewardList(r, `🏅${t(`ttl.${r.title}`)}`);
   let dexMsg = '';
   // 받은 별은 금색, 아직은 회색 (☆ 글자는 글꼴마다 달라 색으로 나눈다)
   const starRow = (i) => [0, 1, 2].map((k) => `<i class="ys${k < i.claimed ? ' on' : ''}">★</i>`).join('');
@@ -844,8 +847,8 @@ export function createHud(root, handlers) {
         const si = starInfo(dexSave, id);
         const goals = starGoals(id);
         html += `<div class="dd-box dd-stars${si.ready ? ' ready' : ''}"><b class="dd-title">${t('dex.stars')} ${starRow(si)}</b>`
-          + goals.map((g, k) => `<div class="dd-star${k < si.claimed ? ' got' : ''}"><span>${t('dex.starGoal', { n: k + 1, goal: g })}</span><span>${k < si.claimed ? '✔' : iconize(msReward(STAR_REWARDS[k]))}</span></div>`).join('')
-          + (si.ready ? `<button type="button" class="btn primary dd-star-claim">${iconize(t('dex.starClaim', { reward: msReward(STAR_REWARDS[si.claimed]) }))}</button>` : '')
+          + goals.map((g, k) => `<div class="dd-star${k < si.claimed ? ' got' : ''}"><span>${t('dex.starGoal', { n: k + 1, goal: g })}</span><span>${k < si.claimed ? '✔' : iconize(msReward(starReward(id, k)))}</span></div>`).join('')
+          + (si.ready ? `<button type="button" class="btn primary dd-star-claim">${iconize(t('dex.starClaim', { reward: msReward(starReward(id, si.claimed)) }))}</button>` : '')
           + `${dexMsg ? `<p class="dd-msg">${iconize(dexMsg)}</p>` : ''}</div>`;
         dexMsg = '';
         const about = def.boss ? bossSkill(id) : enemyTip(id);
@@ -928,8 +931,7 @@ export function createHud(root, handlers) {
     : id.startsWith('map_') ? t('ach.map.desc', { goal }) : t(`ach.${id}.desc`, { goal }));
   let achSave = null;
   let achTab = 'battle';
-  const achRewardText = (r) => [r.common && `${iconOf('squirrel')}×${r.common}`, r.mythic && `${iconOf('phoenix')}×${r.mythic}`,
-    r.coins && `🔘${r.coins}`, r.dia && `💎${r.dia}`, r.title && '🏅'].filter(Boolean).join(' ');
+  const achRewardText = (r) => rewardList(r, '🏅');
   function renderAch(msg = '') {
     const points = achPoints(achSave);
     const chest = nextChest(achSave);
@@ -1606,6 +1608,7 @@ export function createHud(root, handlers) {
       replay(el.attGrid.children[got.dayIndex], 'att-pop');
     },
     // 업적 받기·상자 열기 뒤(§98): 업적 창·엽전 배지·로비 숫자를 다시 그린다. got: { cards, coins, dia, title } 또는 상자 { coins, dia }
+    gotText,
     refreshAch(save, got = null) {
       achSave = save; dexSave = save; shopSave = save; lobbySave = save;
       paintWallet(save);

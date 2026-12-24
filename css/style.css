@@ -1220,7 +1220,7 @@ html, body { background: #efe3c8; }
 #shop .dex-head { gap: 8px; }
 #shop .dex-head h2 { flex: 1; }
 .badge.coins { background: #fff1c2; box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--gold); color: var(--ink); }
-.shop-tabs { display: flex; gap: 6px; margin: 10px 0 4px; }
+.shop-tabs { display: flex; gap: 6px; margin: 10px 0 14px; } /* 탭 아래 그림자(6px)가 첫 줄에 닿지 않게 */
 .shop-tab {
   flex: 1; min-height: 40px; border: 0; border-radius: 10px; font: inherit; font-weight: 800; font-size: 0.9rem; cursor: pointer;
   background: rgba(42, 36, 32, 0.08); color: var(--ink); touch-action: manipulation;
@@ -1379,6 +1379,8 @@ html, body { background: #efe3c8; }
 .ach-row.ready { background: #fff1c9; box-shadow: 0 0 0 2px #e0a82e; }
 .ach-row.done { opacity: 0.7; }
 .ach-row:not(.done):not(.ready) .ach-icon { filter: none; opacity: 0.85; }
+.ach-row.ready .ach-icon { filter: none; }
+#app :is(#btn-ach-all, #btn-dex-all, #btn-quest-all):not([hidden]) { margin-bottom: 14px; } /* 단추 그림자가 첫 줄에 닿지 않게 */
 .ach-tier { display: inline-block; padding: 0 5px; border-radius: 6px; background: var(--ink); color: #ffe9a8; font-style: normal; font-size: 0.7rem; }
 .ach-claim { min-height: 44px; padding: 2px 10px; display: flex; flex-direction: column; align-items: center; font-weight: 900; }
 .ach-claim small { font-size: 0.72rem; font-weight: 700; }
