@@ -1,16 +1,14 @@
 // 첫 화면(§125): 켤 때 한 번 로비 위를 덮는 신수단 대문. 화면을 누르면 문이 열리고 로비가 나온다.
-// '계정 연결'(달밤 로그인 화면)은 서버가 준비될 때까지 숨긴다. 미리보기: 주소 뒤에 ?account=1
+// '계정 연결'을 누르면 달밤 로그인 화면. 구글·애플은 기록 서버가 준비될 때까지 '아직 준비 중'이라고만 알린다
 import { t } from '../i18n.js';
 import { VERSION } from '../version.js';
 import { paintGate, paintMoon } from './titleArt.js';
 
-const ACCOUNT_READY = false; // 구글·애플 로그인과 기록 서버가 준비되면 true (그때 약관·개인정보 안내 링크도 넣는다)
 const OPEN_MS = 620;
 const FADE_MS = 320;
 
 // 웹게임 사이트는 바로 게임이 보여야 하고, 자동 검사·촬영은 로비부터 시작한다
 export const showsTitle = ({ crazy = false, automated = false }) => !crazy && !automated;
-export const accountOpen = (search) => ACCOUNT_READY || /[?&]account=1(&|$)/.test(search);
 // 시안(390×844) 1칸이 화면에서 몇 px인지: 폭에 맞추고, 낮은 화면에서는 줄인다
 export const titleUnit = (w, h) => Math.min(w / 390, h / 790);
 
@@ -70,7 +68,6 @@ export function createTitle({ sound, onEnter }) {
   $('news').addEventListener('click', (e) => { if (e.target === $('news')) $('news').hidden = true; });
   $('btn-title-settings').addEventListener('click', () => { $('settings').hidden = false; });
   $('title-ver').textContent = VERSION;
-  $('btn-account').hidden = !accountOpen(window.location.search);
   $('btn-account').addEventListener('click', () => { $('account-msg').textContent = t('account.terms'); account.hidden = false; });
   for (const id of ['btn-close-account', 'btn-guest']) $(id).addEventListener('click', () => { account.hidden = true; });
   for (const id of ['btn-google', 'btn-apple']) $(id).addEventListener('click', () => { $('account-msg').textContent = t('account.soon'); });

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { showsTitle, accountOpen, titleUnit } from '../js/ui/title.js';
+import { showsTitle, titleUnit } from '../js/ui/title.js';
 import { VERSION } from '../js/version.js';
 
 test('첫 화면: 웹게임 사이트와 자동 검사·촬영에서는 바로 로비로 간다', () => {
@@ -11,11 +11,8 @@ test('첫 화면: 웹게임 사이트와 자동 검사·촬영에서는 바로 �
   assert.equal(showsTitle({ automated: true }), false);
 });
 
-test('계정 연결: 준비되기 전에는 숨기고, 미리보기 주소에서만 보인다', () => {
-  assert.equal(accountOpen(''), false);
-  assert.equal(accountOpen('?accounts=10'), false);
-  assert.equal(accountOpen('?account=1'), true);
-  assert.equal(accountOpen('?a=b&account=1'), true);
+test('계정 연결: 첫 화면에 늘 보인다', () => {
+  assert.match(fs.readFileSync('index.html', 'utf8'), /<button id="btn-account" type="button"><span/);
 });
 
 test('대문 크기: 폭에 맞추되 낮은 화면에서는 줄인다', () => {

@@ -1867,7 +1867,6 @@ html { -webkit-touch-callout: none; }
   position: absolute; left: 50%; transform: translateX(-50%); bottom: max(calc(40px * var(--u)), calc(env(safe-area-inset-bottom) + 6px)); min-height: 38px; padding: 6px 16px; border: 0; border-radius: 12px;
   background: #2a1608; color: #fff4d6; font: inherit; font-size: 1rem; white-space: nowrap; cursor: pointer;
 }
-#btn-account[hidden] { display: none; }
 #btn-account b { color: #ffd86a; }
 #title-ver { position: absolute; right: 12px; bottom: calc(8px + env(safe-area-inset-bottom)); color: #3a2212; font-size: 0.8rem; }
 .news-pop ul { margin: 10px 0 4px; padding: 0 0 0 20px; display: grid; gap: 10px; text-align: left; line-height: 1.4; }

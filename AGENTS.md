@@ -135,7 +135,7 @@ await page.click('#btn-continue');
 | `js/ui/tutorial.js`, `tutorialView.js` | 튜토리얼 단계 (summon→merge→wave→upgrade→trait→mythic→done) |
 | `js/ui/sound.js` | 효과음·배경음 (소리 파일 없음) |
 | `js/nativeApp.js` | 휴대폰 앱 전용: 앱 저장소에 기록 두기, 전투 중 화면 켜 두기(§124) |
-| `js/ui/title.js`, `js/ui/titleArt.js` | 첫 화면 대문과 계정 연결 화면(§125, 계정 연결은 숨김) |
+| `js/ui/title.js`, `js/ui/titleArt.js` | 첫 화면 대문과 계정 연결 화면(§125, 구글·애플은 아직 '준비 중') |
 | `js/ui/back.js` | 뒤로 가기 단추. 새 창을 만들면 `BACK_LAYERS`에 넣기 |
 | `js/ui/discs.js` | 상점 받침 원판 무늬 |
 | `js/i18n.js` | 한국어/영어 글자. **새 글자는 반드시 두 언어 모두** 넣기 (e2e가 영어 화면의 한글을 잡아요) |
