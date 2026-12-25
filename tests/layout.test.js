@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fitBoard } from '../js/ui/layout.js';
+import { fitBoard, placeBoard, battleRooms } from '../js/ui/layout.js';
 
 test('가로로 넓은 자리에는 16:10 맵을 빈틈 없이 맞춘다 (잘리지 않음)', () => {
   assert.deepEqual(fitBoard(708, 338), { width: 540, height: 337, portrait: false });
@@ -34,4 +34,15 @@ test('세로 맵은 큰 화면에서 높이를 꽉 채운다 (휴대폰용 폭 �
   const big = fitBoard(1700, 1000, 7, 10);
   assert.equal(big.height, 1000);
   assert.equal(big.width, 700);
+});
+
+test('전투 맵 자리(§129): 위는 보스 막대, 아래는 필살기 단추 자리를 비우고, 짧은 화면은 덜 비운다', () => {
+  for (const [w, h, view] of [[412, 640, 860], [390, 620, 844], [360, 426, 640], [320, 354, 568]]) {
+    const b = placeBoard(w, h, view, 7, 10);
+    const [top, bottom] = battleRooms(view);
+    assert.ok(b.y >= top && b.y + b.height <= h - bottom, `${w}x${h}`);
+    assert.ok(b.x >= 6 && b.x + b.width <= w - 6);
+    assert.equal(b.portrait, false);
+  }
+  assert.ok(battleRooms(640)[1] < battleRooms(860)[1]);
 });

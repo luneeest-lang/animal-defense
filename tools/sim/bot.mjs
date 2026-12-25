@@ -3,6 +3,8 @@ import { MYTHICS } from '../../js/data/mythics.js';
 import {
   createGame, summonTower, summonCost, emptyCells, canMerge, mergeTowers, upgradeCost, upgradeAnimal, chooseCard, chooseTrait, step,
 } from '../../js/core/game.js';
+import { skillList, castSkill } from '../../js/core/skills.js';
+import { ENEMIES } from '../../js/data/enemies.js';
 import { canCraft, craftMythic, canFeed, feedMythic } from '../../js/core/mythics.js';
 
 function seeded(seed) {
@@ -37,7 +39,15 @@ function feedSpare(g) {
   return !!feedMythic(g, spare.id, mythic.id);
 }
 
+// 필살기(§129): 요괴가 6마리 넘거나, 보스가 있거나, 길의 70%를 넘어온 요괴가 있으면 찬 것을 하나 쓴다
+function useSkill(g) {
+  if (process.env.NOSKILL) return;
+  const danger = g.enemies.length >= 6 || g.enemies.some((e) => ENEMIES[e.type].boss || e.dist > g.length * 0.7);
+  if (danger) for (const s of skillList(g)) if (s.ready && castSkill(g, s.id)) return;
+}
+
 function act(g, rng) {
+  useSkill(g);
   if (g.cardChoices) chooseCard(g, g.cardChoices[Math.floor(rng() * g.cardChoices.length)]);
   while (g.traitChoice) chooseTrait(g, rng() < 0.5 ? 'a' : 'b');
   for (const id of Object.keys(MYTHICS)) if (canCraft(g, id)) craftMythic(g, id);

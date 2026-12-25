@@ -13,6 +13,7 @@ import { ENEMIES } from '../data/enemies.js';
 import { bakeAnimals, bakeMythics, bakeSprites, isSmooth } from './pixel.js';
 import { ENEMY_LOOK } from '../data/sprites.js';
 import { MYTHICS, gradeOf } from '../data/mythics.js';
+import { SKILLS } from '../core/skills.js';
 import { findMaterials, canCraft, RECIPE_LEVELS, MAX_STARS, STAR_EXP, ownerOf, upgradeBonus, boostedMythics } from '../core/mythics.js';
 import {
   t, lang, towerName, enemyTip, mythicName, mythicDesc, unitName, enemyName, bossSkill, mapName, mapPlace, cardName, cardDesc,
@@ -633,6 +634,8 @@ export function createHud(root, handlers) {
   const powerLine = (tw) => `${(tw.stars ?? 0) >= MAX_STARS ? '✨' : '🔒'} ${t('info.power', { text: t(`power.${tw.type}`) })}`;
 
   // 무슨 효과인지 짧은 한 줄(§121)
+  // 필살기 한 줄(§129): 이름과 효과
+  const skillLine = (id) => `⚡ ${t('skill.info', { name: t(`skill.${id}`), text: t(`skillDesc.${id}`, SKILLS[id]) })}`;
   function effectLine(game, tw) {
     const s = effectiveStats(game, tw);
     const r1 = (v) => Math.round(v * 10) / 10;
@@ -656,7 +659,7 @@ export function createHud(root, handlers) {
       : t('info.animal', { name: towerName(tw.type), stage: stageName(tw.level), grade: gradeName(gradeOf(tw)) }));
     const trait = !tw.mythic && game.traits[tw.type];
     const traitLine = trait ? `\n${TRAITS[tw.type][trait].icon} ${traitName(tw.type, trait)}: ${traitDesc(tw.type, trait)}` : '';
-    setText(el.infoStats, `${effectLine(game, tw)}\n${statsLine(game, tw)}${tw.mythic ? `\n${powerLine(tw)}` : traitLine}`);
+    setText(el.infoStats, `${effectLine(game, tw)}\n${statsLine(game, tw)}${tw.mythic ? `\n${skillLine(tw.type)}\n${powerLine(tw)}` : traitLine}`);
     // §92: 신수는 주재료 동물 강화를 받는다는 것을 노란 줄로
     if (tw.mythic) {
       const owner = ownerOf(tw.type);
@@ -878,6 +881,7 @@ export function createHud(root, handlers) {
       if (MYTHICS[id]) {
         html += box(t('dex.story'), `<p>${t(`story.${id}`)}</p><p>${mythicDesc(id)}</p>`);
         html += box(t('dex.recipe'), `<div class="dd-row">${MYTHICS[id].recipe.map((m, i) => `<span class="dd-stage" data-art="${m}:${RECIPE_LEVELS[i]}"><small>${towerName(m)}</small></span>`).join('')}</div>`);
+        html += box(t('skill.tag'), `<p>${t('skill.info', { name: t(`skill.${id}`), text: t(`skillDesc.${id}`, SKILLS[id]) })}</p>`);
         html += box(t('dex.power'), `<p>${iconize(t(`power.${id}`))}</p>`);
       } else {
         html += box(t('dex.grow'), `<div class="dd-row">${[0, 1, 2, 3].map((k) => `<span class="dd-stage" data-art="${id}:${k}"><small>${stageName(k)}</small></span>`).join('')}</div>`);

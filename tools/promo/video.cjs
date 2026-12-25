@@ -23,6 +23,7 @@ const size = viewport;
     for (const [type, level, mythic] of army) { const t = summonTower(g, rng); Object.assign(t, { type, level: mythic ? 0 : level }, mythic ? { mythic: true } : {}); }
     Object.assign(g, { gold: 900, lives: 20, waveNumber: 13, clearedWave: 13, countdown: 1 });
     g.schedule = { golden: [], missions: [] };
+    for (const [type, , mythic] of army) if (mythic) g.skills[type] = 1e9; // 필살기를 찬 채로 시작(§129, 읽을 때 최대로 깎인다)
     // 튜토리얼과 새 몬스터 안내 카드가 화면을 가리지 않게 이미 본 것으로 둔다
     localStorage.setItem('td-tutorial', 'done');
     localStorage.setItem('td-seen-enemies', JSON.stringify(['runner', 'splitter', 'tank', 'shield', 'bat', 'healer']));
@@ -40,7 +41,12 @@ const size = viewport;
     await p.waitForTimeout(300);
     if (await p.locator('#btn-wave').isEnabled()) { await p.click('#btn-wave'); break; }
   }
-  await p.waitForTimeout(9000);
+  // 보스가 걸어 나오면 필살기를 차례로 쓴다 (§129)
+  await p.waitForTimeout(2200);
+  for (const id of ['phoenix', 'girin', 'haetae']) {
+    await p.click(`.skill-btn[data-id="${id}"]`, { force: true, timeout: 3000 }).catch(() => {});
+    await p.waitForTimeout(3000);
+  }
   await ctx.close();
   const rec = fs.readdirSync(`${out}/_rec`).find((f) => f.endsWith('.webm'));
   fs.renameSync(`${out}/_rec/${rec}`, `${out}/_raw.webm`);

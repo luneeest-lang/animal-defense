@@ -18,6 +18,8 @@ export function speedScale(waveNumber) {
 }
 
 export const isBoss = (type) => !!ENEMIES[type]?.boss;
+// 화면 위 큰 체력 막대로 보여 줄 보스(가장 앞선 보스). 없으면 null (§129)
+export const mainBoss = (game) => game.enemies.filter((e) => e.hp > 0 && isBoss(e.type)).sort((a, b) => b.dist - a.dist)[0] ?? null;
 
 // 방패병의 직접 피해 배율: 1웨이브 50%에서 30웨이브 35%까지 단단해진다
 function directMultAt(type, waveNumber) {

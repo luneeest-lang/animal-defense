@@ -8,6 +8,8 @@ import { MAPS } from '../../js/data/maps.js';
 import { play } from './bot.mjs';
 import { withLayout } from '../../js/core/layouts.js';
 
+// SEED=5000 처럼 주면 다른 판들로 잰다, NOSKILL=1 이면 봇이 필살기를 쓰지 않는다(필살기 전과 견주기)
+const SEED = Number(process.env.SEED || 1000);
 const N = Number(process.argv[2] || 40);
 const ids = process.argv.slice(3);
 const maps = ids.length ? MAPS.filter((m) => ids.includes(m.id)) : MAPS;
@@ -21,7 +23,7 @@ for (const base of maps) {
   for (let i = 0; i < N; i++) {
     const m = withLayout(base, i % base.layouts.length);
     if (process.env.HPM) m.hpMult = Number(process.env.HPM);
-    res.push(play(m, 1000 + i * 31));
+    res.push(play(m, SEED + i * 31));
   }
   const wins = res.filter((r) => r.won);
   const lost = res.filter((r) => !r.won).map((r) => r.wave);

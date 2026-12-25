@@ -35,6 +35,7 @@ async function scene(b, { mapIndex, waveNumber, wait, file, viewport, dpr = 1, t
   } else {
     await p.waitForTimeout(400); // 웨이브 전: 효과 글자 없는 차분한 장면 (커버 배경용)
   }
+  await p.addStyleTag({ content: '#skill-bar, #boss-bar { display: none !important; }' }); // 커버 배경에는 맵만 (§129)
   await p.locator('#board').screenshot({ path: `${out}/${file}` });
   await ctx.close();
 }

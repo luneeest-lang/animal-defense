@@ -12,3 +12,15 @@ export function fitBoard(availWidth, availHeight, cols = 16, rows = 10) {
   const width = Math.floor(Math.min(availWidth, availHeight * ratio, cap));
   return { width: Math.max(0, width), height: Math.max(0, Math.floor(width / ratio)), portrait };
 }
+
+// 전투 화면(§129): 위는 보스 체력 막대, 아래는 필살기 단추가 설 자리(px). 짧은 폰은 덜 비워 맵을 덜 줄인다.
+// 짧은 화면 기준(700px)은 css/style.css의 .skill-btn 크기와 같이 바꾼다
+export const battleRooms = (viewHeight) => (viewHeight <= 700 ? [36, 52] : [44, 68]);
+
+// 맵이 놓일 자리. 좌우로 6px씩 남겨 가장자리 발판의 먹선이 잘리지 않게 한다 (§87)
+export function placeBoard(width, height, viewHeight, cols, rows) {
+  const [top, bottom] = battleRooms(viewHeight);
+  const room = height - top - bottom;
+  const fit = fitBoard(width - 12, room, cols, rows);
+  return { x: Math.floor((width - fit.width) / 2), y: top + Math.floor((room - fit.height) / 2), ...fit };
+}

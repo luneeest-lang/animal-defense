@@ -5,6 +5,7 @@ import { positionAt } from './path.js';
 import { damageEnemy, applySlow, isBoss } from './enemies.js';
 import { credit } from './stats.js';
 import { dexDamage } from './dex.js';
+import { primeSkill } from './skills.js';
 
 const UPGRADE_DAMAGE = 0.2;
 
@@ -45,6 +46,7 @@ export function craftMythic(game, id) {
     game.counters.mythics += 1;
     game.counters[`m_${id}`] = (game.counters[`m_${id}`] ?? 0) + 1;
   }
+  primeSkill(game, id);
   game.events.push({ type: 'mythic', mythic: id, towerId: main.id, ...center(main) });
   return main;
 }
@@ -153,19 +155,13 @@ export function cheonmaBuff(game, tower) {
   return best;
 }
 
-// 천마 버프가 닿는 거리 (화면이 공속 화살표를 띄울 때 쓴다)
-export function cheonmaReach(tower) {
-  const s = { ...MYTHICS.cheonma.base };
-  if ((tower.stars ?? 0) >= MAX_STARS) STAR3.cheonma(s);
-  return s.buffRange;
-}
-
-function hitEnemy(game, e, amount, stats, by) {
+// skill: 필살기로 맞은 피해 (화면이 큰 숫자로 그린다, §129)
+export function hitEnemy(game, e, amount, stats, by, skill = false) {
   const bonus = isBoss(e.type) ? (stats.bossMult ?? 1) * (stats.bossDamage ?? 1) : 1;
   const before = e.hp;
   damageEnemy(e, amount * bonus, 'direct');
   credit(game, e, by, before);
-  game.events.push({ type: 'hit', enemyId: e.id, amount: before - e.hp, ...positionAt(game.points, e.dist) });
+  game.events.push({ type: 'hit', enemyId: e.id, amount: before - e.hp, ...(skill ? { skill } : {}), ...positionAt(game.points, e.dist) });
 }
 
 // 사거리 안의 적을 길을 많이 간 순서로

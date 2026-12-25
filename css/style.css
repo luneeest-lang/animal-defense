@@ -1880,3 +1880,61 @@ html { -webkit-touch-callout: none; }
 #title:not([hidden]) ~ #transfer { z-index: 45; }
 /* 폭 320 폰: 할인 값(원래 값 + 새 값)이 칸을 3px 넘던 것(§125) */
 @media (max-width: 340px) { #app .shop-item .price { gap: 2px; padding: 2px 5px; } }
+
+/* ───────── 필살기 단추·등장 장면·보스 큰 막대 (§129) ───────── */
+#skill-bar { position: absolute; left: 0; right: 0; bottom: 9px; z-index: 4; display: flex; justify-content: center; gap: min(12px, 2.6vw); pointer-events: none; }
+#app .skill-btn {
+  position: relative; flex: none; width: min(54px, 15vw); aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; cursor: pointer; pointer-events: auto; touch-action: manipulation;
+  font-family: inherit; background: conic-gradient(var(--c) calc(var(--g, 0) * 100%), #5b4a3a 0); box-shadow: 0 0 0 3px #2a1608, 0 4px 0 3px #2a1608;
+}
+#app .skill-btn[hidden] { display: none; }
+.skill-btn::before { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #fff6df, #e6cf9f); box-shadow: 0 0 0 2px #2a1608; }
+.skill-btn canvas { position: absolute; left: 8%; top: 2%; width: 84%; height: 84%; image-rendering: pixelated; }
+.skill-btn:not(.on) canvas { filter: grayscale(0.75) brightness(0.8); }
+.skill-btn i { position: absolute; right: -5px; top: -6px; min-width: 22px; padding: 0 3px; border-radius: 10px; background: #2a1608; color: #ffe9b8; font-style: normal; font-size: 0.8rem; line-height: 20px; text-align: center; }
+.skill-btn em { display: none; position: absolute; left: 50%; bottom: -7px; translate: -50% 0; padding: 0 7px; border-radius: 9px; background: #c62f22; color: #fff; font-style: normal; font-size: 0.8rem; line-height: 18px; white-space: nowrap; box-shadow: 0 0 0 2px #2a1608; }
+.skill-btn.on em { display: block; }
+.skill-btn.on i { display: none; }
+#app .skill-btn.on { box-shadow: 0 0 0 3px #2a1608, 0 4px 0 3px #2a1608, 0 0 18px 7px var(--c); animation: skill-ready 0.7s ease-in-out infinite alternate; }
+#app .skill-btn.nope { animation: skill-nope 0.3s; }
+@media (max-height: 700px) {
+  #skill-bar { bottom: 8px; }
+  #app .skill-btn { width: 42px; }
+  .skill-btn em { font-size: 0.7rem; line-height: 15px; bottom: -6px; padding: 0 5px; }
+  .skill-btn i { font-size: 0.72rem; line-height: 17px; min-width: 19px; }
+  #stage.has-skills #enemy-intro { bottom: 60px; }
+}
+@keyframes skill-ready { to { transform: translateY(-4px) scale(1.05); } }
+@keyframes skill-nope { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+#cutin { position: absolute; inset: 0; z-index: 30; overflow: hidden; }
+#cutin::before { content: ''; position: absolute; inset: 0; background: rgba(20, 6, 2, 0.62); animation: cut-fade 1.05s both; }
+#cutin .cut-band {
+  position: absolute; left: -10%; width: 120%; top: 26%; height: 240px; rotate: -7deg;
+  background: repeating-linear-gradient(100deg, transparent 0 26px, rgba(255, 245, 210, 0.28) 26px 30px, transparent 30px 62px), linear-gradient(90deg, var(--band));
+  box-shadow: 0 0 0 5px #fff1c9, 0 0 0 10px #2a1608; animation: cut-band 1.05s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+#cutin canvas { position: absolute; right: -8px; top: calc(26% - 26px); width: 262px; height: 262px; image-rendering: pixelated; filter: drop-shadow(0 8px 0 rgba(42, 22, 8, 0.55)); animation: cut-art 1.05s cubic-bezier(0.2, 0.9, 0.2, 1) both; }
+#cutin .cut-text { position: absolute; z-index: 1; left: 20px; top: 26%; height: 240px; display: flex; flex-direction: column; justify-content: center; rotate: -7deg; color: #fff; animation: cut-text 1.05s cubic-bezier(0.2, 0.9, 0.2, 1) both; }
+#cutin small { font-size: 1.5rem; color: #ffe9b8; -webkit-text-stroke: 5px #2a1608; paint-order: stroke fill; }
+#cutin b { font-size: 3.3rem; line-height: 1.02; -webkit-text-stroke: 9px #2a1608; paint-order: stroke fill; }
+:lang(en) #cutin b { font-size: 2.8rem; }
+@keyframes cut-fade { 0% { opacity: 0; } 12%, 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes cut-band { 0% { transform: scaleY(0); } 14%, 86% { transform: none; } 100% { transform: scaleY(0); } }
+@keyframes cut-art { 0% { transform: translateX(320px); } 18% { transform: none; } 86% { transform: translateX(-14px); opacity: 1; } 100% { transform: translateX(-420px); opacity: 0; } }
+@keyframes cut-text { 0% { transform: translateX(-340px); } 20% { transform: none; } 86% { transform: translateX(10px); opacity: 1; } 100% { transform: translateX(420px); opacity: 0; } }
+
+#boss-bar { position: absolute; left: 10px; right: 12px; top: 6px; z-index: 4; display: flex; align-items: center; gap: 8px; pointer-events: none; }
+#boss-bar[hidden], #cutin[hidden] { display: none; }
+#boss-bar canvas { flex: none; width: 28px; height: 28px; border-radius: 50%; image-rendering: pixelated; background: #6b1c14; box-shadow: 0 0 0 2px #2a1608, 0 0 0 3.5px #e0b04a; }
+.boss-hp { flex: 1; position: relative; height: 20px; border-radius: 9px; overflow: hidden; background: #3a1512; }
+.boss-frame { flex: 1; display: flex; border-radius: 9px; box-shadow: 0 0 0 3px #2a1608, 0 0 0 4.5px #e0b04a; }
+.boss-hp i { position: absolute; inset: 0; transform-origin: 0 0; }
+.boss-hp i:first-child { background: #ffd9a0; transition: transform 0.5s 0.12s; }
+.boss-hp i:nth-child(2) { background: linear-gradient(#ff6a4a, #c41f16); }
+.boss-hp p { position: absolute; inset: 0 9px; margin: 0; display: flex; justify-content: space-between; color: #fff; font-size: 0.95rem; line-height: 21px; text-shadow: var(--ol-s); }
+/* 보스 막대가 뜨면 미션 띠·규칙 딱지는 그 아래로, 필살기 단추가 있으면 안내 카드는 그 위로 */
+#stage.has-boss #mission, #stage.has-boss #rule-chip { top: 40px; }
+#stage.has-skills #enemy-intro { bottom: 76px; }
+#tower-info { z-index: 6; }
+@media (prefers-reduced-motion: reduce) { #app .skill-btn.on, #app .skill-btn.nope, #cutin *, #cutin::before { animation: none; } }

@@ -43,11 +43,12 @@ test('처치하면 파편과 보상 숫자가 생기고, 보스는 더 많은 �
   fx.fromEvent({ type: 'death', enemy: 'soldier', reward: 5, x: 2, y: 2 }, 0);
   let list = fx.active(0);
   assert.equal(list.filter((f) => f.kind === 'particle').length, 8);
-  assert.deepEqual(list.filter((f) => f.kind === 'coin').map((f) => f.text), ['+5']);
+  assert.equal(list.filter((f) => f.kind === 'coin').length, 0, '작은 요괴는 골드 글자를 띄우지 않는다(§129)');
   assert.equal(fx.shake(0), 0);
   fx.fromEvent({ type: 'death', enemy: 'boss', reward: 200, x: 2, y: 2 }, 100);
   list = fx.active(100);
   assert.equal(list.filter((f) => f.kind === 'particle').length, 8 + 28);
+  assert.deepEqual(list.filter((f) => f.kind === 'coin').map((f) => f.text), ['+200']);
   assert.ok(fx.shake(100) > 0.9);
   assert.equal(fx.shake(100 + SHAKE_MS), 0);
 });
@@ -112,7 +113,7 @@ test('웨이브 클리어는 맵 가운데에 보상 문구를 띄운다', () =>
   assert.deepEqual(texts.map((f) => [f.text, f.x, f.y]), [['웨이브 클리어 +10', 8, 5]]);
 });
 
-test('hit 이벤트는 노란 데미지 숫자를 띄운다 (반올림, 최소 1)', () => {
+test('hit 이벤트는 데미지 숫자를 띄운다 (반올림, 최소 1)', () => {
   const fx = createEffects(fixed);
   fx.fromEvent({ type: 'hit', enemyId: 3, amount: 7.6, x: 2, y: 2 }, 0);
   fx.fromEvent({ type: 'hit', enemyId: 4, amount: 0.2, x: 2, y: 2 }, 0);
@@ -170,9 +171,6 @@ test('신화 맞은 자리 효과(§88): 발사체는 닿는 순간 터지고, �
   const spikes = fx.active(0).filter((f) => f.kind === 'spike');
   assert.deepEqual(spikes.map((f) => [f.x, f.y]), [[2, 3], [6, 4]]);
   assert.ok(fx.shake(0) > 0);
-  // 천마 바람이 불면 근처 동물 위로 초록 공속 화살표
-  fx.haste([{ x: 4, y: 4 }], 0);
-  assert.deepEqual(fx.active(0).filter((f) => f.kind === 'haste').map((f) => [f.x, f.y]), [[4, 4]]);
   // 예전 저장 이벤트처럼 spots가 없어도 깨지지 않는다
   fx.fromEvent({ type: 'quake', towerId: 2, x: 5, y: 5 }, 10);
 });
@@ -228,4 +226,44 @@ test('그 판의 첫 합성은 크게 축하한다: 큰 문구 + 안내 한 줄 
   assert.ok(fx.shake(0) > 0);
   const sparks = (f) => f.active(0).filter((e) => e.kind === 'particle').length;
   assert.ok(sparks(fx) > sparks(plain));
+});
+
+// ── 숫자 정리와 필살기 연출 (§129) ──
+const dmgOf = (fx, now) => fx.active(now).filter((f) => f.kind === 'damage');
+
+test('한 요괴의 피해 숫자는 하나: 잇달아 맞으면 더해지고, 독도 같이 더해진다', () => {
+  const fx = createEffects(fixed);
+  fx.fromEvent({ type: 'hit', enemyId: 3, amount: 700, x: 2, y: 2 }, 0);
+  fx.fromEvent({ type: 'hit', enemyId: 3, amount: 500, x: 2.1, y: 2 }, 100);
+  fx.fromEvent({ type: 'poisonTick', enemyId: 3, amount: 4, x: 2.2, y: 2 }, 200);
+  fx.fromEvent({ type: 'hit', enemyId: 4, amount: 10, x: 5, y: 2 }, 200);
+  assert.deepEqual(dmgOf(fx, 200).map((f) => f.text), ['1,204', '10']);
+  // 모으는 시간이 지나면 새 숫자가 옛 숫자를 대신한다
+  fx.fromEvent({ type: 'hit', enemyId: 3, amount: 9, x: 2.2, y: 2 }, 650);
+  assert.deepEqual(dmgOf(fx, 650).filter((f) => f.enemyId === 3).map((f) => f.text), ['9']);
+});
+
+test('필살기 피해는 큰 숫자로 따로 뜨고, 그동안 같은 요괴의 작은 숫자는 숨는다', () => {
+  const fx = createEffects(fixed);
+  fx.fromEvent({ type: 'hit', enemyId: 3, amount: 50, x: 2, y: 2 }, 0);
+  fx.fromEvent({ type: 'hit', enemyId: 3, amount: 1800, skill: true, x: 2, y: 2 }, 50);
+  fx.fromEvent({ type: 'hit', enemyId: 3, amount: 50, x: 2, y: 2 }, 100);
+  assert.deepEqual(dmgOf(fx, 100).map((f) => [f.text, !!f.skill]), [['1,800', true]]);
+  // 벼락처럼 잇달아 맞는 필살기는 한 숫자로 커진다
+  fx.fromEvent({ type: 'hit', enemyId: 3, amount: 200, skill: true, x: 2, y: 2 }, 250);
+  assert.deepEqual(dmgOf(fx, 250).map((f) => f.text), ['2,000']);
+});
+
+test('필살기 연출: 도는 동안만 켜지고, 신수마다 그림이 있으며, 요괴마다 떨어지는 때가 있다', () => {
+  const road = [{ x: 1, y: 1 }, { x: 2, y: 1 }, { x: 3, y: 1 }];
+  for (const mythic of ['phoenix', 'gumiho', 'cheonma', 'haetae', 'girin']) {
+    const fx = createEffects(fixed);
+    assert.equal(fx.casting(0), null);
+    fx.skill({ type: 'skill', mythic, x: 1, y: 5, spots: mythic === 'cheonma' || mythic === 'girin' ? [] : [{ x: 2, y: 1, delay: 0.2 }] }, road, 0);
+    assert.equal(fx.casting(100).mythic, mythic);
+    assert.equal(fx.casting(10000), null);
+    let seen = 0;
+    for (let t = 0; t < 2500; t += 50) seen += fx.active(t).filter((f) => ['drop', 'fox', 'whirl', 'spike'].includes(f.kind)).length;
+    if (mythic === 'girin') { fx.fromEvent({ type: 'skillHit', mythic, x: 2, y: 1 }, 10); assert.ok(fx.active(10).some((f) => f.kind === 'thunder')); } else assert.ok(seen > 0, mythic);
+  }
 });

@@ -38,6 +38,7 @@ export function soundsFor(events) {
     else if (ev.type === 'leak') out.push('suck');
     else if (ev.type === 'bossSkill') out.push(ev.skill === 'roar' || ev.skill === 'blizzard' ? 'roar' : 'skill');
     else if (ev.type === 'chill') out.push('stun');
+    else if (ev.type === 'skillHit' && ev.mythic === 'girin') out.push('zap');
     else if (ev.type === 'quake') out.push('quake');
     else if (ev.type === 'stun') out.push('stun');
     else if (ev.type === 'goldenSpawn') out.push('golden');
@@ -51,7 +52,7 @@ export function soundsFor(events) {
 const BOSSES = new Set(['boss', 'slimeKing', 'lich', 'lavaGolem', 'shadowWolf', 'dragon', 'changgwi', 'jangsanbeom']);
 
 // 같은 소리가 너무 촘촘히 겹치지 않게 하는 최소 간격(초)
-const GAP = { pop: 0.05, hurt: 0.12, suck: 0.12, quake: 0.5, stun: 0.15, skill: 0.3 };
+const GAP = { pop: 0.05, hurt: 0.12, suck: 0.12, quake: 0.5, stun: 0.15, skill: 0.3, zap: 0.08 };
 
 // 배경음: 긴장감 있는 라단조. 8분음표로 쉬지 않고 달리는 베이스와 북, 띄엄띄엄 나오는 선율 (0은 쉼표)
 const TEMPO = 0.17;
@@ -197,6 +198,37 @@ export function createSound() {
     },
     quake: () => noise(0.35, { vol: 0.12, cutoff: 220 }),
     stun: () => tone(1200, 0.12, { slideTo: 1800, type: 'sine', vol: 0.04 }),
+    // 필살기(§129): 등장할 때 솟구치는 소리, 신수마다 다른 기술 소리
+    skillCut: () => {
+      noise(0.35, { vol: 0.14, cutoff: 1800, filter: 'bandpass' });
+      tone(180, 0.4, { slideTo: 900, type: 'sawtooth', vol: 0.06 });
+      arpeggio([523, 784, 1047, 1568], 0.06, { type: 'triangle', vol: 0.12, at: 0.18 });
+    },
+    sk_phoenix: () => {
+      for (let i = 0; i < 7; i++) {
+        noise(0.35, { vol: 0.13, cutoff: 700, at: 0.15 + i * 0.2 });
+        tone(150, 0.25, { slideTo: 45, type: 'sine', vol: 0.12, at: 0.15 + i * 0.2 });
+      }
+    },
+    sk_gumiho: () => {
+      arpeggio([1568, 1319, 1760, 1480, 1976, 1661], 0.09, { type: 'sine', vol: 0.06 });
+      tone(880, 0.9, { slideTo: 1320, type: 'triangle', vol: 0.05, at: 0.3 });
+    },
+    sk_cheonma: () => {
+      noise(1.5, { vol: 0.2, cutoff: 900, filter: 'bandpass' });
+      tone(220, 1.3, { slideTo: 520, type: 'sine', vol: 0.06 });
+    },
+    sk_haetae: () => {
+      for (const at of [0.05, 0.35, 0.65]) {
+        noise(0.6, { vol: 0.24, cutoff: 260, at });
+        tone(80, 0.5, { slideTo: 34, type: 'sine', vol: 0.24, at });
+      }
+    },
+    sk_girin: () => noise(0.4, { vol: 0.12, cutoff: 5000, filter: 'highpass' }),
+    zap: () => {
+      noise(0.12, { vol: 0.14, cutoff: 3500, filter: 'highpass' });
+      tone(1400, 0.14, { slideTo: 160, type: 'sawtooth', vol: 0.06 });
+    },
     // 보스 경고(약 3초): 낮은 종소리, 서로 어긋나 맥놀이하는 불협화음, 쿵쿵 심장 박동, 스산한 바람
     bossWarning: () => {
       const t = ctx.currentTime;

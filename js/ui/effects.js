@@ -3,9 +3,10 @@
 
 export const EFFECT_LIMIT = 400;
 export const LIFE = {
-  projectile: 180, beam: 260, shock: 320, suck: 650, particle: 520, coin: 950, ring: 420, impact: 420, spike: 800, haste: 650, text: 1100, flash: 320, damage: 650,
+  projectile: 180, beam: 260, shock: 320, suck: 650, particle: 520, coin: 950, ring: 420, impact: 420, spike: 800, text: 1100, flash: 320, damage: 650,
 };
 export const SHAKE_MS = 450;
+export const DMG_MERGE_MS = 520; // 이 사이에 맞은 피해는 한 숫자로 모은다 (§129)
 // 맨 윗줄 칸에서 뜬 글자가 화면 밖으로 잘리지 않게 이 줄보다 위로는 올리지 않는다
 const TOP_TEXT_Y = 1.6;
 
@@ -13,6 +14,7 @@ import { ENEMIES } from '../data/enemies.js';
 import { MYTHICS } from '../data/mythics.js';
 import { t, mythicName } from '../i18n.js';
 import { MAX_STARS } from '../core/mythics.js';
+import { SKILLS, SKILL_SLOWMO } from '../core/skills.js';
 
 // 처치 파편 색 (몬스터 도트의 주색)
 export const ENEMY_COLORS = {
@@ -32,7 +34,7 @@ const IMPACT = {
 };
 const RAINBOW = ['#ff5e5e', '#ffb03b', '#ffe94d', '#6bff8a', '#4fc3ff', '#b77dff'];
 // 보스 능력 문구
-const SKILLS = ['rage', 'split', 'summon', 'dash', 'roar', 'iceShell', 'blizzard', 'clones'];
+const BOSS_FX = ['rage', 'split', 'summon', 'dash', 'roar', 'iceShell', 'blizzard', 'clones'];
 // 얼음 능력(§91)은 하늘색 고리
 const ICY = new Set(['iceShell', 'blizzard', 'clones']);
 
@@ -45,12 +47,16 @@ export function effectRng(seed) {
   };
 }
 
+const numText = (n, crit) => `${n.toLocaleString('en-US')}${crit ? '!' : ''}`;
+export const DROP_MS = 300; // 불덩이·여우불이 날아와 닿기까지
+
 export function createEffects(rng = effectRng(Date.now())) {
   let list = [];
   const hits = new Map();
   let shakeAt = -Infinity;
   let shakePower = 0;
   let flashAt = -Infinity;
+  let cast = null; // 지금 보이는 필살기 연출 { mythic, x, y, t, life }
   let pulseAt = -Infinity; // 블랙홀이 몬스터를 삼킨 시각
 
   const add = (fx) => {
@@ -75,6 +81,28 @@ export function createEffects(rng = effectRng(Date.now())) {
     return k > 0 ? k * shakePower : 0;
   };
 
+  // 피해 숫자(§129): 한 요괴에 하나. 잇달아 맞은 피해는 모아서 한 숫자로 키운다. 필살기 숫자는 따로 크게
+  function damage(ev, now, poison = false) {
+    const amount = Math.max(1, Math.round(ev.amount));
+    const mine = list.filter((f) => f.kind === 'damage' && f.enemyId === ev.enemyId && now - f.t < f.life);
+    if (!ev.skill && mine.some((f) => f.skill)) return;
+    const live = mine.find((f) => !!f.skill === !!ev.skill && now - f.born < (ev.skill ? 1200 : DMG_MERGE_MS));
+    if (live) {
+      live.sum += amount;
+      live.crit ||= !!ev.crit;
+      live.poison &&= poison;
+      live.text = numText(live.sum, live.crit);
+      // 다시 나타나는 튀기 없이 자리와 수명만 새로 잡는다
+      Object.assign(live, { x: ev.x, y: ev.y, t: now - live.life * 0.12 });
+      return;
+    }
+    list = list.filter((f) => !mine.includes(f));
+    add({
+      kind: 'damage', enemyId: ev.enemyId, sum: amount, crit: !!ev.crit, poison, ...(ev.skill ? { skill: true } : {}),
+      x: ev.x, y: ev.y, text: numText(amount, ev.crit), born: now, t: now, life: ev.skill ? 1100 : LIFE.damage,
+    });
+  }
+
   // 지금 흔들림보다 셀 때만 새로 흔든다
   function shake(power, now) {
     if (power >= shakeLevel(now)) {
@@ -95,13 +123,14 @@ export function createEffects(rng = effectRng(Date.now())) {
         if (ev.tower === 'elephant') add({ kind: 'shock', x: ev.to.x, y: ev.to.y, color: '#bff0ff', t: hitAt, life: LIFE.shock });
         if (ev.targetId !== undefined) hits.set(ev.targetId, now);
       } else if (ev.type === 'hit') {
-        // 같은 자리에 숫자가 겹치지 않게 좌우로 조금 흩뿌린다
-        // 급소(다람쥐 특성)는 크고 붉은 숫자에 느낌표
-        const n = String(Math.max(1, Math.round(ev.amount)));
-        add({
-          kind: 'damage', crit: !!ev.crit, x: ev.x + (rng() - 0.5) * 0.5, y: ev.y, text: ev.crit ? `${n}!` : n,
-          t: now, life: ev.crit ? LIFE.damage * 1.3 : LIFE.damage,
-        });
+        damage(ev, now);
+      } else if (ev.type === 'skillHit') {
+        // 벼락 소나기: 하늘에서 그 요괴에게 벼락
+        if (ev.mythic === 'girin') {
+          add({ kind: 'thunder', x: ev.x, y: ev.y, seed: Math.floor(rng() * 1e6), t: now, life: 260 });
+          add({ kind: 'impact', mythic: 'girin', x: ev.x, y: ev.y, seed: Math.floor(rng() * 1e6), big: true, t: now, life: LIFE.impact });
+          shake(0.35, now);
+        } else if (ev.mythic === 'phoenix') shake(0.35, now);
       } else if (ev.type === 'traitProc') {
         // 특성 발동: 꽁꽁 얼리기는 얼음빛 고리와 얼음 조각, 전염은 초록 고리가 번진다
         if (ev.proc === 'freeze') {
@@ -115,11 +144,8 @@ export function createEffects(rng = effectRng(Date.now())) {
         add({ kind: 'ring', x: ev.x, y: ev.y, color: '#6dff8a', big: false, reach: ev.r ?? 1.5, t: now, life: LIFE.ring * 1.6 });
         burst(ev.x, ev.y, 8, ['#b8ffb0', '#6dff8a', '#ffffff'], 1, 0.05, now);
       } else if (ev.type === 'poisonTick') {
-        // 독 피해: 초록 숫자 (render.js가 초록으로 그린다)
-        add({
-          kind: 'damage', poison: true, x: ev.x + (rng() - 0.5) * 0.4, y: ev.y, text: String(Math.max(1, Math.round(ev.amount))),
-          t: now, life: LIFE.damage,
-        });
+        // 독 피해: 독만 맞고 있으면 초록 숫자, 다른 피해도 받는 중이면 그 숫자에 더한다
+        damage(ev, now, true);
       } else if (ev.type === 'death' && ev.enemy === 'golden') {
         // 황금 몬스터 처치: 금화 폭죽과 큰 보상 숫자
         burst(ev.x, ev.y, 34, GOLD, 3.4, 0.11, now);
@@ -141,15 +167,16 @@ export function createEffects(rng = effectRng(Date.now())) {
       } else if (ev.type === 'death') {
         const boss = !!ENEMIES[ev.enemy]?.boss;
         burst(ev.x, ev.y, boss ? 28 : 8, [ENEMY_COLORS[ev.enemy] ?? '#ffffff', '#ffffff'], boss ? 3.2 : 2.2, boss ? 0.12 : 0.08, now);
-        add({ kind: 'coin', x: ev.x, y: ev.y, text: `+${ev.reward}`, t: now, life: LIFE.coin });
+        // 골드 글자는 보스만 (작은 요괴마다 띄우면 숫자가 겹쳐 어지럽다, §129)
         if (boss) {
+          add({ kind: 'coin', x: ev.x, y: ev.y, text: `+${ev.reward}`, t: now, life: LIFE.coin });
           add({ kind: 'ring', x: ev.x, y: ev.y, color: '#ff4d4d', big: true, t: now, life: LIFE.ring });
           shake(1, now);
         }
       } else if (ev.type === 'bossSkill') {
         const roar = ev.skill === 'roar' || ev.skill === 'blizzard';
         const icy = ICY.has(ev.skill);
-        add({ kind: 'text', x: ev.x, y: Math.max(ev.y, TOP_TEXT_Y), text: SKILLS.includes(ev.skill) ? t(`fx.${ev.skill}`) : '!', big: roar, warn: !icy, t: now, life: LIFE.text });
+        add({ kind: 'text', x: ev.x, y: Math.max(ev.y, TOP_TEXT_Y), text: BOSS_FX.includes(ev.skill) ? t(`fx.${ev.skill}`) : '!', big: roar, warn: !icy, t: now, life: LIFE.text });
         add({ kind: 'ring', x: ev.x, y: ev.y, color: icy ? '#7fd0ff' : roar ? '#ff3b30' : '#ff9f43', big: roar, reach: roar ? 2.5 : 0.8, t: now, life: LIFE.ring });
         if (icy) burst(ev.x, ev.y, roar ? 26 : 12, ['#ffffff', '#bff0ff', '#7fd0ff'], roar ? 3 : 1.8, 0.08, now);
         if (roar) shake(0.6, now);
@@ -243,9 +270,35 @@ export function createEffects(rng = effectRng(Date.now())) {
       if (sub) add({ kind: 'text', x: center.x, y: center.y, dy: 0.75, text: sub, big: false, t: now, life: LIFE.text * (big ? 1.6 : 1.2) });
       if (big) shake(0.5, now);
     },
-    // 천마 바람(§88): 빨라진 동물 위로 초록 화살표가 떠오른다
-    haste(spots, now) {
-      for (const p of spots) add({ kind: 'haste', x: p.x, y: p.y, t: now, life: LIFE.haste });
+    // 필살기 시작(§129). road: 요괴가 있는 데까지의 길 위 점들(입구 → 앞). 규칙의 초를 느려진 화면의 ms로 바꿔 맞춘다
+    skill(ev, road, now) {
+      const ms = (s) => (s * 1000) / SKILL_SLOWMO;
+      const { mythic } = ev;
+      cast = { mythic, x: ev.x, y: ev.y, t: now, life: ms(SKILLS[mythic].time) };
+      const seed = () => Math.floor(rng() * 1e6);
+      const n = Math.max(1, road.length);
+      if (mythic === 'phoenix' || mythic === 'gumiho') {
+        const kind = mythic === 'phoenix' ? 'drop' : 'fox';
+        const from = { x: ev.x, y: ev.y };
+        for (const s of ev.spots) add({ kind, x: s.x, y: s.y, from, seed: seed(), hit: true, t: now + Math.max(0, ms(s.delay) - DROP_MS), life: DROP_MS + 1100 });
+        road.forEach((p, i) => add({
+          kind, x: p.x + (rng() - 0.5) * 0.7, y: p.y + (rng() - 0.5) * 0.6, from, seed: seed(), t: now + 40 + ((i * 397) % 1100), life: DROP_MS + 900,
+        }));
+        shake(0.5, now);
+      } else if (mythic === 'haetae') {
+        for (const s of ev.spots) add({ kind: 'spike', x: s.x, y: s.y, seed: seed(), big: true, t: now + ms(s.delay), life: LIFE.spike * 1.5 });
+        road.forEach((p, i) => add({ kind: 'spike', x: p.x, y: p.y, seed: seed(), t: now + 80 + (i / n) * 900, life: LIFE.spike }));
+        add({ kind: 'ring', x: ev.x, y: ev.y, color: '#ffe6b0', big: true, reach: 7, t: now, life: 900 });
+        shake(1, now);
+      } else if (mythic === 'cheonma') {
+        // 회오리 셋이 앞에서 입구 쪽으로 길을 거슬러 간다
+        for (let i = 0; i < 3; i++) add({ kind: 'whirl', path: [...road].reverse(), x: 0, y: 0, seed: seed(), t: now + i * 260, life: ms(SKILLS.cheonma.time) - 300 });
+        shake(0.4, now);
+      }
+    },
+    // 지금 도는 필살기 연출. 없으면 null
+    casting(now) {
+      return cast && now - cast.t < cast.life ? cast : null;
     },
     summon(x, y, now) {
       add({ kind: 'ring', x, y, color: '#ffffff', big: false, t: now, life: LIFE.ring });
@@ -262,6 +315,10 @@ export function createEffects(rng = effectRng(Date.now())) {
       if (first) add({ kind: 'text', x, y, dy: 0.75, text: t('fx.firstMerge'), big: false, t: now, life: LIFE.text * 1.6 });
       if (awakened) shake(0.4, now);
       else if (first) shake(0.2, now);
+    },
+    note(x, y, text, now) {
+      list = list.filter((f) => !f.note);
+      add({ kind: 'text', note: true, x, y, text, big: false, t: now, life: LIFE.text });
     },
     waveClear(x, y, bonus, now) {
       add({ kind: 'text', x, y, text: t('fx.waveClear', { bonus }), big: false, t: now, life: LIFE.text });

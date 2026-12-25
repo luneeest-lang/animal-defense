@@ -6,6 +6,7 @@ import {
 import { createDailyGame, recordDaily, dailyCoins } from './core/daily.js';
 import { MYTHICS } from './data/mythics.js';
 import { craftMythic, canFeed, feedGain, feedMythic, snapFeedTarget } from './core/mythics.js';
+import { canCast, castSkill, SKILL_CHARGE, SKILL_SLOWMO } from './core/skills.js';
 import { snapshotGame, restoreGame, isBetweenWaves } from './core/snapshot.js';
 import { resultStats } from './core/stats.js';
 import { clearRewards, addCards, dexLevels, mapIndexOf, levelUp, levelUpAll } from './core/dex.js';
@@ -30,6 +31,7 @@ import { createSound, loadSoundSettings, saveSoundSettings } from './ui/sound.js
 import { createRenderer } from './ui/render.js';
 import { loadSpiritArt } from './ui/pixel.js';
 import { attachInput } from './ui/input.js';
+import { createSkillView } from './ui/skillView.js';
 import { createHud } from './ui/hud.js';
 import { LANG_KEY, pickLang, setLang, lang, t, applyStatic, unitName, boostName, discName, mythicName } from './i18n.js';
 import { setRich } from './ui/icons.js';
@@ -165,11 +167,13 @@ function endTutorial() {
   tutorial = null;
   try { store.setItem(TUTORIAL_KEY, 'done'); } catch { /* 저장이 안 되면 이번 판만 끝낸다 */ }
 }
+let cutin = false; // 필살기 등장 장면이 나오는 동안 게임이 멈춘다 (§129)
 let held = null; // 운 시험 대박 뒤 잠깐 늦춘 특성 고르기 { game, choice, until }
 let finished = false;
 let lastTs = 0;
 
 const renderer = createRenderer(document.getElementById('board'));
+const skillView = createSkillView($('stage'), { onSkill: useSkill });
 const tutorialView = createTutorialView(document, {
   onSkip: () => { endTutorial(); tutorialView.show(null); },
   onNext: () => { if (tutorial) { nextTutorial(tutorial); if (tutorial.step === 'done') endTutorial(); } },
@@ -578,6 +582,30 @@ function summon() {
   }
 }
 
+// 필살기(§129): 신수가 크게 등장한 뒤 기술이 나간다. 등장하는 동안 게임이 멈춘다
+function useSkill(id) {
+  if (!game || cutin || ui.paused || game.status !== 'running') return;
+  if (!canCast(game, id)) {
+    skillView.nope(id);
+    // 다 찼는데 길에 요괴가 없을 때만 까닭을 알려 준다
+    if ((game.skills[id] ?? 0) >= SKILL_CHARGE && !game.cast) renderer.note(game, t('skill.noEnemy'));
+    return;
+  }
+  const g = game;
+  cutin = true;
+  selectTower(null);
+  sound.play('skillCut');
+  skillView.cutin(id, () => {
+    cutin = false;
+    if (game !== g) return;
+    const mark = g.events.length;
+    if (castSkill(g, id)) {
+      renderer.celebrateEvents(g, g.events.slice(mark));
+      sound.play(`sk_${id}`);
+    }
+  });
+}
+
 // 운 시험: 골드를 걸고 굴린다. 각성이면 특성 고르기 창이 뜬다
 function luck() {
   ui.luckOpen = false;
@@ -831,10 +859,11 @@ function frame(ts) {
       advanceTutorial(tutorial, game);
       if (tutorial.step === 'done') endTutorial();
     }
-    if (!ui.paused && !ui.asking && !ui.mythicOpen && !ui.luckOpen && !held && !(tutorial && tutorialBlocks(tutorial, game)) && game.status === 'running') {
+    if (!ui.paused && !ui.asking && !ui.mythicOpen && !ui.luckOpen && !held && !cutin && !(tutorial && tutorialBlocks(tutorial, game)) && game.status === 'running') {
       // 결과 화면의 플레이 시간: 멈추거나 카드를 고르는 동안은 세지 않는 실제 시간
       if (!game.cardChoices && !game.traitChoice) game.stats.playTime += dt;
-      step(game, dt * ui.speed * GAME_SPEED);
+      // 필살기가 도는 동안은 배속과 상관없이 천천히 (§129)
+      step(game, dt * (game.cast ? SKILL_SLOWMO : ui.speed * GAME_SPEED));
     }
     if (game.events !== handledEvents) {
       handledEvents = game.events;
@@ -885,6 +914,7 @@ function frame(ts) {
       introUntil = null;
     }
     hud.update(game, ui, ui.mythicOpen, ui.luckOpen);
+    skillView.update(game, ui.speed * GAME_SPEED);
     // 사이트에 실제로 플레이 중인지 알린다 (멈춤·카드 고르기·신화 조합표·결과 화면은 플레이 아님)
     trackPlay(game.status === 'running' && !ui.paused && !ui.mythicOpen && !ui.luckOpen && !game.cardChoices && !game.traitChoice);
     drawTutorial();

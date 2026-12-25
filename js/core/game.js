@@ -5,6 +5,7 @@ import { TOWERS, MAX_LEVEL, towerStats, findTarget, fire } from './towers.js';
 import { TRAIT_POWER, isTraitKey } from '../data/traits.js';
 import { ruleOf } from '../data/daily.js';
 import { mythicStats, fireMythic, updateZones, cheonmaBuff, boostedMythics } from './mythics.js';
+import { updateSkills } from './skills.js';
 import { emptyStats, credit, creditKill } from './stats.js';
 import { dexDamage } from './dex.js';
 import {
@@ -65,6 +66,8 @@ export function createGame(map, waves = buildWaves(map), { endless = false, dex 
     traits: {}, // 동물 종류별로 고른 특성 { squirrel: 'a' } (data/traits.js)
     traitChoice: null, // 지금 특성을 고르는 동물 종류. 고르는 동안 게임이 멈춘다
     traitQueue: [], // 잇달아 각성해 다음에 고를 동물 종류
+    skills: {}, // 신수 필살기 게이지 { 신수 id: 찬 게임 초 } (core/skills.js)
+    cast: null, // 지금 도는 필살기
     zones: [], // 불사조가 남긴 불길 { x, y, r, dps, left }
     // 판마다 무작위로 정하는 황금 몬스터·미션 웨이브 (core/missions.js). 테스트용 짧은 웨이브 목록에는 없다
     schedule: waves.length === WAVE_COUNT ? rollSchedule(Math.random, waves) : { golden: [], missions: [] },
@@ -698,6 +701,7 @@ function substep(game, dt) {
   }
   fireTowers(game, dt);
   updateZones(game, dt);
+  updateSkills(game, dt);
   resolveEnemies(game);
   updateMission(game);
   // 스폰이 끝나고 필드의 적을 모두 처리하면 보너스를 주고 다음 웨이브까지 카운트다운을 시작한다

@@ -1,8 +1,8 @@
 import { TOWERS, AURA_COLORS } from '../data/towers.js';
 import { towerStats } from '../core/towers.js';
 import { positionAt, pathCells } from '../core/path.js';
-import { isBoss } from '../core/enemies.js';
-import { fitBoard } from './layout.js';
+import { isBoss, mainBoss } from '../core/enemies.js';
+import { placeBoard } from './layout.js';
 import { reliefCells } from './relief.js';
 import { ENEMY_LOOK, enemyLook } from '../data/sprites.js';
 import { ENEMIES } from '../data/enemies.js';
@@ -11,11 +11,11 @@ import {
 } from './pixel.js';
 import { decorFor, marginDecor } from './decor.js';
 import { MYTHICS, GRADE_COLORS, gradeOf } from '../data/mythics.js';
-import { MAX_STARS, STAR_EXP, cheonmaReach } from '../core/mythics.js';
+import { MAX_STARS, STAR_EXP } from '../core/mythics.js';
 import { MYTHIC_SIZE } from '../data/mythicSprites.js';
 import { PROJECTILES, PROJECTILE_SIZE } from '../data/projectiles.js';
 import { CASTLE_SIZE, CASTLE_GATE } from '../data/castle.js';
-import { createEffects } from './effects.js';
+import { createEffects, DROP_MS } from './effects.js';
 import { t, towerName, traitName, stageName } from '../i18n.js';
 import { TRAITS } from '../data/traits.js';
 import { EMOJI_ICONS } from './iconText.js';
@@ -38,6 +38,8 @@ const ENEMY_SCALE = 1.2;
 const MINHWA_TOWER_SCALE = 1.05;
 const MINHWA_ENEMY_SCALE = 0.78;
 
+// 필살기 때 땅을 덮는 어두운 색 (§129)
+const SKILL_DIM = { phoenix: '28, 8, 4', gumiho: '4, 12, 40', cheonma: '20, 10, 40', haetae: '30, 20, 8', girin: '4, 24, 18' };
 const withAlpha = (hex, a) => {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
@@ -136,13 +138,9 @@ export function createRenderer(canvas) {
     const box = canvas.parentElement;
     width = box.clientWidth;
     height = box.clientHeight;
-    // 둘레에 조금 여유를 남겨 가장자리 발판의 먹선이 화면 밖으로 잘리지 않게 한다 (§87)
-    const edge = 12;
-    const fit = fitBoard(width - edge, height - edge, dims.cols, dims.rows);
-    rotated = fit.portrait;
-    Object.assign(board, {
-      x: Math.floor((width - fit.width) / 2), y: Math.floor((height - fit.height) / 2), width: fit.width, height: fit.height,
-    });
+    const { portrait, ...place } = placeBoard(width, height, window.innerHeight, dims.cols, dims.rows);
+    rotated = portrait;
+    Object.assign(board, place);
     canvas.style.width = `${width}px`;
     canvas.style.height = `${height}px`;
     canvas.width = Math.round(width * dpr);
@@ -941,116 +939,41 @@ export function createRenderer(canvas) {
     ctx.restore();
   }
 
-  // 신화 동물: 더 큰 64x64 그림, 돌아가는 무지개 오라와 반짝이, 위아래로 살짝 떠 있다
+  // 신화 동물: 큰 64x64 그림. 평소에는 발밑 고리만 은은하고, 쏘거나 필살기를 쓰는 순간에만 몸이 빛난다 (§129)
   function drawMythic(tower, cx, cy, cell, dpr, now, theme, stunned) {
     // 그림은 64칸이라 실제 폭으로 정수배를 맞추고, 반짝이 크기는 예전 40칸 기준(unit)으로 둔다
     const artPx = mythicArt(tower.type)?.width || MYTHIC_SIZE * ART_SCALE;
-    const s = artUnit(1.15 * towerScale() * cell, artPx, dpr) * artPx;
-    const unit = s / (MYTHIC_SIZE * ART_SCALE);
+    const s = artUnit(1.32 * towerScale() * cell, artPx, dpr) * artPx;
     const bob = Math.round(Math.sin(now / 400 + tower.id) * s * 0.03 * dpr) / dpr;
     const feet = cy + s * 0.4;
     if (theme === 'minhwa') drawBaseDisc(3, cx, feet - s * 0.02, s * 0.95);
     else if (theme !== 'sea') dropShadow(cx, feet, s * 0.38, s * 0.11, 0.35);
-    const pulse = 0.5 + 0.5 * Math.sin(now / 320 + tower.id);
-    const hue = now / 6;
+    const { color } = MYTHICS[tower.type];
+    const shot = towerShotAt.get(tower.id) ?? null;
+    const hot = shot === null ? 0 : Math.max(0, 1 - (now - shot) / 380);
+    const casting = effects.casting(now)?.mythic === tower.type;
+    const slow = 0.5 + 0.5 * Math.sin(now / 700 + tower.id);
     ctx.save();
-    // 빛이 겹치는 곳은 더 밝아지게 더해서 그린다
     ctx.globalCompositeOperation = 'lighter';
-    // 발밑에서 솟는 무지개 빛기둥
-    const pillar = ctx.createLinearGradient(0, feet, 0, feet - s * 1.4);
-    pillar.addColorStop(0, `hsla(${hue % 360}, 100%, 65%, ${0.3 + 0.15 * pulse})`);
-    pillar.addColorStop(0.5, `hsla(${(hue + 120) % 360}, 100%, 65%, ${0.12 + 0.08 * pulse})`);
-    pillar.addColorStop(1, `hsla(${(hue + 240) % 360}, 100%, 65%, 0)`);
-    ctx.fillStyle = pillar;
+    ctx.lineWidth = Math.max(2, s * 0.03);
+    ctx.strokeStyle = withAlpha(color, 0.55 + 0.35 * Math.max(slow, hot));
     ctx.beginPath();
-    ctx.ellipse(cx, feet - s * 0.6, s * 0.4, s * 0.8, 0, 0, Math.PI * 2);
-    ctx.fill();
-    // 몸 뒤의 빛 (신화마다 색이 다르다)
-    const glow = ctx.createRadialGradient(cx, cy, s * 0.1, cx, cy, s * 0.75);
-    glow.addColorStop(0, `${MYTHICS[tower.type].color}${pulse > 0.5 ? '88' : '66'}`);
-    glow.addColorStop(1, `${MYTHICS[tower.type].color}00`);
-    ctx.fillStyle = glow;
-    ctx.fillRect(cx - s, cy - s, s * 2, s * 2);
-    // 고리의 뒤쪽 절반 (몸에 가려지는 쪽)
-    rainbowRing(cx, feet, s, hue, pulse, Math.PI, Math.PI * 2);
+    ctx.ellipse(cx, feet - s * 0.01, s * 0.42, s * 0.14, 0, 0, Math.PI * 2);
+    ctx.stroke();
     ctx.restore();
+    const glow = casting ? 0.95 : hot * 0.5;
+    if (glow > 0.02) fxGlow(cx, cy, s * (casting ? 0.87 : 0.62), withAlpha(color, glow));
     ctx.imageSmoothingEnabled = false;
     // 신화는 쏠 때 블렌더 곡선대로 웅크렸다 뛰어올라 덮치고 착지한다 (둥실거림이 있어 숨쉬기는 없다). 발밑 기준
     const face = towerFacing.get(tower.id) === -1 ? -1 : 1;
-    const m = towerMotion(now, tower.id, towerShotAt.get(tower.id) ?? null, reduceMotion || stunned, shotOpts(tower, true));
+    const m = towerMotion(now, tower.id, shot, reduceMotion || stunned, shotOpts(tower, true));
     ctx.save();
-    ctx.translate(Math.round((cx + face * m.dx * cell * 0.6) * dpr) / dpr, cy - s * 0.06 + bob + s / 2 - m.dy * s);
+    ctx.translate(Math.round((cx + face * m.dx * cell * 0.6) * dpr) / dpr, cy - s * 0.1 + bob + s / 2 - m.dy * s);
     ctx.rotate((face * m.rot * Math.PI) / 180);
     ctx.scale(face * m.sx, m.sy);
     if (stunned) ctx.globalAlpha *= 0.55;
     ctx.drawImage(mythicArt(tower.type), -s / 2, -s, s, s);
     ctx.restore();
-    if (tower.type === 'phoenix') drawEmbers(tower, cx, cy, s, unit, now);
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    // 고리의 앞쪽 절반 (발 앞을 감싼다)
-    rainbowRing(cx, feet, s, hue, pulse, 0, Math.PI);
-    // 별빛: 십자 모양 반짝이가 깜빡이며 몸 주위를 돈다
-    for (let i = 0; i < 6; i++) {
-      const a = now / 700 + (i * Math.PI) / 3;
-      const twinkle = 0.5 + 0.5 * Math.sin(now / 140 + i * 1.7 + tower.id);
-      const len = Math.max(2, unit * ART_SCALE * (1.5 + 2.5 * twinkle));
-      const w = Math.max(1, unit * ART_SCALE * 0.8);
-      const x = Math.round(cx + Math.cos(a) * s * 0.55);
-      const y = Math.round(cy - s * 0.1 + Math.sin(a) * s * 0.35);
-      ctx.globalAlpha = 0.5 + 0.5 * twinkle;
-      ctx.fillStyle = `hsl(${(hue * 1.5 + i * 60) % 360}, 100%, 75%)`;
-      ctx.fillRect(x - len, y - w / 2, len * 2, w);
-      ctx.fillRect(x - w / 2, y - len, w, len * 2);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(x - w, y - w, w * 2, w * 2);
-    }
-    ctx.restore();
-  }
-
-  // 신화 발밑의 무지개 고리 [from, to] 구간. 넓고 흐린 선을 겹쳐 빛이 번지고, 가운데는 밝은 선이다
-  function rainbowRing(cx, cy, s, hue, pulse, from, to) {
-    const SEGMENTS = 24;
-    const step = (Math.PI * 2) / SEGMENTS;
-    // 번지는 빛 두 겹은 더해서 밝게, 가운데 고리는 색이 바래지 않게 보통으로 칠한다
-    const passes = [[0.24, 0.1 + 0.06 * pulse, 'lighter', 60], [0.14, 0.22 + 0.1 * pulse, 'lighter', 60], [0.065, 1, 'source-over', 58]];
-    for (const [width, alpha, mode, light] of passes) {
-      ctx.globalCompositeOperation = mode;
-      ctx.lineWidth = Math.max(2, s * width);
-      for (let a = from; a < to - 1e-6; a += step) {
-        ctx.strokeStyle = `hsla(${(hue + (a / (Math.PI * 2)) * 360) % 360}, 100%, ${light}%, ${alpha})`;
-        ctx.beginPath();
-        ctx.ellipse(cx, cy, s * 0.48, s * 0.16, 0, a, a + step + 0.02);
-        ctx.stroke();
-      }
-    }
-    // 반짝이는 하얀 심지
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.lineWidth = Math.max(1, s * 0.012);
-    ctx.strokeStyle = `rgba(255, 255, 255, ${0.25 + 0.35 * pulse})`;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, s * 0.48, s * 0.16, 0, from, to);
-    ctx.stroke();
-  }
-
-  // 불사조: 몸에서 불티가 피어오르고, 몸을 감싼 불빛이 일렁인다
-  function drawEmbers(tower, cx, cy, s, unit, now) {
-    const flicker = 0.75 + Math.sin(now / 90 + tower.id) * 0.15 + Math.sin(now / 37) * 0.1;
-    const glow = ctx.createRadialGradient(cx, cy, s * 0.05, cx, cy, s * 0.6);
-    glow.addColorStop(0, `rgba(255, 200, 60, ${0.35 * flicker})`);
-    glow.addColorStop(1, 'rgba(255, 80, 0, 0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(cx - s, cy - s, s * 2, s * 2);
-    const size = Math.max(2, Math.round(unit * ART_SCALE * 1.2));
-    for (let i = 0; i < 7; i++) {
-      const life = (now / 900 + i / 7 + (tower.id % 7) / 7) % 1;
-      const x = cx + (((i * 37) % 13) / 13 - 0.5) * s * 0.8 + Math.sin(now / 200 + i) * s * 0.05;
-      const y = cy + s * 0.25 - life * s * 0.9;
-      ctx.globalAlpha = 1 - life;
-      ctx.fillStyle = life < 0.3 ? '#fff4b0' : life < 0.6 ? '#ffc21f' : '#ff6a00';
-      ctx.fillRect(Math.round(x - size / 2), Math.round(y - size / 2), size, size);
-    }
-    ctx.globalAlpha = 1;
   }
 
   // 불사조가 남긴 불길: 깜빡이는 주황 원과 불티
@@ -1371,31 +1294,34 @@ export function createRenderer(canvas) {
   }
 
   // 체력바는 몬스터 그림을 모두 그린 뒤에 그려서 다른 몬스터 그림에 가려지지 않게 한다
-  function drawEnemyHp(game, e, cell) {
+  // bar: 안 맞은 요괴와 화면 위 큰 막대로 보이는 보스는 막대를 그리지 않는다 (§129)
+  function drawEnemyHp(game, e, cell, bar) {
     const p = positionAt(game.points, e.dist);
-    upright(p.x * cell, p.y * cell, (px, py) => drawHpBarAt(e, enemyLook(e), px, py, cell));
+    upright(p.x * cell, p.y * cell, (px, py) => drawHpBarAt(e, enemyLook(e), px, py, cell, bar));
   }
 
-  function drawHpBarAt(e, look, px, py, cell) {
+  function drawHpBarAt(e, look, px, py, cell, bar) {
     const dpr = window.devicePixelRatio || 1;
     const unit = artUnit(look.size * enemyScale() * cell, ART_SIZE, dpr);
     const s = unit * ART_SIZE;
     const cx = Math.round(px * dpr) / dpr;
     const cy = Math.round((py - airLift(e, cell)) * dpr) / dpr;
-    // 체력바: 두꺼운 빨간 바 (어두운 테두리와 배경)
+    // 체력바: 빨간 바 (어두운 테두리와 배경)
     const w = Math.round(Math.max(cell * 0.7, s * 0.8));
-    const h = Math.max(5, Math.round(cell * 0.16));
+    const h = Math.max(4, Math.round(cell * 0.1));
     const ratio = Math.max(0, e.hp / e.maxHp);
     const barX = Math.round(cx - w / 2);
     const barY = Math.round(cy - s * 0.62 - cell * 0.12 - h / 2);
-    ctx.fillStyle = '#1a0606';
-    ctx.fillRect(barX - 1, barY - 1, w + 2, h + 2);
-    ctx.fillStyle = '#4a1414';
-    ctx.fillRect(barX, barY, w, h);
-    ctx.fillStyle = '#e8262b';
-    ctx.fillRect(barX, barY, Math.round(w * ratio), h);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
-    ctx.fillRect(barX, barY, Math.round(w * ratio), Math.max(1, Math.round(h * 0.3)));
+    if (bar) {
+      ctx.fillStyle = '#1a0606';
+      ctx.fillRect(barX - 1, barY - 1, w + 2, h + 2);
+      ctx.fillStyle = '#4a1414';
+      ctx.fillRect(barX, barY, w, h);
+      ctx.fillStyle = '#e8262b';
+      ctx.fillRect(barX, barY, Math.round(w * ratio), h);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+      ctx.fillRect(barX, barY, Math.round(w * ratio), Math.max(1, Math.round(h * 0.3)));
+    }
     // 구미호에게 기절한 몬스터: 체력바 바로 위에서 별이 돈다 (체력바·숫자에 가리지 않게 맨 위에 그린다)
     if (e.stun > 0) drawStunStars(cx, barY - Math.max(8, cell * 0.26), s, cell, performance.now());
   }
@@ -1406,15 +1332,6 @@ export function createRenderer(canvas) {
     for (const ev of game.events) {
       effects.fromEvent(ev, now, { x: game.map.cols / 2, y: game.map.rows / 2 });
       if (ev.type === 'waveClear') effects.waveClear(game.map.cols / 2, game.map.rows / 2, ev.bonus, now);
-      if (ev.type === 'mythicShot' && ev.mythic === 'cheonma') {
-        // 이 천마 근처(buffRange 칸 안)에서 빨라진 동물 (core/mythics.js cheonmaBuff와 같은 규칙)
-        const shooter = game.towers.find((tw) => tw.id === ev.towerId);
-        const reach = (shooter ? cheonmaReach(shooter) : MYTHICS.cheonma.base.buffRange) ** 2;
-        const spots = game.towers
-          .filter((tw) => tw.id !== ev.towerId && (tw.col + 0.5 - ev.from.x) ** 2 + (tw.row + 0.5 - ev.from.y) ** 2 <= reach)
-          .map((tw) => ({ x: tw.col + 0.5, y: tw.row + 0.5 }));
-        effects.haste(spots, now);
-      }
       // 타워는 마지막으로 쏜 적 쪽을 바라본다
       if (ev.type === 'shot' || ev.type === 'mythicShot') {
         const side = screenSide(ev.to.x - ev.from.x, ev.to.y - ev.from.y);
@@ -1690,29 +1607,97 @@ export function createRenderer(canvas) {
     }
   }
 
-  // 천마 바람을 받은 동물: 머리 위로 초록 화살표가 떠오르며 사라진다
-  function drawHaste(f, k, cell) {
-    upright(f.x * cell, f.y * cell, (sx, sy) => {
-      const ax = sx + cell * 0.3;
-      const ay = sy - cell * (0.45 + 0.35 * k);
-      const s = cell * 0.13;
-      ctx.globalAlpha = k > 0.5 ? (1 - k) / 0.5 : 1;
-      ctx.fillStyle = '#7dff9a';
-      ctx.strokeStyle = '#1e3a22';
-      ctx.lineWidth = Math.max(1.5, cell * 0.03);
-      ctx.beginPath();
-      ctx.moveTo(ax, ay - s);
-      ctx.lineTo(ax + s * 0.9, ay);
-      ctx.lineTo(ax + s * 0.35, ay);
-      ctx.lineTo(ax + s * 0.35, ay + s * 0.9);
-      ctx.lineTo(ax - s * 0.35, ay + s * 0.9);
-      ctx.lineTo(ax - s * 0.35, ay);
-      ctx.lineTo(ax - s * 0.9, ay);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-    });
+  // 필살기(§129): 땅이 그 신수 색으로 어두워진다
+  function drawSkillDim(now) {
+    const c = effects.casting(now);
+    if (!c) return;
+    const age = now - c.t;
+    const a = Math.min(1, age / 200, (c.life - age) / 400);
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = `rgba(${SKILL_DIM[c.mythic]}, ${0.5 * a})`;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
+  }
+
+  // 불꽃 비의 불덩이(drop)와 여우불 잔치의 여우불(fox): 날아와 터지고, 그 자리에서 잠깐 타오른다
+  function drawSkillFire(f, age, cell) {
+    const x = f.x * cell;
+    const y = f.y * cell;
+    const fox = f.kind === 'fox';
+    const cols = fox ? ['#1a5fd0', '#4fc3ff', '#d8f6ff'] : ['#d8301a', '#ff8a2a', '#ffd45a'];
+    if (age < DROP_MS) {
+      const k = age / DROP_MS;
+      if (fox) {
+        const px = f.from.x * cell + (x - f.from.x * cell) * k;
+        const py = f.from.y * cell + (y - f.from.y * cell) * k - Math.sin(k * Math.PI) * cell * 1.6;
+        fxGlow(px, py, cell * 0.8, 'rgba(90, 190, 255, 0.7)');
+        fxFlame(px, py, Math.atan2(y - f.from.y * cell, x - f.from.x * cell), cell * 1.1, cell * 0.24, [...cols, '#ffffff']);
+      } else {
+        const px = x + (1 - k) * cell * 2.2;
+        const py = y - (1 - k) * cell * 6;
+        fxGlow(px, py, cell * 1.1, 'rgba(255, 130, 30, 0.75)');
+        fxFlame(px, py, Math.PI * 0.61, cell * 1.9, cell * 0.36, ['#c8260f', '#ff7a1a', '#ffd45a', '#fffbe6']);
+      }
+      return;
+    }
+    const k = (age - DROP_MS) / 450;
+    if (k < 1) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(1.5, 1.5);
+      ctx.translate(-x, -y);
+      drawImpact({ mythic: fox ? 'gumiho' : 'phoenix', x: f.x, y: f.y, seed: f.seed }, k, cell);
+      ctx.restore();
+    }
+    const b = Math.max(0, 1 - (age - DROP_MS) / (f.life - DROP_MS));
+    fxGlow(x, y, cell * 0.8, fox ? `rgba(60, 150, 255, ${0.55 * b})` : `rgba(255, 90, 20, ${0.55 * b})`);
+    for (let i = 0; i < 3; i++) {
+      const len = cell * (0.55 + 0.15 * Math.sin(age / 60 + i * 2)) * b;
+      fxFlame(x + (i - 1) * cell * 0.24, y + cell * 0.12, Math.PI / 2 + Math.sin(age / 90 + i) * 0.25, len, cell * 0.13 * b, cols);
+    }
+  }
+
+  // 회오리 바람: 길을 거슬러 올라가는 회오리. 위로 갈수록 넓은 고리들이 빙글빙글
+  function drawWhirl(f, k, cell, now) {
+    const at = k * (f.path.length - 1);
+    const i = Math.min(f.path.length - 1, Math.floor(at));
+    const a = f.path[i];
+    const b = f.path[Math.min(f.path.length - 1, i + 1)];
+    const x = (a.x + (b.x - a.x) * (at - i)) * cell;
+    const y = (a.y + (b.y - a.y) * (at - i)) * cell + cell * 0.35;
+    const fade = Math.min(1, k / 0.12, (1 - k) / 0.15);
+    ctx.globalAlpha = fade;
+    fxGlow(x, y - cell * 0.8, cell * 1.5, 'rgba(170, 130, 255, 0.45)');
+    ctx.lineCap = 'round';
+    for (let r = 0; r < 9; r++) {
+      const h = r / 8;
+      const w = cell * (0.16 + 0.75 * h);
+      const cx = x + Math.sin(now / 110 + r * 0.7) * cell * 0.1;
+      const cy = y - h * cell * 1.9;
+      const spin = now / 70 + r * 0.9;
+      for (const [lw, col, from, to] of [[0.17, 'rgba(110, 80, 190, 0.55)', 0, 5], [0.1, '#e9dcff', 0.4, 2.6], [0.05, '#ffffff', 3.4, 4.8]]) {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = Math.max(1.5, cell * lw);
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, w, w * 0.32, 0, spin + from, spin + to);
+        ctx.stroke();
+      }
+    }
+    ctx.lineCap = 'butt';
+    ctx.globalAlpha = 1;
+  }
+
+  // 벼락 소나기: 하늘에서 요괴에게 꽂히는 굵은 벼락
+  function drawThunder(f, k, cell) {
+    const to = { x: f.x * cell, y: f.y * cell };
+    const top = { x: to.x + (fxRand(f.seed, 3) - 0.5) * cell * 3, y: -board.y - cell };
+    ctx.globalAlpha = 1 - k * k;
+    fxGlow(to.x, to.y, cell * 1.4, 'rgba(150, 255, 190, 0.8)');
+    fxBolt(top, to, f.seed, cell, 2.6);
+    const mid = { x: top.x + (to.x - top.x) * 0.55, y: top.y + (to.y - top.y) * 0.55 };
+    fxBolt(mid, { x: mid.x + (fxRand(f.seed, 9) - 0.5) * cell * 4, y: mid.y + cell * 1.4 }, f.seed + 5, cell, 1.1);
+    ctx.globalAlpha = 1;
   }
 
   // 해태 땅울림(§88 B안): 적 발밑이 갈라지고 바위 가시가 솟았다가 가라앉는다. 가시는 화면 위쪽을 향한다
@@ -1812,29 +1797,67 @@ export function createRenderer(canvas) {
     });
   }
 
+  // 피해 숫자(§129): 작은 피해는 작고 하얗게, 1,000이 넘거나 급소면 주황, 필살기는 크고 노랗게, 독만이면 초록
+  // placed: 이번 화면에 이미 놓은 숫자 자리. 겹치면 위로 비키고, 그래도 겹치는 작은 숫자는 그리지 않는다
+  function drawDamage(f, k, cell, placed) {
+    const heavy = f.sum >= 1000 || f.crit;
+    const size = cell * (f.skill ? 0.52 : heavy ? 0.42 : f.sum >= 300 ? 0.34 : 0.27) * (k < 0.12 ? 0.6 + (k / 0.12) * 0.4 : 1);
+    const rise = cell * (f.skill ? 0.5 : 0.2) * (1 - (1 - k) ** 2);
+    upright(f.x * cell, f.y * cell, (sx, sy) => {
+      ctx.globalAlpha = k > 0.65 ? (1 - k) / 0.35 : 1;
+      ctx.font = `${Math.round(size)}px Jua, system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = Math.max(3, size * 0.24);
+      ctx.strokeStyle = f.skill ? '#7a0f00' : f.poison ? '#0e2a10' : '#2a1608';
+      ctx.fillStyle = f.skill ? '#ffe14a' : f.poison ? '#8dff7a' : heavy ? '#ffb02e' : '#ffffff';
+      // 화면 옆·위로 잘리지 않게 안쪽으로 당긴다
+      const half = ctx.measureText(f.text).width / 2 + 5;
+      const x = Math.min(Math.max(sx, half - board.x), width - board.x - half);
+      let y = Math.max(sy - cell * 0.62 - rise, size * 0.6 - board.y);
+      const hits = () => placed.find((r) => Math.abs(r.x - x) < r.half + half - 6 && Math.abs(r.y - y) < (r.size + size) * 0.46);
+      for (let i = 0; i < (f.skill ? 5 : 1); i++) {
+        const r = hits();
+        if (r) y = r.y - (r.size + size) * 0.47;
+      }
+      if (hits() && !f.skill) { ctx.globalAlpha = 1; return; }
+      placed.push({ x, y, half, size });
+      ctx.strokeText(f.text, x, y);
+      ctx.fillText(f.text, x, y);
+    });
+  }
+
   // 화면 기준으로 똑바로 쓰는 떠오르는 글자 (보상 숫자, 성장 문구)
-  function floatingText(f, k, cell) {
+  function floatingText(f, k, cell, placed) {
     const big = f.kind === 'text' && f.big;
-    const damage = f.kind === 'damage';
-    const size = damage ? cell * (f.crit ? 0.5 : 0.34) : f.kind === 'coin' ? cell * 0.38 : cell * (big ? 0.8 : 0.52);
-    const pop = (f.kind === 'text' || damage) && k < 0.12 ? 0.6 + (k / 0.12) * 0.4 : 1;
-    const rise = cell * (damage ? 0.55 : f.kind === 'coin' ? 0.8 : 1.0) * (1 - (1 - k) ** 2);
+    const size = f.kind === 'coin' ? cell * 0.38 : cell * (big ? 0.8 : 0.52);
+    const pop = f.kind === 'text' && k < 0.12 ? 0.6 + (k / 0.12) * 0.4 : 1;
+    const rise = cell * (f.kind === 'coin' ? 0.8 : 1.0) * (1 - (1 - k) ** 2);
     upright(f.x * cell, f.y * cell, (sx, sy) => {
       ctx.globalAlpha = k > 0.65 ? (1 - k) / 0.35 : 1;
       ctx.font = `900 ${Math.round(size * pop)}px system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.lineWidth = Math.max(3, size * 0.16);
-      ctx.strokeStyle = f.exp ? '#0b2a40' : f.poison ? '#0e2a10' : f.warn ? '#3a0000' : big ? '#5a0d00' : '#2a1c00';
-      // 데미지는 노란색, 보상(+골드)은 주황빛 금색, 문구는 금색. 이모지는 도트 아이콘으로 그린다
-      ctx.fillStyle = f.exp ? '#bff0ff' : damage && f.poison ? '#6dff5a' : damage && f.crit ? '#ff7a2a' : damage ? '#fff200' : f.kind === 'coin' ? '#ffb020' : f.stun ? '#ff8fd0' : f.warn ? '#ff5a3c' : big ? '#ffe066' : '#ffd23f';
+      ctx.strokeStyle = f.exp ? '#0b2a40' : f.warn ? '#3a0000' : big ? '#5a0d00' : '#2a1c00';
+      // 보상(+골드)은 주황빛 금색, 문구는 금색. 이모지는 도트 아이콘으로 그린다
+      ctx.fillStyle = f.exp ? '#bff0ff' : f.kind === 'coin' ? '#ffb020' : f.stun ? '#ff8fd0' : f.warn ? '#ff5a3c' : big ? '#ffe066' : '#ffd23f';
       // dy: 화면 아래쪽으로 몇 칸 내려 그릴지(세로 화면에서 맵이 돌아가도 늘 글자 아래 줄)
-      fillRichText(ctx, f.text, sx, sy - cell * 0.35 - rise + (f.dy ?? 0) * cell, Math.round(size * pop));
+      const y = sy - cell * 0.35 - rise + (f.dy ?? 0) * cell;
+      // 화면 옆으로 잘리지 않게 안쪽으로 당긴다
+      const half = ctx.measureText(f.text).width / 2;
+      const x = Math.max(half + 6 - board.x, Math.min(sx, width - board.x - half - 6));
+      fillRichText(ctx, f.text, x, y, Math.round(size * pop));
+      placed.push({ x, y, half, size });
     });
   }
 
   function drawEffects(cell, now) {
+    const numbers = [];
+    const placed = []; // 이미 놓은 글자·숫자 자리
     for (const f of effects.active(now)) {
+      if (f.kind === 'damage') { numbers.push(f); continue; }
       const age = now - f.t;
       const k = age / f.life;
       ctx.globalAlpha = 1;
@@ -1863,8 +1886,12 @@ export function createRenderer(canvas) {
         if (f.kind === 'impact') drawImpact(f, k, cell);
         else drawSpike(f, k, cell);
         ctx.restore();
-      } else if (f.kind === 'haste') {
-        drawHaste(f, k, cell);
+      } else if (f.kind === 'drop' || f.kind === 'fox') {
+        drawSkillFire(f, age, cell);
+      } else if (f.kind === 'whirl') {
+        drawWhirl(f, k, cell, now);
+      } else if (f.kind === 'thunder') {
+        drawThunder(f, k, cell);
       } else if (f.kind === 'shock') {
         ctx.globalAlpha = 1 - k;
         ctx.strokeStyle = f.color ?? '#f3e3bf';
@@ -1894,9 +1921,12 @@ export function createRenderer(canvas) {
           );
         });
       } else {
-        floatingText(f, k, cell);
+        floatingText(f, k, cell, placed);
       }
     }
+    // 피해 숫자는 맨 위에, 필살기와 큰 숫자부터 자리를 잡는다
+    numbers.sort((p, q) => !!q.skill - !!p.skill || q.sum - p.sum || p.enemyId - q.enemyId);
+    for (const f of numbers) drawDamage(f, (now - f.t) / f.life, cell, placed);
     ctx.globalAlpha = 1;
   }
 
@@ -1922,9 +1952,23 @@ export function createRenderer(canvas) {
   }
 
   // 게임 걸음 밖에서 생긴 이벤트(신수 먹이기 등)의 연출을 바로 띄운다
+  // 맵 가운데에 짧은 안내 글
+  function note(game, text) {
+    effects.note(game.map.cols / 2, game.map.rows / 2, text, performance.now());
+  }
+
+  // 필살기가 휩쓸 길: 입구에서 가장 앞선 요괴 조금 앞까지 26점
+  function skillRoad(game) {
+    const far = Math.min(game.length, Math.max(8, ...game.enemies.map((e) => e.dist)) + 1.5);
+    return Array.from({ length: 26 }, (_, i) => positionAt(game.points, ((i + 0.5) / 26) * far));
+  }
+
   function celebrateEvents(game, events) {
     const now = performance.now();
-    for (const ev of events) effects.fromEvent(ev, now, { x: game.map.cols / 2, y: game.map.rows / 2 });
+    for (const ev of events) {
+      if (ev.type === 'skill') effects.skill(ev, skillRoad(game), now);
+      else effects.fromEvent(ev, now, { x: game.map.cols / 2, y: game.map.rows / 2 });
+    }
   }
 
   // 특성을 고른 순간: 그 종류 동물 모두 반짝이고 맵 가운데에 특성 이름이 뜬다
@@ -1971,6 +2015,7 @@ export function createRenderer(canvas) {
     drawAmbientLow(game.map, cell, now);
     drawLighting(sky);
     drawZones(game, cell, now);
+    drawSkillDim(now);
     for (const t of game.towers) {
       if (view.mergeTargets?.has(t.id)) drawMergeHint(t, cell, now, t.id === view.snapTargetId);
       if (view.feedTargets?.has(t.id)) drawMergeHint(t, cell, now, t.id === view.feed?.id);
@@ -1984,7 +2029,8 @@ export function createRenderer(canvas) {
     for (const t of game.towers) if (t.mythic) drawMythicStars(t, cell, now, view.feed?.id === t.id ? view.feed : null);
     for (const e of game.enemies) drawEnemy(game, e, cell);
     drawAmbientHigh(game.map, cell, now, sky);
-    for (const e of game.enemies) drawEnemyHp(game, e, cell);
+    const boss = mainBoss(game);
+    for (const e of game.enemies) drawEnemyHp(game, e, cell, e !== boss && e.hp < e.maxHp);
     collectEvents(game, now);
     drawEffects(cell, now);
     // 끄는 타워는 손가락 위치(화면 좌표)를 그대로 따라간다
@@ -2000,5 +2046,5 @@ export function createRenderer(canvas) {
   // 캔버스 안에서 실제 맵이 차지하는 자리(CSS 픽셀). 터치 좌표를 맵 칸으로 바꿀 때 쓴다
   const boardRect = () => ({ ...board });
   const setDisc = (id) => { discStyle = id; };
-  return { draw, resize, celebrate, celebrateEvents, traitPicked, luck, boardRect, setDisc };
+  return { draw, resize, celebrate, celebrateEvents, note, traitPicked, luck, boardRect, setDisc };
 }

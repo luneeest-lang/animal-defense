@@ -460,6 +460,8 @@ async function flow(b, label, viewport, locale, url) {
     await rp2.waitForTimeout(150);
     const adShown = await rp2.isVisible('#ad-test');
     await rp2.waitForSelector('#ad-test', { state: 'detached', timeout: 5000 }).catch(() => {});
+    // 숫자는 다음 화면을 그릴 때 바뀌므로 잠깐 기다린다 (안 바뀌면 그대로 실패한다)
+    await rp2.waitForFunction(() => parseInt(document.getElementById('stat-lives').textContent.replace(/\D/g, ''), 10) > 0, null, { timeout: 2000 }).catch(() => {});
     const livesAfter = await num(rp2, '#stat-lives');
     check(`이어하기 ${label}: 지면 창이 뜨고, 광고 뒤 생명이 다시 생긴다, 글자가 읽힌다`, contShown && adShown && livesAfter > 0 && livesAfter <= 5 && lowC.length === 0 && hanC.length === 0, [contShown, adShown, livesAfter, ...lowC, ...hanC].slice(0, 4).join(', '));
     await rp2.waitForSelector('#result:not([hidden])', { timeout: 60000 }).catch(() => {});
@@ -1186,11 +1188,12 @@ async function flow(b, label, viewport, locale, url) {
     await ip.goto(BASE); await ip.waitForTimeout(600);
     await ip.click('#btn-continue'); await ip.waitForTimeout(400);
     const r = await ip.locator('#board').boundingBox();
-    const cell = Math.min((r.width - 12) / info.cols, (r.height - 12) / info.rows);
+    const bd = await ip.evaluate(async ({ w, h, c, n }) => (await import('./js/ui/layout.js')).placeBoard(w, h, window.innerHeight, c, n), { w: r.width, h: r.height, c: info.cols, n: info.rows });
+    const cell = bd.width / info.cols;
     const bad = [];
     let seen = 0;
     for (const [c, rr] of info.list) {
-      await ip.mouse.click(r.x + (r.width - cell * info.cols) / 2 + (c + 0.5) * cell, r.y + (r.height - cell * info.rows) / 2 + (rr + 0.5) * cell);
+      await ip.mouse.click(r.x + bd.x + (c + 0.5) * cell, r.y + bd.y + (rr + 0.5) * cell);
       await ip.waitForTimeout(120);
       const s = await ip.evaluate(() => {
         const e = document.getElementById('ti-stats'); const n = (x) => Math.round(x.clientHeight / parseFloat(getComputedStyle(x).lineHeight));
@@ -1199,7 +1202,7 @@ async function flow(b, label, viewport, locale, url) {
       });
       if (process.env.SHOT) await ip.screenshot({ path: `${process.env.SHOT}/${loc}-${w}-${seen}.png` });
       if (s.open) seen += 1;
-      if (!s.open || s.lines < 3 || s.lines > (loc === 'en-US' ? 6 : 5) || s.title > 34 || /undefined|NaN/.test(s.text)) bad.push(s);
+      if (!s.open || s.lines < 3 || s.lines > (loc === 'en-US' ? 8 : 6) || s.title > 34 || /undefined|NaN/.test(s.text)) bad.push(s);
       if (loc === 'en-US') bad.push(...await hangulIn(ip));
       bad.push(...await lowContrast(ip, '#tower-info'));
       if (s.open) await ip.click('#btn-close-info');
@@ -1236,9 +1239,10 @@ async function flow(b, label, viewport, locale, url) {
     await fp.goto(BASE); await fp.waitForTimeout(600);
     await fp.click('#btn-continue'); await fp.waitForTimeout(500);
     const r = await fp.locator('#board').boundingBox();
-    const cell = Math.min((r.width - 12) / info.cols, (r.height - 12) / info.rows);
-    const x0 = r.x + (r.width - cell * info.cols) / 2;
-    const y0 = r.y + (r.height - cell * info.rows) / 2;
+    const bd = await fp.evaluate(async ({ w, h, c, n }) => (await import('./js/ui/layout.js')).placeBoard(w, h, window.innerHeight, c, n), { w: r.width, h: r.height, c: info.cols, n: info.rows });
+    const cell = bd.width / info.cols;
+    const x0 = r.x + bd.x;
+    const y0 = r.y + bd.y;
     const at = ([c, rr]) => [x0 + (c + 0.5) * cell, y0 + (rr + 0.5) * cell];
     const [sx, sy] = at(info.s);
     const [mx, my] = at(info.m);
@@ -1252,6 +1256,60 @@ async function flow(b, label, viewport, locale, url) {
     await fp.close();
   }
   },
+  // 필살기·보스 막대(§129): 보스가 나온 판에서 다섯 필살기를 차례로 쓴다. 단추가 화면 안에 겹치지 않게 놓이고, 쓰면 남은 초가 나온다
+  ...[['ko-KR', 412, 860], ['en-US', 360, 640], ['ko-KR', 320, 568]].map(([locale, w, h]) => async () => {
+    const kp = await b.newPage({ viewport: { width: w, height: h }, locale });
+    const kerr = [];
+    kp.on('pageerror', (e) => kerr.push(e.message));
+    await kp.goto(BASE); await kp.waitForTimeout(400);
+    await kp.evaluate(async () => {
+      const { MAPS } = await import('./js/data/maps.js');
+      const { createGame, addTower, emptyCells } = await import('./js/core/game.js');
+      const { snapshotGame } = await import('./js/core/snapshot.js');
+      const { SKILLS, SKILL_CHARGE } = await import('./js/core/skills.js');
+      const g = createGame(MAPS[1]);
+      Object.keys(SKILLS).forEach((id, i) => {
+        Object.assign(addTower(g, 'eagle', ...emptyCells(g)[i * 2], 3), { type: id, level: 0, mythic: true, stars: 0, exp: 0 });
+        g.skills[id] = SKILL_CHARGE;
+      });
+      Object.assign(g, { gold: 500, waveNumber: 29, clearedWave: 29, countdown: 60 });
+      g.schedule = { golden: [], missions: [] };
+      localStorage.setItem('td-tutorial', 'done');
+      localStorage.setItem('td-seen-enemies', JSON.stringify(['runner', 'splitter', 'tank', 'shield', 'bat', 'healer']));
+      localStorage.setItem('td-run-v1', JSON.stringify(snapshotGame(g)));
+    });
+    await kp.goto(BASE); await kp.waitForTimeout(500);
+    await kp.click('#btn-continue'); await kp.waitForTimeout(300);
+    const bad = [];
+    const on = () => kp.locator('.skill-btn.on').count();
+    const press = (id) => kp.click(`.skill-btn[data-id="${id}"]`, { force: true });
+    if (await on() !== 5) bad.push(`찬 단추 ${await on()}`);
+    // 요괴가 없으면 쓰이지 않는다
+    await press('phoenix'); await kp.waitForTimeout(150);
+    if (await kp.isVisible('#cutin') || await on() !== 5) bad.push('요괴 없이 쓰임');
+    const box = await kp.evaluate(() => {
+      const st = document.getElementById('stage').getBoundingClientRect();
+      const r = [...document.querySelectorAll('.skill-btn')].map((e) => ({ l: e.offsetLeft, r: e.offsetLeft + e.offsetWidth, b: e.offsetParent.offsetTop + e.offsetTop + e.offsetHeight, w: e.offsetWidth }));
+      return r.every((x, i) => x.l >= 4 && x.r <= st.width - 4 && x.b <= st.height - 6 && x.w >= 40 && (!i || x.l >= r[i - 1].r + 4));
+    });
+    if (!box) bad.push('단추가 겹치거나 화면 밖');
+    await kp.click('#btn-wave');
+    await kp.waitForSelector('#boss-bar:not([hidden])', { timeout: 8000 }).catch(() => bad.push('보스 막대 없음'));
+    if (locale === 'en-US') bad.push(...await hangulIn(kp));
+    for (const id of ['phoenix', 'gumiho', 'cheonma', 'haetae', 'girin']) {
+      await press(id); await kp.waitForTimeout(400);
+      const cut = await kp.evaluate(() => { const t = document.querySelector('#cutin .cut-text'); const q = t.getBoundingClientRect(); return { open: !document.getElementById('cutin').hidden, text: t.textContent, fits: q.left >= 0 && q.right <= innerWidth }; });
+      if (!cut.open || !cut.fits || /undefined|skill\./.test(cut.text)) bad.push(cut);
+      if (locale === 'en-US') bad.push(...await hangulIn(kp));
+      await kp.waitForSelector('#cutin', { state: 'hidden' }); await kp.waitForTimeout(1100);
+      if (process.env.SHOT) await kp.screenshot({ path: `${process.env.SHOT}/skill-${w}-${id}.png` });
+      const left = await num(kp, `.skill-btn[data-id="${id}"] i`);
+      if (!(left >= 38 && left <= 40)) bad.push(`${id} 남은 초 ${left}`);
+      await kp.waitForTimeout(1300);
+    }
+    check(`필살기 ${locale} ${w}: 다섯 필살기와 보스 막대가 나오고 단추가 겹치지 않는다, 오류 없음`, bad.length === 0 && kerr.length === 0, JSON.stringify({ bad: bad.slice(0, 4), kerr: kerr.slice(0, 2) }));
+    await kp.close();
+  }),
   async () => {
   // 설산(§91): 바다를 깨면 열리고, 30웨이브 장산범 판에서 눈보라·분신이 오류 없이 돌아간다
   for (const locale of ['ko-KR', 'en-US']) {

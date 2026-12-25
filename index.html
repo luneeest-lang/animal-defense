@@ -40,9 +40,9 @@
         <h2 id="news-title" class="ribbon" data-i18n="news.title">새 소식</h2>
         <button id="btn-close-news" class="pop-x" type="button" aria-label="닫기" data-i18n-label="common.close">✕</button>
         <ul>
-          <li data-i18n="news.1">첫 화면에 신수단 대문이 생겼어요</li>
-          <li data-i18n="news.2">앱에서 기록을 더 안전하게 저장해요</li>
-          <li data-i18n="news.3">앱에서 전투 중에 화면이 꺼지지 않아요</li>
+          <li data-i18n="news.1">신수마다 필살기가 생겼어요. 단추가 빛나면 눌러 보세요</li>
+          <li data-i18n="news.2">오늘의 상점을 새로고침할 수 있어요</li>
+          <li data-i18n="news.3">전투 화면이 깔끔해지고 보스 체력이 크게 보여요</li>
         </ul>
       </div>
     </div>
@@ -236,6 +236,9 @@
         </div>
         <div id="mission" hidden><span class="m-goal"></span><span class="m-meta"></span></div>
         <div id="rule-chip" hidden></div>
+        <div id="boss-bar" hidden><canvas width="32" height="32"></canvas><div class="boss-frame"><div class="boss-hp"><i></i><i></i><p><span></span><span></span></p></div></div></div>
+        <div id="skill-bar"></div>
+        <div id="cutin" hidden><div class="cut-band"></div><canvas width="64" height="64"></canvas><div class="cut-text"><small></small><b></b></div></div>
         <div id="boss-banner" hidden aria-live="assertive">
           <div class="boss-inner">
             <div class="boss-text" data-i18n="boss.title">보스</div>

@@ -2,6 +2,7 @@ import { MAPS } from '../data/maps.js';
 import { ENEMIES } from '../data/enemies.js';
 import { MYTHICS } from '../data/mythics.js';
 import { MAX_STARS, STAR_EXP } from './mythics.js';
+import { SKILL_CHARGE } from './skills.js';
 import { CARDS } from '../data/cards.js';
 import { TOWERS, MAX_LEVEL } from './towers.js';
 import { canBuild } from './path.js';
@@ -41,6 +42,7 @@ export function snapshotGame(game) {
     mods: { ...game.mods, damage: { ...game.mods.damage } },
     cardsTaken: [...game.cardsTaken],
     cardChoices: game.cardChoices ? [...game.cardChoices] : null,
+    skills: { ...game.skills },
     traits: { ...game.traits },
     traitChoice: game.traitChoice,
     traitQueue: [...game.traitQueue],
@@ -137,6 +139,8 @@ export function restoreGame(snap, { dex = {} } = {}) {
   game.traitQueue = [...traitQueue];
   Object.assign(game, { gold, lives, waveNumber, clearedWave, summons });
   extendEndless(game);
+  // 필살기 게이지(§129). 예전 저장에는 없다
+  for (const [id, v] of Object.entries(snap.skills ?? {})) if (MYTHICS[id] && num(v) && v >= 0) game.skills[id] = Math.min(SKILL_CHARGE, v);
   game.upgrades = { ...upgrades };
   game.mods = { ...mods, damage: { ...mods.damage } };
   game.cardsTaken = [...cardsTaken];
