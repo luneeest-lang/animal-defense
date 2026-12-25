@@ -200,7 +200,7 @@ export function createEffects(rng = effectRng(Date.now())) {
         burst(ev.x, ev.y, 30, RAINBOW, 3, 0.11, now);
         add({ kind: 'text', x: ev.x, y: ev.y, text: t('fx.mythic', { name: MYTHICS[ev.mythic] ? mythicName(ev.mythic) : '' }), big: true, t: now, life: LIFE.text * 1.6 });
         // 먹이기 안내(§89): 신수가 생기면 정령을 먹일 수 있다고 한 줄 더
-        add({ kind: 'text', x: ev.x, y: ev.y, dy: 0.75, text: t('fx.feedHint'), big: false, t: now + 600, life: LIFE.text * 2 });
+        if (!ev.quiet) add({ kind: 'text', x: ev.x, y: ev.y, dy: 0.75, text: t('fx.feedHint'), big: false, t: now + 600, life: LIFE.text * 2 });
         shake(0.7, now);
       } else if (ev.type === 'feed') {
         // 신수 먹이기(§89): 빛가루가 모이고 하늘색 경험치 숫자

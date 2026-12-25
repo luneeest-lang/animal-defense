@@ -300,17 +300,6 @@
         </div>
       </main>
 
-      <div id="tutorial" hidden>
-        <div class="tut-ring"></div>
-        <div class="tut-finger"></div>
-        <div class="tut-bubble">
-          <p class="tut-text"></p>
-          <div class="tut-buttons">
-            <button id="btn-tut-skip" class="btn" type="button" data-i18n="tut.skip">건너뛰기</button>
-            <button id="btn-tut-next" class="btn primary" type="button" data-i18n="tut.next">다음</button>
-          </div>
-        </div>
-      </div>
       <nav id="panel" aria-label="동물 선택" data-i18n-label="hud.panel"></nav>
       <div id="continue-pop" class="pop-back" hidden role="dialog" aria-modal="true" aria-labelledby="continue-title">
         <div class="pop pause-pop continue-pop">
@@ -412,6 +401,23 @@
         <button id="confirm-ok" class="btn primary" type="button" data-i18n="common.yes">네</button>
       </div>
     </div>
+  </div>
+  <!-- 첫 전투(§132): 안내 말풍선과 첫 보상 화면 -->
+  <div id="tutorial" hidden>
+    <div class="tut-ring"></div>
+    <div class="tut-finger"></div>
+    <div class="tut-bubble">
+      <p class="tut-text"></p>
+      <button id="btn-tut-skip" class="btn" type="button" data-i18n="tut.skip">건너뛰기</button>
+    </div>
+  </div>
+  <div id="first-done" hidden role="dialog" aria-modal="true" aria-labelledby="first-joined">
+    <div class="fd-rays"></div>
+    <p class="fd-small"></p>
+    <h2 id="first-joined"></h2>
+    <canvas id="fd-art" width="64" height="64" aria-hidden="true"></canvas>
+    <div class="fd-gifts"></div>
+    <button id="btn-first-done" class="btn primary" type="button" data-i18n="first.go">받고 신수단으로</button>
   </div>
   <script type="module" src="js/main.js"></script>
 </body>

@@ -1,6 +1,6 @@
 // 브라우저 검사: 실제 화면에서 주요 흐름을 눌러 본다 (Playwright, 저장소에서 python3 -m http.server 8123 실행 뒤)
 // 사용: node tools/check/e2e.cjs [주소=http://localhost:8123/]
-// 휴대폰 세로·컴퓨터 가로에서: 메뉴 → 플레이 → 튜토리얼 소환·합성 → 웨이브 → 일시정지·배속 → 강화 → 메뉴·이어하기,
+// 휴대폰 세로·컴퓨터 가로에서: 메뉴 → 플레이 → 소환 → 웨이브 → 일시정지·배속 → 강화 → 메뉴·이어하기,
 // 도감·업적·기록 옮기기 창, 영어 화면(한글이 남지 않는지, 글자가 버튼 밖으로 넘치지 않는지), 맵 3개 시작.
 const { chromium } = require('playwright');
 
@@ -63,18 +63,34 @@ const lowContrast = (p, rootSel) => p.evaluate((sel) => {
   return bad;
 }, rootSel);
 
-// 튜토리얼 손가락이 가리키는 두 동물을 끌어 합친다
+// 첫 전투(§132)의 손가락이 가리키는 두 정령을 끌어다 놓는다
 async function dragFinger(p) {
   const v = await p.evaluate(() => {
-    const s = document.querySelector('.tut-finger')?.style;
-    return s ? ['--fx', '--fy', '--tx', '--ty'].map((k) => parseFloat(s.getPropertyValue(k))) : null;
+    const e = document.querySelector('.tut-finger');
+    return e && !e.closest('[hidden]') ? ['--fx', '--fy', '--tx', '--ty'].map((k) => parseFloat(e.style.getPropertyValue(k))) : null;
   });
   if (!v || v.some(Number.isNaN)) return false;
   await p.mouse.move(v[0], v[1]); await p.mouse.down();
-  await p.mouse.move((v[0] + v[2]) / 2, (v[1] + v[3]) / 2, { steps: 6 }); await p.mouse.move(v[2], v[3], { steps: 6 });
+  await p.mouse.move((v[0] + v[2]) / 2, (v[1] + v[3]) / 2, { steps: 4 }); await p.mouse.move(v[2], v[3], { steps: 4 });
   await p.mouse.up();
   return true;
 }
+// 처음 켠 사람의 화면(자동 검사 표시를 끈다). fast: 시계를 이만큼 빠르게
+async function newcomer(b, { w, h, loc, fast = 1, url = '' }) {
+  const c = await b.newContext({ viewport: { width: w, height: h }, locale: loc, hasTouch: true });
+  const p = await c.newPage(); p.errs = []; p.setDefaultTimeout(10000);
+  p.on('pageerror', (e) => p.errs.push(e.message));
+  await p.addInitScript((k) => {
+    Object.defineProperty(navigator, 'webdriver', { get: () => false });
+    if (k === 1) return;
+    const now = performance.now.bind(performance); performance.now = () => now() * k;
+    const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => raf((ts) => f(ts * k));
+    const st = window.setTimeout.bind(window); window.setTimeout = (f, ms, ...a) => st(f, (ms || 0) / k, ...a);
+  }, fast);
+  await p.goto(BASE + url);
+  return p;
+}
+const enterTitle = async (p) => { await p.waitForSelector('#title.ready', { timeout: 8000 }); await p.click('#btn-guest'); await p.waitForSelector('.tut-bubble', { state: 'visible', timeout: 5000 }); };
 
 // 소리(§130): 튼 곡(되풀이하는 소리)의 길이와 효과음 수를 window.heard에 적는다
 const hear = (p) => p.addInitScript(() => {
@@ -95,20 +111,12 @@ async function flow(b, label, viewport, locale, url) {
   check(`${label}: 메뉴와 플레이 버튼`, await p.isVisible('#btn-play') && await p.isVisible('#menu-hero'));
   await p.click('#btn-play'); await p.waitForTimeout(600);
   check(`${label}: 플레이 → 게임 화면`, await p.isVisible('#screen-game'));
-  check(`${label}: 처음이면 튜토리얼`, await p.isVisible('.tut-bubble'));
+  check(`${label}: 보통 판에는 첫 전투 안내가 없다`, !(await p.isVisible('.tut-bubble')) && await p.isVisible('#btn-speed'));
   const g0 = await num(p, '#stat-gold');
   await p.click('#btn-summon'); await p.waitForTimeout(250); await p.click('#btn-summon'); await p.waitForTimeout(600);
   check(`${label}: 소환 두 번에 골드 100 사용`, g0 - (await num(p, '#stat-gold')) === 100, `${g0}→${await num(p, '#stat-gold')}`);
-  check(`${label}: 튜토리얼 두 동물을 끌어 합성`, await dragFinger(p));
-  await p.waitForTimeout(1800);
-  const tut = (await p.textContent('.tut-text').catch(() => '')) || '';
-  check(`${label}: 합성 뒤 튜토리얼이 웨이브 단계로`, /웨이브|wave/i.test(tut), tut.slice(0, 20));
   await p.click('#btn-wave'); await p.waitForTimeout(1500);
   check(`${label}: 웨이브 1 시작`, (await num(p, '#stat-wave')) >= 1);
-  // 강화 소개 다음은 특성 소개(§77)
-  if (await p.isVisible('#btn-tut-next')) { await p.click('#btn-tut-next'); await p.waitForTimeout(200); }
-  const tutTrait = (await p.textContent('.tut-text').catch(() => '')) || '';
-  check(`${label}: 튜토리얼이 특성(각성 때 고르기)을 알려 준다`, /특성|trait/i.test(tutTrait), tutTrait.slice(0, 24));
   // 일시정지하면 일시정지 창이 뜨고(글자 읽힘), 계속하기를 누르면 닫힌다(§71)
   await p.click('#btn-pause'); await p.waitForTimeout(300);
   const pausedOpen = await p.isVisible('#pause-pop');
@@ -1091,6 +1099,81 @@ async function flow(b, label, viewport, locale, url) {
   }));
   },
   async () => {
+  // 첫 전투(§132): 안내가 시키는 것만 눌러 끝까지 간다. 말풍선이 바뀔 때마다 잘림·가림·읽힘을 본다(시계 4배)
+  await Promise.all([['ko-KR', 390, 844], ['en-US', 360, 640], ['ko-KR', 320, 568], ['en-US', 390, 844]].map(async ([loc, w, h]) => {
+    const p = await newcomer(b, { w, h, loc, fast: 4 });
+    await enterTitle(p);
+    const said = []; const bad = [];
+    const start = Date.now();
+    while (Date.now() - start < 75000 && !(await p.isVisible('#first-done'))) {
+      const v = await p.evaluate(() => {
+        const vis = (e) => e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
+        const pick = [...document.querySelectorAll('#card-list button, #trait-list button')].find(vis);
+        if (pick) { pick.click(); return { pick: true }; }
+        const bub = document.querySelector('.tut-bubble'); if (!vis(bub)) return null;
+        const R = (e) => e.getBoundingClientRect(); const a = R(bub); const ring = document.querySelector('.tut-ring');
+        const over = (e) => { const r = R(e); return vis(e) && r.width && a.left < r.right - 1 && r.left < a.right - 1 && a.top < r.bottom - 1 && r.top < a.bottom - 1; };
+        const text = document.querySelector('.tut-text');
+        const modal = [...document.querySelectorAll('#luck-pop, #mythic-pick')].find(vis); // 창 뒤의 어두운 단추는 가려도 된다
+        const covers = [...document.querySelectorAll('#infobar, .skill-btn, #btn-summon, #btn-mythic, #btn-luck, #btn-luck-bet, .upgrade-btn, .m-make, #btn-wave')].filter((e) => (!modal || modal.contains(e)) && over(e)).map((e) => e.id || e.className);
+        const r = vis(ring) && R(ring);
+        return { text: text.textContent, y: a.top, covers, cut: a.left < 0 || a.right > innerWidth || a.top < 0 || a.bottom > innerHeight || text.scrollWidth > text.clientWidth + 1, at: r ? [r.left + r.width / 2, r.top + r.height / 2] : null };
+      });
+      if (!v || v.pick) { await p.waitForTimeout(80); continue; }
+      if (!said.includes(v.text)) {
+        said.push(v.text); await p.waitForTimeout(90);
+        bad.push(...v.covers.map((q) => `${v.text.slice(0, 12)} 가림 ${q}`), ...(v.cut ? [`${v.text.slice(0, 12)} 잘림`] : []), ...(loc === 'en-US' ? await hangulIn(p) : []), ...await lowContrast(p, '#tutorial'));
+        if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/first-${loc}-${w}-${said.length}.png` });
+      }
+      if (v.at) await p.mouse.click(v.at[0], v.at[1]); else await dragFinger(p);
+      await p.waitForTimeout(60);
+    }
+    await p.waitForTimeout(400);
+    const end = await p.evaluate(() => ({ small: document.querySelector('.fd-small').textContent, cut: [...document.querySelectorAll('#first-done > :not(.fd-rays), .fd-gifts *')].filter((e) => { const r = e.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight || e.scrollWidth > e.clientWidth + 1; }).map((e) => e.className || e.id || e.tagName) }));
+    if (loc === 'en-US') bad.push(...await hangulIn(p));
+    if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/first-${loc}-${w}-done.png` });
+    await p.click('#btn-first-done'); await p.waitForTimeout(500);
+    const lobby = await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('td-save-v1')); return { flag: localStorage.getItem('td-tutorial'), lead: localStorage.getItem('td-hero-lead'), run: localStorage.getItem('td-run-v1'), coins: s.shop.coins, dia: s.dia, cards: s.collection.phoenix, keys: document.getElementById('badge-keys').textContent }; });
+    bad.push(...await p.evaluate(() => { const a = document.querySelector('.tut-bubble').getBoundingClientRect(); return [...document.querySelectorAll('.rail-btn, .stage-btn, #btn-play')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && a.left < r.right - 1 && r.left < a.right - 1 && a.top < r.bottom - 1 && r.top < a.bottom - 1; }).map((e) => `로비 말풍선 가림 ${e.id}`); }));
+    const tip = await p.isVisible('.tut-bubble') && await p.isVisible('#btn-play') && !(await p.isVisible('#att'));
+    if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/first-${loc}-${w}-lobby.png` });
+    await p.click('#btn-play'); await p.waitForTimeout(400);
+    const second = await p.isVisible('#btn-speed') && await p.isVisible('.upgrades') && !(await p.isVisible('.tut-bubble')) && !(await p.isVisible('#first-steps'));
+    await p.reload(); await p.waitForSelector('#title.ready', { timeout: 8000 }); await p.click('#btn-guest'); await p.waitForTimeout(700);
+    const once = !(await p.isVisible('.tut-bubble')) && await p.isVisible('#screen-menu');
+    check(`첫 전투 ${loc} ${w}×${h}: 안내만 따라 끝까지 → 첫 승리 보상 → 로비(불사조·플레이 짚기) → 보통 판, 다시 켜면 안 나온다`,
+      /첫 승리|First victory/.test(end.small) && said.length >= 13 && bad.length === 0 && end.cut.length === 0 && lobby.flag === 'done' && lobby.lead === 'phoenix' && lobby.run === null
+        && lobby.coins === 100 && lobby.dia === 10 && lobby.cards === 3 && /^50/.test(lobby.keys) && tip && second && once && p.errs.length === 0,
+      JSON.stringify({ n: said.length, last: said.at(-1), bad: [...new Set(bad)].slice(0, 6), end, lobby, tip, second, once, errs: p.errs.slice(0, 2) }));
+    await p.context().close();
+  }));
+  },
+  async () => {
+  // 첫 전투(§132): 건너뛰어도 같은 보상, 로비로 나가기도 같다, 하던 사람과 이어할 판이 있는 사람에게는 안 나온다, 끝내지 않고 끄면 다시 처음부터
+  const got = {};
+  const skip = await newcomer(b, { w: 390, h: 844, loc: 'ko-KR' });
+  await enterTitle(skip);
+  await skip.click('#btn-summon'); await skip.click('#btn-summon'); await skip.waitForTimeout(200);
+  got.locked = await skip.isDisabled('#btn-summon') && await skip.isDisabled('#btn-wave');
+  got.noRun = await skip.evaluate(() => !localStorage.getItem('td-run-v1') && !localStorage.getItem('td-tutorial'));
+  await skip.reload(); await enterTitle(skip); got.again = true;
+  await skip.click('#btn-pause'); await skip.waitForTimeout(200); got.paused = !(await skip.isVisible('.tut-bubble'));
+  await skip.click('#btn-restart'); await skip.click('#confirm-ok'); await skip.waitForTimeout(300); got.restart = await skip.isVisible('.tut-bubble') && await skip.isHidden('#pause-pop');
+  await skip.click('#btn-tut-skip'); await skip.waitForTimeout(300); got.welcome = /환영/.test(await skip.textContent('.fd-small'));
+  await skip.click('#btn-first-done'); await skip.waitForTimeout(500);
+  got.gift = await skip.evaluate(() => { const s = JSON.parse(localStorage.getItem('td-save-v1')); return s.shop.coins === 100 && s.dia === 10 && s.collection.phoenix === 3 && localStorage.getItem('td-tutorial') === 'done'; });
+  got.point = await skip.isVisible('.tut-ring'); await skip.mouse.click(8, 300); await skip.waitForTimeout(150); got.pointOff = await skip.isHidden('.tut-ring');
+  got.errs = skip.errs.length === 0; await skip.context().close();
+  const out = await newcomer(b, { w: 390, h: 844, loc: 'ko-KR', url: '?platform=crazygames' });
+  await out.waitForSelector('.tut-bubble', { state: 'visible', timeout: 9000 }).catch(() => {}); got.crazy = await out.isVisible('.tut-bubble');
+  await out.click('#btn-pause'); await out.click('#btn-menu'); await out.waitForTimeout(300); got.out = await out.isVisible('#first-done'); await out.context().close();
+  const old = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'ko-KR' }); const op = await old.newPage();
+  await op.addInitScript(() => { Object.defineProperty(navigator, 'webdriver', { get: () => false }); localStorage.setItem('td-save-v1', JSON.stringify({ version: 1, unlocked: 1, records: { meadow: { bestWave: 4, stars: 0 } } })); });
+  await op.goto(BASE); await op.waitForSelector('#title.ready', { timeout: 8000 }); await op.click('#btn-guest'); await op.waitForTimeout(900);
+  got.old = await op.isVisible('#screen-menu') && await op.isHidden('.tut-bubble'); await old.close();
+  check('첫 전투: 배우는 단추만 눌리고, 건너뛰기·로비로 나가기도 같은 보상, 다시 하기, 하던 사람에게는 안 나온다', Object.values(got).every(Boolean), JSON.stringify(got));
+  },
+  async () => {
   // 휴대폰 앱(§124): 기록은 앱 저장소에도 두고, 브라우저 저장소가 지워져도 남는다. 전투 중에만 화면을 켜 둔다
   const c = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'ko-KR' });
   const ap = await c.newPage();
@@ -1360,6 +1443,8 @@ async function flow(b, label, viewport, locale, url) {
   }
   },
   ];
+  // E2E_ONLY=글자: 그 글자가 든 묶음만 돌린다
+  if (process.env.E2E_ONLY) parts.splice(0, parts.length, ...parts.filter((f) => String(f).includes(process.env.E2E_ONLY)));
   await Promise.all(Array.from({ length: Number(process.env.E2E_JOBS) || 3 }, async () => {
     while (parts.length) {
       const part = parts.shift();

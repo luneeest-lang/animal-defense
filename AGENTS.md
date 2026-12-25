@@ -1,12 +1,12 @@
 # 인수인계: 쪼꼬미 신수단 (Tiny Mythic Squad)
 
 이 저장소를 처음 여는 AI 작업자를 위한 문서예요. 이 파일만 읽으면 바로 이어서 작업할 수 있게 정리했어요.
-더 자세한 결정 이력은 설계 문서(아래 5절)에 번호(§1~§131)로 쌓여 있어요.
+더 자세한 결정 이력은 설계 문서(아래 5절)에 번호(§1~§132)로 쌓여 있어요.
 
 - 저장소: `luneeest-lang/animal-defense`, 작업 브랜치 `main` (다른 브랜치 없음)
 - 배포 주소: https://luneeest-lang.github.io/animal-defense/ (`main`에 푸시하면 자동 배포)
 - **목표: 플레이스토어·앱스토어 출시** (웹 게임을 Capacitor로 감싸서). 출시 할 일 목록은 [docs/store-release-agenda.md](docs/store-release-agenda.md). 새 기능은 휴대폰 앱 기준으로 만들기
-- 마지막 상태: 2026-12-25, §131까지. 단위 테스트 672개, 브라우저 검사 175개 모두 통과
+- 마지막 상태: 2026-12-25, §132까지. 단위 테스트 679개, 브라우저 검사 174개 모두 통과
 
 ---
 
@@ -23,7 +23,7 @@
 - 판마다 길 모양이 무작위(맵마다 여러 layout), 길 모양마다 몬스터 체력 배율을 따로 맞춤
 - 카드(보스 잡은 뒤 3장 중 1장), 판 중 미션, 동물 특성(처음 각성할 때 2개 중 1개), 업적 40줄 163단계(받기·점수 상자), 도감(정령·신수·요괴), 도감 레벨은 카드+골드로 직접 올림(최대 30, `save.dex`), 출석 보상(7일 칸·누적 7/14/28일, `save.att`), 보상형 광고(결과 2배·이어하기·출석 한 번 더·오늘의 상점 새로고침·20분 동안 2.5배속, `save.ads`, 웹에서는 시험 광고, 전면 광고 없음)
 - 골드(게임 안 재화, 화면 이름은 §115부터 골드·저장 칸은 `shop.coins`)와 상점: 추천(스타터·월 회원·오늘의 상점)·다이아·카드/도움·꾸미기 탭. **진짜 돈 결제는 아직 없음**(누르면 앱 안내만)
-- 튜토리얼, 새 몬스터 안내, 기록 옮기기(저장 코드), 한국어/영어, 효과음·배경음(실제 악기 녹음으로 만든 파일, §130)
+- 처음 켠 사람의 첫 전투(§132, 소환부터 대장까지 배우는 짧은 한 판), 새 몬스터 안내, 기록 옮기기(저장 코드), 한국어/영어, 효과음·배경음(실제 악기 녹음으로 만든 파일, §130)
 - CrazyGames SDK 연결 (`js/platform.js`, CrazyGames에서 열렸을 때만 불러옴)
 
 ## 2. 사용자와 일하는 규칙 (꼭 지키기)
@@ -92,7 +92,7 @@ cd app && npm ci && npm run apk   # → app/android/app/build/outputs/apk/debug/
 Playwright `page.evaluate` 안에서 모듈을 직접 불러 원하는 판을 만들고 이어하기 저장에 넣은 뒤 "이어하기"를 누르면 돼요.
 
 ```js
-await page.addInitScript(() => localStorage.setItem('td-tutorial', 'done')); // 튜토리얼 건너뛰기
+await page.addInitScript(() => localStorage.setItem('td-tutorial', 'done')); // 첫 전투 끝낸 것으로(자동 검사 표시가 켜져 있으면 없어도 로비부터)
 await page.goto('http://localhost:8123/');
 await page.evaluate(async () => {
   const { createGame, addTower, emptyCells } = await import('./js/core/game.js');
@@ -133,7 +133,7 @@ await page.click('#btn-continue');
 | `js/ui/render.js` | 캔버스 그리기 본체(동물·적·효과·받침 원판) |
 | `js/ui/minhwaBoard.js` | 민화 맵 바탕(한지·길·발판·가장자리 장식). 발판 모양 `platformRect` |
 | `js/ui/hud.js` | DOM 화면들(로비, 상점, 도감, 업적, 결과, 카드, 특성 창 등) |
-| `js/ui/tutorial.js`, `tutorialView.js` | 튜토리얼 단계 (summon→merge→wave→upgrade→trait→mythic→done) |
+| `js/core/first.js`, `js/ui/firstView.js` | 첫 전투(§132): 웨이브·안내 단계·누를 수 있는 것·보상 / 말풍선·진행 줄·첫 보상 화면 |
 | `js/ui/sound.js` | 효과음·배경음 틀기(§130). 화면마다 곡(로비·전투·오늘의 도전·보스), 연속 처치 음, 큰 소리 때 배경음 줄이기 |
 | `audio/`, `js/data/audio.js` | 만들어진 소리 파일과 그 안의 자리. 손으로 고치지 말고 `tools/sound/build.py`로 다시 만들기 |
 | `tools/sound/` | 곡(`songs.py`)·효과음(`sfx.py`) 만드는 곳. 원본 녹음은 `fetch.sh`로 받음. 출처는 `docs/sound-credits.md`(모두 CC0) |
@@ -170,7 +170,7 @@ await page.click('#btn-continue');
 |---|---|
 | `td-save-v1` | 기록: `{version, unlocked, records:{맵id:{bestWave,stars,endlessBest}}, collection, achievements, totals, shop:{coins,discs,disc,boost,winDay}, daily:{last,streak}, dex:{id:레벨}, att:{last,total}, ads:{day,shop,att}}` |
 | `td-run-v1` | 진행 중인 판(이어하기) |
-| `td-tutorial` | `'done'`이면 튜토리얼 끝 |
+| `td-tutorial` | `'done'`이면 첫 전투를 끝냄(예전 튜토리얼과 같은 키) |
 | `td-lang` | 언어 |
 | `td-sound-v2` | 소리 설정 (`v1`은 예전 키) |
 | `td-seen-enemies` | 새 몬스터 안내 (`td-ach-seen`은 §98부터 안 씀) |

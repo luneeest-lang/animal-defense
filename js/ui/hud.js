@@ -1419,7 +1419,7 @@ export function createHud(root, handlers) {
 
   return {
     // run: 이어할 게임 { name, place, wave } (없으면 null)
-    showMenu(save, run = null, { ui = null, today = new Date().toLocaleDateString('sv-SE'), lead: savedLead = null } = {}) {
+    showMenu(save, run = null, { ui = null, today = new Date().toLocaleDateString('sv-SE'), lead: savedLead = null, quiet = false } = {}) {
       dexSave = save;
       achSave = save;
       lobbySave = save;
@@ -1447,7 +1447,7 @@ export function createHud(root, handlers) {
       el.menu.hidden = false;
       renderDaily(save, today);
       // 그날 처음 로비에 오면 출석 창을 한 번 연다(첫 화면이 덮고 있으면 문이 열린 뒤에. 자동 검사·홍보 촬영 중에는 열지 않는다)
-      if (attInfo(save, today).ready && attAutoDay !== today && !navigator.webdriver && el.title.hidden) { attAutoDay = today; openAtt(); }
+      if (attInfo(save, today).ready && attAutoDay !== today && !quiet && !navigator.webdriver && el.title.hidden) { attAutoDay = today; openAtt(); }
       el.btnContinue.hidden = !run;
       el.btnPlay.hidden = !!run;
       hero.start();
@@ -1665,7 +1665,8 @@ export function createHud(root, handlers) {
       statBadge(el.wave, 'flag', t(game.endless ? 'hud.endlessWave' : 'hud.wave'), game.endless ? game.waveNumber : `${game.waveNumber}/${game.waves.length}`);
       const running = game.status === 'running';
       const wb = waveButton(game);
-      el.btnWave.disabled = !wb.enabled;
+      const may = ui.allow ?? (() => true); // 첫 전투(§132)에서는 배운 것만 누를 수 있다
+      el.btnWave.disabled = !wb.enabled || !may('wave');
       el.btnWave.style.setProperty('--frac', wb.frac);
       const waveLabel = wb.enabled ? t('hud.skip', { left: wb.left })
         : game.cardChoices ? t('hud.pickCard') : game.traitChoice ? t('hud.pickTrait')
@@ -1698,10 +1699,10 @@ export function createHud(root, handlers) {
       el.bossBanner.classList.toggle('leaving', game.bossWarning > 0 && game.bossWarning < 0.4);
       const cost = summonCost(game);
       setText(summonCostEl, `🪙 ${cost}`);
-      summon.disabled = !running || cost > game.gold || emptyCells(game).length === 0;
+      summon.disabled = !running || cost > game.gold || emptyCells(game).length === 0 || !may('summon');
       const lc = luckCost(game);
       setText(luckCostEl, `🪙${lc}`);
-      luckBtn.disabled = !running || lc > game.gold || emptyCells(game).length === 0 || !!game.cardChoices || !!game.traitChoice;
+      luckBtn.disabled = !running || lc > game.gold || emptyCells(game).length === 0 || !!game.cardChoices || !!game.traitChoice || !may('luck');
       renderLuck(game, luckOpen && !luckBtn.disabled, lc);
       renderRuleChip(game);
       const noUpgrade = !!ruleOf(game).noUpgrade;
@@ -1722,7 +1723,7 @@ export function createHud(root, handlers) {
             ui2.button.title = `${t('hud.upgrade', { name: towerName(id) })} · ${t('hud.upgradeBoosts', { names: boosted.map(mythicName).join(', ') })}`;
           } else ui2.button.title = t('hud.upgrade', { name: towerName(id) });
         }
-        ui2.button.disabled = !running || next === null || next > game.gold;
+        ui2.button.disabled = !running || next === null || next > game.gold || !may(`up:${id}`);
         // 살 수 있는 강화는 금빛 테두리로 눈에 띄게
         ui2.button.classList.toggle('can-buy', !ui2.button.disabled);
       }

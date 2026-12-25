@@ -1947,7 +1947,7 @@ export function createRenderer(canvas) {
     const x = tower.col + 0.5;
     const y = tower.row + 0.5;
     if (kind === 'summon') effects.summon(x, y, now);
-    else if (kind === 'mythic') effects.fromEvent({ type: 'mythic', mythic: tower.type, x, y }, now);
+    else if (kind === 'mythic') effects.fromEvent({ type: 'mythic', mythic: tower.type, x, y, quiet: first }, now) /* first: 첫 전투는 먹이기를 따로 배운다(§132) */;
     else effects.merge(x, y, tower.level, now, towerName(tower.type), first);
   }
 

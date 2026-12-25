@@ -1,7 +1,7 @@
 import { MAPS } from './data/maps.js';
 import { withLayout, pickLayout } from './core/layouts.js';
 import {
-  createGame, summonTower, canMerge, mergeTowers, snapMergeTarget, sellTower, callNextWave, step, upgradeAnimal, chooseCard, chooseTrait, tryLuck,
+  createGame, summonTower, summonCost, canMerge, mergeTowers, snapMergeTarget, sellTower, callNextWave, step, upgradeAnimal, chooseCard, chooseTrait, tryLuck,
 } from './core/game.js';
 import { createDailyGame, recordDaily, dailyCoins } from './core/daily.js';
 import { MYTHICS } from './data/mythics.js';
@@ -37,8 +37,9 @@ import { createHud } from './ui/hud.js';
 import { LANG_KEY, pickLang, setLang, lang, t, applyStatic, unitName, boostName, discName, mythicName } from './i18n.js';
 import { setRich } from './ui/icons.js';
 import { exportCode, importCode, mergeSaves } from './savecode.js';
-import { createTutorial, advance as advanceTutorial, next as nextTutorial, blocking as tutorialBlocks, shouldStart as tutorialStarts, TUTORIAL_KEY } from './ui/tutorial.js';
-import { createTutorialView } from './ui/tutorialView.js';
+import { createFirstGame, createFirstGuide, advanceFirst, guideBlocks, guideAllows, mergeRng, luckRng, needsFirst, FIRST_KEY, FIRST_MYTHIC, FIRST_REWARD } from './core/first.js';
+import { createFirstView } from './ui/firstView.js';
+import { giveReward } from './core/rewards.js';
 import { mapToScreen } from './ui/input.js';
 import { newEnemies, loadSeen, saveSeen } from './ui/enemyIntro.js';
 import { initPlatform, isCrazyGames, sdkStore, createPlayTracker, watchMute } from './platform.js';
@@ -117,7 +118,7 @@ const $ = (id) => document.getElementById(id);
 const askConfirm = createConfirm({ root: $('confirm'), text: $('confirm-text'), ok: $('confirm-ok'), cancel: $('confirm-cancel') });
 
 // fast: 2.5배속을 켜 둠(광고 시간이 남았을 때만 듣는다), asking: 배속 광고를 묻거나 보는 중(게임이 멈춘다)
-const ui = { paused: false, speed: SPEED.base, fast: true, fastLeft: 0, asking: false, mythicOpen: false, luckOpen: false, ...loadSoundSettings(store) };
+const ui = { paused: false, speed: SPEED.base, fast: true, fastLeft: 0, asking: false, mythicOpen: false, luckOpen: false, allow: (action) => guideAllows(guide, action), ...loadSoundSettings(store) };
 // 버튼을 누르면 짧게 떨린다(지원하는 휴대폰만, 효과음을 끄면 함께 꺼진다, §71)
 document.addEventListener('pointerdown', (e) => {
   if (ui.sfx && e.target.closest?.('button:not(:disabled)')) navigator.vibrate?.(8);
@@ -140,33 +141,25 @@ let introQueue = [];
 let introUntil = null;
 const ENEMY_INTRO_MS = 5000;
 let lastIntroWave = 0;
-// 첫 판 튜토리얼 (끝나거나 건너뛰면 null)
-let tutorial = null;
-// 튜토리얼이 짚을 곳: 버튼은 화면 사각형, 합성은 두 동물 사이를 오가는 손가락
-// 합성 축하 문구가 말풍선에 가리지 않게 잠깐 말풍선을 숨긴다
-let tutorialHoldUntil = 0;
-function drawTutorial() {
-  if (!tutorial || !game || performance.now() < tutorialHoldUntil) { tutorialView.show(null); return; }
-  const rect = (sel) => document.querySelector(sel)?.getBoundingClientRect() ?? null;
-  const target = { summon: '#btn-summon', wave: '#btn-wave', upgrade: '.upgrades', trait: '.upgrades', mythic: '#btn-mythic' }[tutorial.step];
-  let drag = null;
-  if (tutorial.step === 'merge') {
-    const [a, b] = game.towers.filter((t) => game.towers.some((u) => u !== t && u.type === t.type && u.level === t.level));
-    if (a && b) {
-      const canvas = document.getElementById('board').getBoundingClientRect();
-      const br = renderer.boardRect();
-      const at = (t) => {
-        const p = mapToScreen(t.col + 0.5, t.row + 0.5, br.width, br.height, game.map.cols, game.map.rows);
-        return { x: canvas.left + br.x + p.x, y: canvas.top + br.y + p.y };
-      };
-      drag = { from: at(a), to: at(b) };
-    }
-  }
-  tutorialView.show(tutorial, target ? rect(target) : null, drag);
-}
-function endTutorial() {
-  tutorial = null;
-  try { store.setItem(TUTORIAL_KEY, 'done'); } catch { /* 저장이 안 되면 이번 판만 끝낸다 */ }
+// 첫 전투(§132)의 안내. 그 밖의 판에서는 null
+let guide = null;
+// 합성·신수 탄생 연출이 말풍선에 가리지 않게 잠깐 숨긴다
+let guideHoldUntil = 0;
+const holdGuide = (ms) => { guideHoldUntil = performance.now() + ms; };
+let firstLobby = false; // 첫 전투를 마치고 온 로비: 플레이 단추를 짚어 준다(아무 데나 누르면 끝)
+const towerOnScreen = (tower) => {
+  const canvas = $('board').getBoundingClientRect();
+  const br = renderer.boardRect();
+  const p = mapToScreen(tower.col + 0.5, tower.row + 0.5, br.width, br.height, game.map.cols, game.map.rows);
+  return { x: canvas.left + br.x + p.x, y: canvas.top + br.y + p.y };
+};
+function drawGuide() {
+  if (!guide || !game) return;
+  const now = performance.now();
+  firstView.draw(guide, game, {
+    mythicOpen: ui.mythicOpen, luckOpen: ui.luckOpen, now, at: towerOnScreen, poor: summonCost(game) > game.gold,
+    busy: finished || ui.paused || ui.asking || !!cutin || !!game.cardChoices || !!game.traitChoice || now < guideHoldUntil,
+  });
 }
 let cutin = false; // 필살기 등장 장면이 나오는 동안 게임이 멈춘다 (§129)
 let held = null; // 운 시험 대박 뒤 잠깐 늦춘 특성 고르기 { game, choice, until }
@@ -175,9 +168,9 @@ let lastTs = 0;
 
 const renderer = createRenderer(document.getElementById('board'));
 const skillView = createSkillView($('stage'), { onSkill: useSkill });
-const tutorialView = createTutorialView(document, {
-  onSkip: () => { endTutorial(); tutorialView.show(null); },
-  onNext: () => { if (tutorial) { nextTutorial(tutorial); if (tutorial.step === 'done') endTutorial(); } },
+const firstView = createFirstView(document, {
+  onSkip: () => finishFirst(false),
+  onDone: () => { sound.play('jackpot'); goMenu({ quiet: true }); setTimeout(() => { firstLobby = !game; }, 300); },
 });
 
 // 보상형 광고(§103): 앱이면 AdMob, CrazyGames면 그 광고, 그 밖은 시험 광고
@@ -250,7 +243,7 @@ const hud = createHud(document.getElementById('app'), {
   onSummon: summon,
   onUpgradeAnimal: (id) => {
     const mark = game?.events.length ?? 0;
-    if (game && upgradeAnimal(game, id)) {
+    if (game && ui.allow(`up:${id}`) && upgradeAnimal(game, id)) {
       // 이 동물 강화를 받는 신수 위에 "+20%"(§92)
       renderer.celebrateEvents(game, game.events.slice(mark));
       afterAction('upgrade');
@@ -307,11 +300,11 @@ const hud = createHud(document.getElementById('app'), {
     const tower = craftMythic(game, id);
     if (tower) {
       ui.mythicOpen = false;
-      renderer.celebrate('mythic', tower);
+      renderer.celebrate('mythic', tower, !!game.first);
       afterAction('mythic');
     }
   },
-  onCallWave: () => { if (game) callNextWave(game); },
+  onCallWave: () => { if (game && ui.allow('wave')) callNextWave(game); },
   // 운 시험(§81): 창이 열린 동안 게임이 멈춘다
   onOpenLuck: () => { if (game && game.status === 'running') { ui.luckOpen = true; selectTower(null); } },
   onCloseLuck: () => { ui.luckOpen = false; },
@@ -340,9 +333,9 @@ const hud = createHud(document.getElementById('app'), {
     ui.asking = false;
   },
   onPause: togglePause,
-  onMenu: goMenu,
+  onMenu: () => (game?.first ? finishFirst(false) : goMenu()),
   onSell: () => {
-    if (game && selectedTower && sellTower(game, selectedTower.id)) afterAction('sell');
+    if (game && ui.allow('sell') && selectedTower && sellTower(game, selectedTower.id)) afterAction('sell');
     selectTower(null);
   },
   onCloseInfo: () => selectTower(null),
@@ -350,7 +343,8 @@ const hud = createHud(document.getElementById('app'), {
   onRestart: () => {
     askConfirm(t('pause.confirmRestart')).then((yes) => {
       if (!yes || !mapId) return;
-      if (game?.daily) startDaily();
+      if (game?.first) startFirst();
+      else if (game?.daily) startDaily();
       else startMap(mapId, !!game?.endless);
     });
   },
@@ -547,18 +541,18 @@ function afterAction(soundName, opt) {
   autosave();
 }
 
-function showMenu(s, r) {
+function showMenu(s, r, { quiet = false } = {}) {
   // 오늘 들어온 것을 임무에 센다(§119)
   const seen = touchVisit(s, todayStr());
   if (seen !== s) { save = seen; s = seen; hud.showSaveWarning(!writeSave(store, save)); }
   let lead = null;
   try { lead = store.getItem(LEAD_KEY); } catch { /* 저장이 안 되면 천마 */ }
-  hud.showMenu(s, r, { ui, lead });
+  hud.showMenu(s, r, { ui, lead, quiet });
 }
 
 function autosave() {
   releaseHeld(true);
-  if (!game || !isBetweenWaves(game)) return;
+  if (!game || game?.first || !isBetweenWaves(game)) return; // 첫 전투는 이어하지 않고 처음부터
   if (game.waveNumber === 0 && game.towers.length === 0) return; // 아무것도 안 한 새 게임은 저장하지 않는다
   run = snapshotGame(game);
   writeRun(store, run);
@@ -572,9 +566,8 @@ function menuRunInfo() {
 
 function summon() {
   const mark = game?.events.length ?? 0;
-  // 튜토리얼 두 번째 소환은 첫 동물과 같은 종류로, 그 바로 옆에 놓는다
-  const tower = game && summonTower(game, Math.random, tutorial?.step === 'summon' ? tutorial.firstType : undefined);
-  if (tower && tutorial) advanceTutorial(tutorial, game, tower);
+  // 첫 전투의 처음 두 마리는 같은 정령이 나란히 나온다
+  const tower = game && ui.allow('summon') && summonTower(game, Math.random, guide?.step === 'summon' ? guide.firstType : undefined);
   if (tower) {
     renderer.celebrate('summon', tower);
     // 강화한 동물이 청년으로 나오면(§92) 반짝 글자
@@ -610,8 +603,9 @@ function useSkill(id) {
 // 운 시험: 골드를 걸고 굴린다. 각성이면 특성 고르기 창이 뜬다
 function luck() {
   ui.luckOpen = false;
-  const res = game && tryLuck(game, Math.random);
+  const res = game && ui.allow('luck') && tryLuck(game, luckRng(guide) ?? Math.random);
   if (!res) return;
+  if (guide?.step === 'luck') { guide.luckTower = res.tower; holdGuide(1300); }
   renderer.luck(game, res);
   sound.play(res.result === 'awaken' ? 'jackpot' : res.result === 'adult' ? 'merge' : 'miss');
   autosave();
@@ -673,14 +667,14 @@ attachInput(document.getElementById('board'), {
       if (fed) {
         // 끌기는 게임 한 걸음 사이에 일어나 화면이 이 이벤트를 이미 지나쳤으므로 연출을 직접 부른다
         renderer.celebrateEvents(game, game.events.slice(mark));
-        tutorialHoldUntil = performance.now() + 1500;
+        holdGuide(1500);
         afterAction(game.events.some((e) => e.type === 'mythicStar' && e.towerId === mythic.id) ? 'starUp' : 'feed');
         if (selectedTower === mythic) hud.showTowerInfo(mythic);
-      } else if (target && mergeTowers(game, drag.towerId, target.id)) {
+      } else if (target && mergeTowers(game, drag.towerId, target.id, mergeRng(guide, target))) {
         // 그 판의 첫 합성은 크게 축하한다 (합치면 세진다는 걸 바로 느끼게)
         renderer.celebrate('merge', target, !mergedThisGame);
         mergedThisGame = true;
-        tutorialHoldUntil = performance.now() + 1500;
+        holdGuide(1500);
         afterAction(target.level >= 3 ? 'awaken' : 'merge', { level: target.level });
       }
     }
@@ -711,7 +705,6 @@ function startMap(id, endless = false) {
     hud.showSaveWarning(!writeSave(store, save));
   }
   enterGame(g);
-  tutorial = tutorialStarts(store, id, endless) ? createTutorial() : null;
 }
 
 
@@ -720,7 +713,6 @@ function startDaily() {
   run = null;
   clearRun(store);
   enterGame(createDailyGame(todayStr(), { dex: dexLevels(save) }));
-  tutorial = null;
 }
 
 function continueRun() {
@@ -734,9 +726,34 @@ function continueRun() {
   enterGame(restored);
 }
 
+// 첫 전투(§132): 처음 켠 사람에게 한 번. 끝내거나 건너뛰면 첫 보상을 받고 로비로 간다
+function startFirst() {
+  enterGame(createFirstGame());
+  guide = createFirstGuide();
+  firstView.open();
+}
+function finishFirst(won) {
+  if (finished) return;
+  finished = true;
+  game.status = won ? 'won' : 'lost'; // 규칙이 더 돌지 않게
+  drag = null;
+  ui.paused = false;
+  ui.mythicOpen = false;
+  ui.luckOpen = false;
+  selectTower(null);
+  sound.play('win');
+  save = giveReward(save, FIRST_REWARD).save;
+  hud.showSaveWarning(!writeSave(store, save));
+  try { store.setItem(FIRST_KEY, 'done'); store.setItem(LEAD_KEY, FIRST_MYTHIC); } catch { /* 저장이 안 되면 다음에 또 나온다 */ }
+  firstView.reward(won);
+}
+
 function enterGame(g) {
   // 민화 시험판이면 위 띠·아래 패널도 한지 색으로 (css .theme-minhwa)
   document.body.classList.toggle('theme-minhwa', g.map.theme === 'minhwa');
+  guide = null;
+  firstLobby = false;
+  firstView.close();
   mergedThisGame = false;
   introQueue = [];
   introUntil = null;
@@ -773,20 +790,22 @@ function enterGame(g) {
   for (const ev of ['pointerup', 'pointercancel']) window.addEventListener(ev, () => stageEl.classList.remove('touching'));
 }
 
-function goMenu() {
+function goMenu(opts) {
   trackPlay(false);
   document.body.classList.remove('theme-minhwa');
-  tutorial = null;
   autosave();
+  guide = null;
+  firstView.close();
   game = null;
   mapId = null;
   drag = null;
   selectTower(null);
   sound.setMusic(null);
-  showMenu(save, menuRunInfo());
+  showMenu(save, menuRunInfo(), opts);
 }
 
 function finish() {
+  if (game.first) { finishFirst(game.status === 'won'); return; }
   finished = true;
   const won = game.status === 'won';
   // 끝난 게임은 이어할 수 없다
@@ -856,11 +875,15 @@ function frame(ts) {
   if (game) {
     ui.fastLeft = fastLeft(save);
     ui.speed = speedOf(save, ui.fast);
-    if (tutorial) {
-      advanceTutorial(tutorial, game);
-      if (tutorial.step === 'done') endTutorial();
+    if (guide && !cutin && !finished) {
+      const given = advanceFirst(guide, game, ts);
+      if (given) {
+        for (const tower of given) renderer.celebrate('summon', tower);
+        sound.play('golden');
+        holdGuide(900);
+      }
     }
-    if (!ui.paused && !ui.asking && !ui.mythicOpen && !ui.luckOpen && !held && !cutin && !(tutorial && tutorialBlocks(tutorial, game)) && game.status === 'running') {
+    if (!ui.paused && !ui.asking && !ui.mythicOpen && !ui.luckOpen && !held && !cutin && !guideBlocks(guide) && game.status === 'running') {
       // 결과 화면의 플레이 시간: 멈추거나 카드를 고르는 동안은 세지 않는 실제 시간
       if (!game.cardChoices && !game.traitChoice) game.stats.playTime += dt;
       // 필살기가 도는 동안은 배속과 상관없이 천천히 (§129)
@@ -896,7 +919,7 @@ function frame(ts) {
       feed: feedTo ? { id: feedTo.id, ...feedGain(game, drag.towerId, feedTo.id) } : null,
     });
     // 웨이브가 시작되면 처음 보는 몬스터를 하나씩 5초 동안 알려 준다
-    if (game.waveNumber > lastIntroWave) {
+    if (game.waveNumber > lastIntroWave && !game.first) {
       lastIntroWave = game.waveNumber;
       const fresh = newEnemies(game.waves[game.waveNumber - 1], seenEnemies);
       if (fresh.length) {
@@ -918,17 +941,19 @@ function frame(ts) {
     skillView.update(game, ui.speed * GAME_SPEED);
     // 사이트에 실제로 플레이 중인지 알린다 (멈춤·카드 고르기·신화 조합표·결과 화면은 플레이 아님)
     trackPlay(game.status === 'running' && !ui.paused && !ui.mythicOpen && !ui.luckOpen && !game.cardChoices && !game.traitChoice);
-    drawTutorial();
+    drawGuide();
     if (game.status !== 'running') { ui.mythicOpen = false; ui.luckOpen = false; }
-    // 졌을 때 한 판에 한 번, 광고 보고 이어하기(§103). 튜토리얼·오늘의 도전은 빼고
+    // 졌을 때 한 판에 한 번, 광고 보고 이어하기(§103). 첫 전투·오늘의 도전은 빼고
     if (game.status !== 'running' && !finished && !continueAsk) {
-      if (canContinue(game) && !tutorial && !game.daily) { continueAsk = true; hud.showContinue(true); }
+      if (game.first) finish();
+      else if (canContinue(game) && !game.daily) { continueAsk = true; hud.showContinue(true); }
       // §111 광고 이어하기를 쓴 판에서 또 지면 💎20으로 한 번 더 (다이아가 있을 때만 묻는다)
-      else if (canDiaContinue(game) && (save.dia ?? 0) >= DIA2.cont && !tutorial && !game.daily) { continueAsk = true; hud.showContinue(true, 'dia', save); }
+      else if (canDiaContinue(game) && (save.dia ?? 0) >= DIA2.cont && !game.daily) { continueAsk = true; hud.showContinue(true, 'dia', save); }
       else finish();
     }
   }
   if (!game) sound.setMusic('lobby');
+  if (firstLobby) firstView.lobby();
   requestAnimationFrame(frame);
 }
 
@@ -983,6 +1008,7 @@ new ResizeObserver(() => renderer.resize()).observe(document.getElementById('sta
 
 // 브라우저는 화면을 누르기 전에는 소리를 막으므로, 처음 누르거나 키를 칠 때 소리를 켠다
 for (const type of ['pointerdown', 'keydown']) window.addEventListener(type, () => sound.unlock());
+document.addEventListener('pointerdown', () => { if (firstLobby) { firstLobby = false; firstView.hide(); } }, true);
 // 단추를 누르는 소리. 소환·필살기는 제 소리가 따로 있고, 카드를 고를 때는 소리가 없다(§24)
 document.addEventListener('click', (e) => {
   const b = e.target.closest?.('button, [role="button"]');
@@ -995,9 +1021,9 @@ else window.addEventListener('load', () => sound.preload(), { once: true });
 
 hud.showSaveWarning(!writeSave(store, save));
 const crazy = isCrazyGames(window.location.hostname, window.location.search, document.documentElement.dataset.platform);
-if (showsTitle({ crazy, automated: navigator.webdriver })) createTitle({ sound, onEnter: () => showMenu(save, menuRunInfo()) });
-else $('title').hidden = true;
-showMenu(save, menuRunInfo());
+// 처음 켠 사람은 첫 전투부터(§132). 자동 검사·촬영은 로비부터
+const enter = () => { if (!navigator.webdriver && needsFirst(store, save, run)) startFirst(); else showMenu(save, menuRunInfo()); };
+if (showsTitle({ crazy, automated: navigator.webdriver })) { showMenu(save, menuRunInfo()); createTitle({ sound, onEnter: enter }); } else { $('title').hidden = true; enter(); }
 
 // 기록 옮기기 창: 이 기기의 코드를 보여 주고, 다른 기기 코드를 합친다(savecode.js)
 {

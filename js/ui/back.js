@@ -4,6 +4,7 @@
 export const BACK_LAYERS = [
   ['ad-test', null],
   ['confirm', 'confirm-cancel'],
+  ['first-done', 'btn-first-done'],
   ['news', 'btn-close-news'],
   ['key-pop', 'btn-close-key'],
   ['name-pop', 'btn-close-name'],
