@@ -63,10 +63,10 @@ test('게임이 부르는 효과음은 모두 묶음 안에 있고, 자리가 �
   assert.equal(SFX.merge.length, 3);
 });
 
-test('소리 파일은 모두 있고 합쳐서 3MB를 넘지 않는다. 배포·앱·올리기 묶음에도 들어간다', () => {
+test('소리 파일은 모두 있고 합쳐서 3.2MB를 넘지 않는다. 배포·앱·올리기 묶음에도 들어간다', () => {
   let sum = 0;
   for (const n of [...Object.keys(TRACKS), 'sfx']) sum += fs.statSync(`audio/${n}.mp3`).size;
-  assert.ok(sum < 3e6, `${sum} 바이트`);
+  assert.ok(sum < 3.2e6, `${sum} 바이트`);
   assert.match(fs.readFileSync('.github/workflows/pages.yml', 'utf8'), /cp -r [^\n]*\baudio\b/);
   assert.match(fs.readFileSync('tools/app/build.mjs', 'utf8'), /'audio'/);
   assert.match(fs.readFileSync('tools/promo/package.py', 'utf8'), /'audio'/);
@@ -124,6 +124,15 @@ test('배경음: 화면을 누른 뒤에 틀고, 이음매 없이 되풀이하�
   assert.equal(f.log.filter((x) => x[0] === 'stop').length, 2, '배경음을 끄면 멈춘다');
   s.setSettings({ music: true, sfx: true }); await settle();
   assert.equal(starts().at(-1)[1], 'battle', '다시 켜면 그 화면의 곡이 나온다');
+}));
+
+test('오늘의 도전 판은 제 전투 곡을 튼다. 보스 곡은 같다', () => withAudio(async (f) => {
+  assert.match(fs.readFileSync('js/main.js', 'utf8'), /game\.daily \? 'daily' : 'battle'/);
+  const s = createSound();
+  s.unlock(); s.setMusic('daily'); await settle();
+  s.setMusic('boss'); await settle();
+  assert.deepEqual(f.log.filter((x) => x[0] === 'start').map((x) => x[1]), ['daily', 'boss']);
+  assert.deepEqual(f.files.filter((x) => x !== 'sfx'), ['daily', 'boss'], '일반 전투 곡은 받지 않는다');
 }));
 
 test('배경음: 받는 사이에 화면이 바뀌면 예전 곡은 틀지 않는다', () => withAudio(async (f) => {

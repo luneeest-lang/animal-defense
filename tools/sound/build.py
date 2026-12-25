@@ -1,4 +1,4 @@
-# 배경음 3곡과 효과음 한 묶음을 만들어 audio/*.mp3와 js/data/audio.js에 넣는다.
+# 배경음 4곡과 효과음 한 묶음을 만들어 audio/*.mp3와 js/data/audio.js에 넣는다.
 # 준비: pip install numpy scipy soundfile, ffmpeg, bash tools/sound/fetch.sh <폴더>
 # 사용: SOUND_SRC=<폴더> python3 tools/sound/build.py [곡 이름…|sfx]   (인자가 없으면 전부. 곡마다 10~20초)
 # MP3는 여는 기기마다 앞에 붙는 빈 시간이 달라서, 곡은 앞뒤를 고리의 이웃 부분으로 덧대고 효과음 묶음은 맨 앞에 '딱' 표시를 둔다(js/ui/sound.js가 맞춘다).
@@ -6,7 +6,7 @@ import sys,json,subprocess,hashlib
 from mix import *
 import songs,sfx
 ROOT=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); W=S+'/wav'; os.makedirs(W,exist_ok=True); os.makedirs(ROOT+'/audio',exist_ok=True)
-TRACKS=dict(lobby='b_lobby',battle='b_battle',boss='b_boss'); LEAD=.15; TAIL=.3; MARK=.1
+TRACKS=dict(lobby='b_lobby',battle='b_battle',boss='b_boss',daily='a_battle'); LEAD=.15; TAIL=.3; MARK=.1
 def mp3(name,x,args):
     save(f'{W}/{name}.wav',x); subprocess.run(['ffmpeg','-loglevel','error','-y','-i',f'{W}/{name}.wav','-map_metadata','-1','-c:a','libmp3lame',*args,f'{ROOT}/audio/{name}.mp3'],check=True)
 def song(name):

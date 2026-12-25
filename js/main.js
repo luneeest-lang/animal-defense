@@ -874,7 +874,7 @@ function frame(ts) {
     // 보스 경고가 막 시작되면 불길한 울림
     if (game.bossWarning > 0 && lastBossWarning === 0) sound.play('bossWarning');
     lastBossWarning = game.bossWarning;
-    sound.setMusic(game.status !== 'running' || ui.paused ? null : mainBoss(game) || game.bossWarning > 0 ? 'boss' : 'battle');
+    sound.setMusic(game.status !== 'running' || ui.paused ? null : mainBoss(game) || game.bossWarning > 0 ? 'boss' : game.daily ? 'daily' : 'battle');
     // 끌고 있는 타워가 사라졌으면(판매, 게임 종료) 드래그를 끝낸다
     if (drag && !game.towers.some((t) => t.id === drag.towerId)) drag = null;
     const mergeTargets = drag

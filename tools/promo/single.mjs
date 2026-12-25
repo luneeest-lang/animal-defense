@@ -30,7 +30,7 @@ swap('  <link rel="preload" href="css/fonts/jua-subset.woff2" as="font" type="fo
 // 파일 하나로 올리는 곳에는 앱 설정·아이콘 파일이 없으므로 링크를 뺀다
 html = html.replace(/  <link rel="(manifest|icon|apple-touch-icon)" href="[^"]+">\n/g, '');
 swap('<link rel="stylesheet" href="css/style.css">', `<style>\n${css}\n</style>`);
-const audio = Object.fromEntries(['lobby', 'battle', 'boss', 'sfx'].map((n) => [n, readFileSync(resolve(root, `audio/${n}.mp3`)).toString('base64')]));
+const audio = Object.fromEntries(['lobby', 'battle', 'daily', 'boss', 'sfx'].map((n) => [n, readFileSync(resolve(root, `audio/${n}.mp3`)).toString('base64')]));
 swap('<script type="module" src="js/main.js"></script>', `<script>window.GAME_AUDIO=${JSON.stringify(audio)}</script>\n<script type="module">\n${js.replace(/<\/script/gi, '<\\/script')}</script>`);
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, html);

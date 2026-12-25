@@ -84,7 +84,7 @@ export function createSound() {
   let effects = null; // 효과음 묶음: { buffer, zero }
   let effectsLoading = false;
   let settings = { music: true, sfx: true };
-  let tune = null; // 틀고 싶은 곡: 'lobby' | 'battle' | 'boss' | null
+  let tune = null; // 틀고 싶은 곡: 'lobby' | 'battle' | 'daily'(오늘의 도전) | 'boss' | null
   let playing = null; // 지금 나오는 곡: { name, src, bus }
   let asleep = false; // 앱이 뒤로 가 있는 동안(§122)
   let chain = 0;
@@ -195,8 +195,9 @@ export function createSound() {
     for (const k of Object.keys(tunes)) if ((k === 'lobby') !== (name === 'lobby')) delete tunes[k];
     const get = (k) => (tunes[k] ??= decode(k).catch((e) => { delete tunes[k]; throw e; }));
     try {
-      if (name === 'battle') get('boss').catch(() => {}); // 보스 곡은 제때 나오게 미리 푼다
-      const buffer = await get(name);
+      const loading = get(name);
+      if (name === 'battle' || name === 'daily') get('boss').catch(() => {}); // 보스 곡은 제때 나오게 미리 푼다
+      const buffer = await loading;
       if (playing || wanted() !== name) return; // 받는 사이에 화면이 바뀌었다
       const bus = ctx.createGain();
       bus.gain.value = MUSIC_VOL;
@@ -234,7 +235,7 @@ export function createSound() {
     playEvents(events) {
       for (const name of soundsFor(events)) play(name);
     },
-    // 틀 곡: 'lobby' | 'battle' | 'boss' | null(조용히)
+    // 틀 곡: 'lobby' | 'battle' | 'daily'(오늘의 도전) | 'boss' | null(조용히)
     setMusic(name) {
       if (tune === name) return;
       tune = name;

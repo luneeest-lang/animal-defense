@@ -1,10 +1,11 @@
 // 자동으로 만든 파일. 고치려면 tools/sound/build.py를 다시 돌린다
-export const AUDIO_VERSION = 'ec959707';
+export const AUDIO_VERSION = '09252fff';
 // 곡: 고리가 시작하는 자리(초)와 한 바퀴 길이
 export const TRACKS = {
   lobby: { from: 0.15, len: 50.52633 },
   battle: { from: 0.15, len: 51.42857 },
   boss: { from: 0.15, len: 29.09091 },
+  daily: { from: 0.15, len: 47.21311 },
 };
 // 효과음 묶음(sfx.mp3) 안의 자리: 이름 → [맨 앞 '딱' 표시부터 센 시작 초, 길이] 가짓수만큼
 export const SFX = {

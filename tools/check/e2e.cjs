@@ -76,6 +76,16 @@ async function dragFinger(p) {
   return true;
 }
 
+// 소리(§130): 튼 곡(되풀이하는 소리)의 길이와 효과음 수를 window.heard에 적는다
+const hear = (p) => p.addInitScript(() => {
+  window.heard = { tunes: [], sfx: 0 };
+  const { start } = AudioBufferSourceNode.prototype;
+  AudioBufferSourceNode.prototype.start = function (...a) {
+    if (this.loop) window.heard.tunes.push(Math.round(this.loopEnd - this.loopStart)); else window.heard.sfx += 1;
+    return start.apply(this, a);
+  };
+});
+
 async function flow(b, label, viewport, locale, url) {
   const p = await b.newPage({ viewport, locale });
   const errs = [];
@@ -933,6 +943,7 @@ async function flow(b, label, viewport, locale, url) {
     const derr = [];
     dp.on('pageerror', (e) => derr.push(e.message));
     await dp.addInitScript(() => localStorage.setItem('td-tutorial', 'done'));
+    await hear(dp);
     await dp.goto(BASE); await dp.waitForTimeout(600);
     const han = async () => (loc === 'en-US' ? hangulIn(dp) : []);
     const bannerBad = [...(await lowContrast(dp, '#daily-banner')), ...(await han())];
@@ -952,6 +963,8 @@ async function flow(b, label, viewport, locale, url) {
     const lives = await num(dp, '#stat-lives');
     const waveTxt = await dp.textContent('#stat-wave');
     check(`도전 ${label}: 도전하기 → 20웨이브 판, 규칙 딱지, 오늘 규칙의 골드·생명`, (await dp.isVisible('#rule-chip')) && /0\/20/.test(waveTxt) && gold === want.gold && lives === want.lives, `${waveTxt} ${gold}/${want.gold} ${lives}/${want.lives}`);
+    const own = await dp.waitForFunction(() => window.heard.tunes.at(-1) === 47, null, { timeout: 8000 }).then(() => true, () => false);
+    check(`도전 ${label}: 오늘의 도전 전용 곡이 나온다`, own, JSON.stringify(await dp.evaluate(() => window.heard)));
     // 강화 금지 규칙 판(골드 넉넉)으로 운 시험
     await dp.evaluate(async () => {
       const { createChallengeGame } = await import('./js/core/daily.js');
@@ -1316,15 +1329,7 @@ async function flow(b, label, viewport, locale, url) {
     const sp = await b.newPage({ viewport: { width: 390, height: 844 }, locale });
     const serr = [];
     sp.on('pageerror', (e) => serr.push(e.message));
-    // 소리(§130): 튼 곡(되풀이하는 소리)의 길이와 효과음 수를 적는다
-    await sp.addInitScript(() => {
-      window.heard = { tunes: [], sfx: 0 };
-      const { start } = AudioBufferSourceNode.prototype;
-      AudioBufferSourceNode.prototype.start = function (...a) {
-        if (this.loop) window.heard.tunes.push(Math.round(this.loopEnd - this.loopStart)); else window.heard.sfx += 1;
-        return start.apply(this, a);
-      };
-    });
+    await hear(sp);
     await sp.goto(BASE); await sp.waitForTimeout(400);
     await sp.evaluate(async () => {
       const { MAPS } = await import('./js/data/maps.js');
