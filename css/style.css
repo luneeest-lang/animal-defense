@@ -1895,12 +1895,26 @@ html { -webkit-touch-callout: none; }
 .skill-btn.on i { display: none; }
 #app .skill-btn.on { box-shadow: 0 0 0 3px #2a1608, 0 4px 0 3px #2a1608, 0 0 18px 7px var(--c); animation: skill-ready 0.7s ease-in-out infinite alternate; }
 #app .skill-btn.nope { animation: skill-nope 0.3s; }
-@media (max-height: 700px) {
+/* 폭에 비해 높이가 짧은 화면(§133): 단추와 받침을 줄여 맵을 키운다. 기준과 자리는 js/ui/layout.js battleRooms와 같다 */
+@media (min-aspect-ratio: 10/21) {
   #skill-bar { bottom: 8px; }
-  #app .skill-btn { width: 42px; }
+  #app .skill-btn { width: 40px; }
   .skill-btn em { font-size: 0.7rem; line-height: 15px; bottom: -6px; padding: 0 5px; }
   .skill-btn i { font-size: 0.72rem; line-height: 17px; min-width: 19px; }
-  #stage.has-skills #enemy-intro { bottom: 60px; }
+  #app #stage.has-skills #enemy-intro { bottom: 58px; }
+  #app #boss-bar { top: 4px; }
+  #app #boss-bar canvas { width: 21px; height: 21px; }
+  #app .boss-hp { height: 15px; }
+  #app .boss-hp p { font-size: 0.8rem; line-height: 16px; }
+  #app #stage.has-boss :is(#mission, #rule-chip) { top: 32px; }
+}
+@media (min-aspect-ratio: 10/21) and (orientation: portrait) {
+  #app #panel { gap: 13px; padding-top: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+  #app .upgrade-btn { padding: 3px 2px 9px; }
+  #app .upgrade-btn .icon { width: 32px; height: 32px; background-size: 32px 32px; }
+  #app .dock-actions .summon-btn { height: 54px; border-radius: 19px; }
+  #app .dock-actions :is(.mythic-btn, .wave-btn) { width: 56px; height: 56px; }
+  #app .luck-btn { width: 48px; height: 48px; }
 }
 @keyframes skill-ready { to { transform: translateY(-4px) scale(1.05); } }
 @keyframes skill-nope { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }

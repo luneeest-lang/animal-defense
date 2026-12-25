@@ -4,7 +4,7 @@ const DRAG_START_PX = 8;
 
 // 캔버스 위 점(CSS 픽셀)을 맵 칸으로 바꾼다. 밖이면 null.
 // 세로 화면(캔버스가 세로로 김)에서는 맵이 90도 돌아가 있다: 맵의 왼쪽이 화면 위, 맵의 위쪽이 화면 오른쪽.
-// 가로 맵(16x10)을 세로 화면에 그리면 90도 돌아가 있다. 세로 맵(7x10)은 돌리지 않는다(ui/layout.js fitBoard)
+// 가로 맵(16x10)을 세로 화면에 그리면 90도 돌아가 있다. 세로 맵(8x10)은 돌리지 않는다(ui/layout.js fitBoard)
 const turned = (w, h, cols, rows) => h > w && cols > rows;
 
 export function screenToCell(x, y, w, h, cols, rows) {

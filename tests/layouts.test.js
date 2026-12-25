@@ -19,7 +19,7 @@ for (const m of MAPS) {
     const name = `${m.id}#${i}`;
     test(`${name}: 문은 맨 윗줄, 길은 격자 안에서 가로·세로로만 잇는다`, () => {
       assert.equal(L.waypoints[0][1], 0);
-      for (const [c, r] of L.waypoints) assert.ok(c >= 0 && c < 7 && r >= 0 && r < 10);
+      for (const [c, r] of L.waypoints) assert.ok(c >= 0 && c < 8 && r >= 0 && r < 10);
       for (let k = 1; k < L.waypoints.length; k++) {
         const [c0, r0] = L.waypoints[k - 1], [c1, r1] = L.waypoints[k];
         assert.ok((c0 === c1) !== (r0 === r1), `선분 ${k}`);
@@ -44,7 +44,7 @@ for (const m of MAPS) {
     });
     test(`${name}: 맨 아랫줄을 뺀 길 아닌 칸은 모두 발판이고, 맨 아랫줄에는 소환할 수 없다(판 끝에 걸려 잘려 보임)`, () => {
       const path = pathCells(L);
-      for (let c = 0; c < 7; c++) for (let r = 0; r < 10; r++) {
+      for (let c = 0; c < 8; c++) for (let r = 0; r < 10; r++) {
         const slot = r < 9 && !path.has(key(c, r));
         assert.equal(inBlock(L, c, r), slot, `${c},${r}`);
         assert.equal(canBuild(L, c, r, new Set()), slot, `${c},${r}`);

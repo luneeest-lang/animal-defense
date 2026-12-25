@@ -13,7 +13,7 @@ const key = (c, r) => `${c},${r}`;
 test('맵은 4개이고 id 순서가 정해져 있다', () => {
   assert.deepEqual(MAPS.map((m) => m.id), ['meadow', 'forest', 'canyon', 'snow']);
   for (const m of MAPS) {
-    assert.equal(m.cols, 7);
+    assert.equal(m.cols, 8);
     assert.equal(m.rows, 10);
   }
 });

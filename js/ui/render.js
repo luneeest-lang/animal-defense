@@ -138,7 +138,7 @@ export function createRenderer(canvas) {
     const box = canvas.parentElement;
     width = box.clientWidth;
     height = box.clientHeight;
-    const { portrait, ...place } = placeBoard(width, height, window.innerHeight, dims.cols, dims.rows);
+    const { portrait, ...place } = placeBoard(width, height, [window.innerWidth, window.innerHeight], dims.cols, dims.rows);
     rotated = portrait;
     Object.assign(board, place);
     canvas.style.width = `${width}px`;

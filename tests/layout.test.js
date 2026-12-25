@@ -38,11 +38,11 @@ test('세로 맵은 큰 화면에서 높이를 꽉 채운다 (휴대폰용 폭 �
 
 test('전투 맵 자리(§129): 위는 보스 막대, 아래는 필살기 단추 자리를 비우고, 짧은 화면은 덜 비운다', () => {
   for (const [w, h, view] of [[412, 640, 860], [390, 620, 844], [360, 426, 640], [320, 354, 568]]) {
-    const b = placeBoard(w, h, view, 7, 10);
-    const [top, bottom] = battleRooms(view);
+    const b = placeBoard(w, h, [w, view], 8, 10);
+    const [top, bottom] = battleRooms(w, view);
     assert.ok(b.y >= top && b.y + b.height <= h - bottom, `${w}x${h}`);
     assert.ok(b.x >= 6 && b.x + b.width <= w - 6);
     assert.equal(b.portrait, false);
   }
-  assert.ok(battleRooms(640)[1] < battleRooms(860)[1]);
+  assert.ok(battleRooms(360, 640)[1] < battleRooms(390, 844)[1]);
 });

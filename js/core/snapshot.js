@@ -18,7 +18,8 @@ import { DAILY_RULES, DAILY_WAVES } from '../data/daily.js';
 // 웨이브 도중에 나가면 그 웨이브가 시작되기 직전으로 돌아간다.
 // 2: 세로 민화 맵(7x10)으로 바뀌어 예전(16x10) 이어하기 저장은 자리가 맞지 않아 버린다
 // 3: 판마다 길 모양을 고르게 되어(layout) 예전 저장은 길이 맞지 않아 버린다
-export const RUN_VERSION = 3;
+// 4: 맵이 가로 8칸으로 넓어져(§133) 예전 저장은 자리가 맞지 않아 버린다
+export const RUN_VERSION = 4;
 
 export function isBetweenWaves(game) {
   return game.status === 'running' && game.enemies.length === 0 && game.spawnQueue.length === 0

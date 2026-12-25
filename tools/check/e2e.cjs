@@ -1284,7 +1284,7 @@ async function flow(b, label, viewport, locale, url) {
     await ip.goto(BASE); await ip.waitForTimeout(600);
     await ip.click('#btn-continue'); await ip.waitForTimeout(400);
     const r = await ip.locator('#board').boundingBox();
-    const bd = await ip.evaluate(async ({ w, h, c, n }) => (await import('./js/ui/layout.js')).placeBoard(w, h, window.innerHeight, c, n), { w: r.width, h: r.height, c: info.cols, n: info.rows });
+    const bd = await ip.evaluate(async ({ w, h, c, n }) => (await import('./js/ui/layout.js')).placeBoard(w, h, [window.innerWidth, window.innerHeight], c, n), { w: r.width, h: r.height, c: info.cols, n: info.rows });
     const cell = bd.width / info.cols;
     const bad = [];
     let seen = 0;
@@ -1335,7 +1335,7 @@ async function flow(b, label, viewport, locale, url) {
     await fp.goto(BASE); await fp.waitForTimeout(600);
     await fp.click('#btn-continue'); await fp.waitForTimeout(500);
     const r = await fp.locator('#board').boundingBox();
-    const bd = await fp.evaluate(async ({ w, h, c, n }) => (await import('./js/ui/layout.js')).placeBoard(w, h, window.innerHeight, c, n), { w: r.width, h: r.height, c: info.cols, n: info.rows });
+    const bd = await fp.evaluate(async ({ w, h, c, n }) => (await import('./js/ui/layout.js')).placeBoard(w, h, [window.innerWidth, window.innerHeight], c, n), { w: r.width, h: r.height, c: info.cols, n: info.rows });
     const cell = bd.width / info.cols;
     const x0 = r.x + bd.x;
     const y0 = r.y + bd.y;
@@ -1406,6 +1406,25 @@ async function flow(b, label, viewport, locale, url) {
     check(`필살기 ${locale} ${w}: 다섯 필살기와 보스 막대가 나오고 단추가 겹치지 않는다, 오류 없음`, bad.length === 0 && kerr.length === 0, JSON.stringify({ bad: bad.slice(0, 4), kerr: kerr.slice(0, 2) }));
     await kp.close();
   }),
+  async () => {
+  // 맵 크기(§133): 여러 폰 크기에서 맵이 폭을 넉넉히 쓰고, 맵·필살기 자리·아래 단추가 서로 닿거나 잘리지 않는다
+  await Promise.all([[384, 693, 'ko-KR', 0.85], [360, 640, 'en-US', 0.8], [320, 568, 'ko-KR', 0.72], [360, 740, 'en-US', 0.95], [390, 844, 'ko-KR', 0.95], [412, 860, 'ko-KR', 0.95]].map(async ([w, h, locale, least]) => {
+    const p = await b.newPage({ viewport: { width: w, height: h }, locale }); await p.goto(BASE); await p.waitForTimeout(700); await p.click('#btn-play'); await p.waitForTimeout(700);
+    const r = await p.evaluate(async ([vw, vh]) => {
+      const R = (e) => e.getBoundingClientRect(); const s = R(document.getElementById('stage'));
+      const bd = (await import('./js/ui/layout.js')).placeBoard(s.width, s.height, [vw, vh], 8, 10);
+      const parts = [...document.querySelectorAll('.upgrade-btn, .dock-actions > button')].filter((e) => e.getClientRects().length); const bad = [];
+      parts.forEach((e, i) => { const q = R(e);
+        if (q.left < 2 || q.right > vw - 2 || q.top < s.bottom || q.bottom > vh - 6 || e.scrollWidth > e.clientWidth + 1) bad.push(`잘림 ${e.id || e.dataset.type}`);
+        const chip = e.querySelector('.up-cost'); const low = chip ? R(chip).bottom : q.bottom;
+        for (const o of parts.slice(i + 1)) { const z = R(o); if (q.left < z.right + 3 && z.left < q.right + 3 && q.top < z.bottom && z.top < low + 3) bad.push(`닿음 ${e.id || e.dataset.type}-${o.id || o.dataset.type}`); } });
+      return { fill: +(bd.width / vw).toFixed(2), under: Math.round(s.height - bd.y - bd.height), bad };
+    }, [w, h]);
+    if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/fill-${w}x${h}.png` });
+    check(`맵 크기 ${w}×${h}: 폭의 ${least * 100}% 넘게 쓰고, 단추가 닿거나 잘리지 않는다`, r.fill >= least && r.under >= 50 && r.bad.length === 0, JSON.stringify(r));
+    await p.close();
+  }));
+  },
   async () => {
   // 설산(§91): 바다를 깨면 열리고, 30웨이브 장산범 판에서 눈보라·분신이 오류 없이 돌아간다
   for (const locale of ['ko-KR', 'en-US']) {

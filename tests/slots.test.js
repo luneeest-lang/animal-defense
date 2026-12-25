@@ -11,8 +11,8 @@ const slotKeys = (map) => {
   return s;
 };
 
-test('중급 숲 맵: 세로 7x10, 높은 단 3개, 단은 길과 겹치지 않는다', () => {
-  assert.equal(proto.cols, 7);
+test('중급 숲 맵: 세로 8x10, 높은 단 3개, 단은 길과 겹치지 않는다', () => {
+  assert.equal(proto.cols, 8);
   assert.equal(proto.rows, 10);
   const path = pathCells(proto);
   for (const k of slotKeys(proto)) assert.ok(!path.has(k), `단 칸 ${k}가 길 위에 있다`);
@@ -51,7 +51,7 @@ test('맵 4개(초급 돌산·중급 숲·고급 바다·최상급 설산): 단�
   const list = MAPS;
   assert.deepEqual(list.map((m) => m.place), ['돌산', '숲', '바다', '설산']);
   for (const m of list) {
-    assert.equal(m.cols, 7);
+    assert.equal(m.cols, 8);
     assert.equal(m.rows, 10);
     const path = pathCells(m);
     const slots = slotKeys(m);

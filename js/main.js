@@ -636,7 +636,7 @@ function togglePause() {
 const towerAt = (col, row) => game.towers.find((t) => t.col === col && t.row === row);
 
 attachInput(document.getElementById('board'), {
-  // 맵마다 칸 수가 다를 수 있다(세로 시험판 7x10)
+  // 맵마다 칸 수가 다를 수 있다(세로 시험판 8x10)
   size: () => ({ cols: game?.map.cols ?? MAPS[0].cols, rows: game?.map.rows ?? MAPS[0].rows }),
   boardRect: () => renderer.boardRect(),
   onTap(col, row) {

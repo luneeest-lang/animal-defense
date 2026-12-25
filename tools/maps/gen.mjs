@@ -1,4 +1,4 @@
-// 맵 길 자동 생성기: 7x10 칸에 문(위쪽 끝)에서 먹구멍까지 꺾이는 길을 무작위로 만든다.
+// 맵 길 자동 생성기: 8x10 칸에 문(위쪽 끝)에서 먹구멍까지 꺾이는 길을 무작위로 만든다.
 // 길끼리는 한 칸 이상 떨어지고(발판이 사이에 낀다), 직선은 2칸 이상, 남는 칸은 모두 발판.
 // 사용: node tools/maps/gen.mjs <맵 id> <개수> [씨앗]  → JSON 줄 출력 (tools/maps/pick.mjs가 거른다)
 export const RULES = {
@@ -7,7 +7,7 @@ export const RULES = {
   canyon: { len: [24, 34], turns: 6, endEdge: false },
   snow: { len: [22, 30], turns: 6, endEdge: false },
 };
-const COLS = 7, ROWS = 10;
+const COLS = 8, ROWS = 10;
 const MAX_STRAIGHT = 5; // 한 방향으로 5칸 넘게 곧게 가지 않는다
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const key = (c, r) => c * 16 + r;
