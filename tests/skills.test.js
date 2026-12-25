@@ -5,7 +5,7 @@ import { createGame, addTower, emptyCells, spawnEnemy, step } from '../js/core/g
 import { MYTHICS } from '../js/data/mythics.js';
 import { craftMythic, mythicStats } from '../js/core/mythics.js';
 import { snapshotGame, restoreGame } from '../js/core/snapshot.js';
-import { SKILLS, SKILL_CHARGE, skillList, canCast, castSkill, isCasting } from '../js/core/skills.js';
+import { SKILLS, SKILL_CHARGE, SKILL_BOSS_CAP, skillList, canCast, castSkill, isCasting } from '../js/core/skills.js';
 
 const running = () => {
   const g = createGame(FIXED_MEADOW);
@@ -182,4 +182,19 @@ test('이어하기: 게이지가 남고, 예전 저장(게이지 없음)과 이�
   const old = { ...snap }; delete old.skills;
   assert.deepEqual(restoreGame(old).skills, {});
   assert.deepEqual(restoreGame({ ...snap, skills: { phoenix: 'x', nope: 5, girin: 1e9 } }).skills, { girin: SKILL_CHARGE });
+});
+
+test('필살기 한 번에 보스 체력은 많아야 30% 깎인다. 튼튼한 보스와 보통 요괴에게는 그대로 (§129)', () => {
+  const cut = (id, type, hp) => {
+    const g = running(); beast(g, id, 0, 3); const e = foe(g, type, 3, hp); ready(g, id); castSkill(g, id); finish(g);
+    return 1 - Math.max(0, e.hp) / hp;
+  };
+  assert.equal(SKILL_BOSS_CAP, 0.3);
+  for (const id of ['girin', 'phoenix', 'haetae']) {
+    const weak = cut(id, 'boss', 1000);
+    assert.ok(weak > 0.25 && weak <= 0.3 + 1e-6, `${id} ${weak}`);
+    assert.equal(cut(id, 'tank', 1000), 1, id);
+  }
+  const tough = cut('girin', 'boss', 1e7);
+  assert.ok(tough > 0 && tough < 0.05, `${tough}`);
 });

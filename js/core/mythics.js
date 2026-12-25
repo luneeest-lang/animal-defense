@@ -155,11 +155,11 @@ export function cheonmaBuff(game, tower) {
   return best;
 }
 
-// skill: 필살기로 맞은 피해 (화면이 큰 숫자로 그린다, §129)
-export function hitEnemy(game, e, amount, stats, by, skill = false) {
+// skill: 필살기로 맞은 피해 (화면이 큰 숫자로 그린다, §129). bossCap: 보스가 이 한 대에 잃을 수 있는 체력 비율
+export function hitEnemy(game, e, amount, stats, by, { skill = false, bossCap = Infinity } = {}) {
   const bonus = isBoss(e.type) ? (stats.bossMult ?? 1) * (stats.bossDamage ?? 1) : 1;
   const before = e.hp;
-  damageEnemy(e, amount * bonus, 'direct');
+  damageEnemy(e, isBoss(e.type) ? Math.min(amount * bonus, e.maxHp * bossCap) : amount * bonus, 'direct');
   credit(game, e, by, before);
   game.events.push({ type: 'hit', enemyId: e.id, amount: before - e.hp, ...(skill ? { skill } : {}), ...positionAt(game.points, e.dist) });
 }

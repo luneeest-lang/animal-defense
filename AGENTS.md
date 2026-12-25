@@ -6,7 +6,7 @@
 - 저장소: `luneeest-lang/animal-defense`, 작업 브랜치 `main` (다른 브랜치 없음)
 - 배포 주소: https://luneeest-lang.github.io/animal-defense/ (`main`에 푸시하면 자동 배포)
 - **목표: 플레이스토어·앱스토어 출시** (웹 게임을 Capacitor로 감싸서). 출시 할 일 목록은 [docs/store-release-agenda.md](docs/store-release-agenda.md). 새 기능은 휴대폰 앱 기준으로 만들기
-- 마지막 상태: 2026-12-25, §129까지. 단위 테스트 663개, 브라우저 검사 171개 모두 통과
+- 마지막 상태: 2026-12-25, §129까지. 단위 테스트 664개, 브라우저 검사 171개 모두 통과
 
 ---
 

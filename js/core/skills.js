@@ -11,6 +11,9 @@ export const SKILL_START = 0.5; // 신수를 처음 만들면 반쯤 차 있다
 // 필살기가 도는 동안 화면이 게임을 이 속도로 늦춘다(배속과 상관없이). 아래 시간들은 모두 게임 초
 export const SKILL_SLOWMO = 0.4;
 
+// 필살기 한 번에 보스가 잃는 체력은 많아야 이만큼. 없으면 15웨이브 보스가 벼락 한 번에 죽는다
+export const SKILL_BOSS_CAP = 0.3;
+
 // power: 신수 한 방(강화·별·카드 반영)의 몇 배인지. time: 연출 길이
 export const SKILLS = {
   phoenix: { time: 0.9, power: 4 },
@@ -73,7 +76,7 @@ function land(game, cast, hit) {
   if (!e) return;
   const at = positionAt(game.points, e.dist);
   game.events.push({ type: 'skillHit', mythic: cast.id, enemyId: e.id, ...at });
-  if (def.power) hitEnemy(game, e, cast.stats.damage * def.power, cast.stats, cast.id, true);
+  if (def.power) hitEnemy(game, e, cast.stats.damage * def.power, cast.stats, cast.id, { skill: true, bossCap: SKILL_BOSS_CAP / (def.bolts ?? 1) });
   if (e.hp <= 0) {
     if (cast.stats.killGold) e.bonusGold = cast.stats.killGold;
     return;
