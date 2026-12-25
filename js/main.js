@@ -6,6 +6,7 @@ import {
 import { createDailyGame, recordDaily, dailyCoins } from './core/daily.js';
 import { MYTHICS } from './data/mythics.js';
 import { craftMythic, canFeed, feedGain, feedMythic, snapFeedTarget } from './core/mythics.js';
+import { mainBoss } from './core/enemies.js';
 import { canCast, castSkill, SKILL_CHARGE, SKILL_SLOWMO } from './core/skills.js';
 import { snapshotGame, restoreGame, isBetweenWaves } from './core/snapshot.js';
 import { resultStats } from './core/stats.js';
@@ -205,7 +206,7 @@ function spendDia(kind) {
   if (!next) { hud.refreshShop(save, t('dia.notEnough')); return; }
   save = next;
   hud.showSaveWarning(!writeSave(store, save));
-  sound.play('upgrade');
+  sound.play('coin');
   hud.refreshShop(save, msg);
 }
 
@@ -234,7 +235,7 @@ function spendDia2(kind, id) {
   if (!next) { hud.refreshShop(save, t('dia.notEnough')); return; }
   save = next;
   hud.showSaveWarning(!writeSave(store, save));
-  sound.play('upgrade');
+  sound.play('coin');
   hud.refreshShop(save, msg);
 }
 
@@ -242,7 +243,7 @@ function spendDia2(kind, id) {
 function keepSave(next) {
   save = next;
   hud.showSaveWarning(!writeSave(store, save));
-  sound.play('upgrade');
+  sound.play('coin');
 }
 
 const hud = createHud(document.getElementById('app'), {
@@ -295,7 +296,7 @@ const hud = createHud(document.getElementById('app'), {
     if (!next) { hud.refreshShop(save, t('shop.notEnough')); return; }
     save = next;
     hud.showSaveWarning(!writeSave(store, save));
-    if (name) sound.play('upgrade');
+    if (name) sound.play('coin');
     hud.refreshShop(save, name ? t('shop.bought', { name }) : '');
   },
   onOpenMythic: () => { if (game && game.status === 'running') { ui.mythicOpen = true; selectTower(null); } },
@@ -331,7 +332,7 @@ const hud = createHud(document.getElementById('app'), {
         save = useFastAd(save);
         hud.showSaveWarning(!writeSave(store, save));
         ui.fast = true;
-        sound.play('upgrade');
+        sound.play('coin');
         break;
       }
       message = `${t('ad.fail')}. ${text}`; // 광고 실패: 다시 고르게
@@ -370,7 +371,7 @@ const hud = createHud(document.getElementById('app'), {
     if (!next) return;
     save = next;
     hud.showSaveWarning(!writeSave(store, save));
-    sound.play('upgrade');
+    sound.play('starUp');
     hud.refreshDex(save, id);
   },
   // 모두 레벨 올리기(§119): 지금 탭의 정령 또는 신수
@@ -386,7 +387,7 @@ const hud = createHud(document.getElementById('app'), {
     if (!r) return;
     save = r.save;
     hud.showSaveWarning(!writeSave(store, save));
-    sound.play('upgrade');
+    sound.play('coin');
     hud.refreshDex(save, id, t('dex.starGot', { n: r.star, reward: hud.gotText(r) }));
   },
   onDexMs: () => {
@@ -394,7 +395,7 @@ const hud = createHud(document.getElementById('app'), {
     if (!r) return;
     save = r.save;
     hud.showSaveWarning(!writeSave(store, save));
-    sound.play('upgrade');
+    sound.play('coin');
     const reward = [hud.gotText(r), r.title && `🏅${t(`ttl.${r.title}`)}`].filter(Boolean).join(' ');
     hud.refreshDex(save, null, t('dex.msGot', { reward }));
   },
@@ -404,7 +405,7 @@ const hud = createHud(document.getElementById('app'), {
     if (!r) return;
     save = r.save;
     hud.showSaveWarning(!writeSave(store, save));
-    sound.play('upgrade');
+    sound.play('coin');
     hud.refreshAtt(save, r);
   },
   // 임무(§114, §119). what: claim(한 줄)·chest(점수 상자)·all(모두 받기), kind: day·week
@@ -423,7 +424,7 @@ const hud = createHud(document.getElementById('app'), {
     if (!(await ads.showRewarded())) { hud.refreshResultCoins(resultCoins, true); return; }
     save = doubleCoins(save, resultCoins.total);
     hud.showSaveWarning(!writeSave(store, save));
-    sound.play('upgrade');
+    sound.play('coin');
     resultCoins = { ...resultCoins, doubled: true };
     hud.refreshResultCoins(resultCoins);
   },
@@ -432,7 +433,7 @@ const hud = createHud(document.getElementById('app'), {
     if (watch && (await ads.showRewarded()) && continueGame(game)) {
       continueAsk = false;
       hud.showContinue(false);
-      sound.play('upgrade');
+      sound.play('coin');
       return;
     }
     if (watch && game.status === 'lost') { hud.showContinue(true); return; } // 광고 실패: 다시 고르게
@@ -448,7 +449,7 @@ const hud = createHud(document.getElementById('app'), {
     hud.showSaveWarning(!writeSave(store, save));
     continueAsk = false;
     hud.showContinue(false);
-    sound.play('upgrade');
+    sound.play('coin');
   },
   onAdAtt: async (today) => {
     if (!(await ads.showRewarded())) { hud.refreshAtt(save, null); return; }
@@ -456,7 +457,7 @@ const hud = createHud(document.getElementById('app'), {
     if (!r) { hud.refreshAtt(save, null); return; }
     save = r.save;
     hud.showSaveWarning(!writeSave(store, save));
-    sound.play('upgrade');
+    sound.play('coin');
     hud.refreshAtt(save, { ...r, ad: true });
   },
   // §128 광고 보고 오늘의 상점 새로고침 (하루 5번)
@@ -473,7 +474,7 @@ const hud = createHud(document.getElementById('app'), {
     if (!next) { hud.refreshWallet(save, ''); return; }
     save = next;
     hud.showSaveWarning(!writeSave(store, save));
-    sound.play('upgrade');
+    sound.play('coin');
     hud.refreshWallet(save, t('key.got', { n: KEY.adGive }));
   },
   onKeyFill: () => {
@@ -481,7 +482,7 @@ const hud = createHud(document.getElementById('app'), {
     if (!next) { hud.refreshWallet(save, t(keysNow(save).n >= keysNow(save).max ? 'dia.full' : 'dia.notEnough')); return; }
     save = next;
     hud.showSaveWarning(!writeSave(store, save));
-    sound.play('upgrade');
+    sound.play('coin');
     hud.refreshWallet(save, t('key.filled'));
   },
   onName: (name) => {
@@ -503,7 +504,7 @@ const hud = createHud(document.getElementById('app'), {
     if (!r) return;
     save = r.save;
     hud.showSaveWarning(!writeSave(store, save));
-    sound.play('upgrade');
+    sound.play('coin');
     hud.refreshAch(save, r);
   },
   onClaimAllAch: () => {
@@ -517,7 +518,7 @@ const hud = createHud(document.getElementById('app'), {
     if (!r) return;
     save = r.save;
     hud.showSaveWarning(!writeSave(store, save));
-    sound.play('upgrade');
+    sound.play('coin');
     hud.refreshAch(save, { coins: r.coins, dia: r.dia });
   },
   onSound: () => toggleSound('sfx'),
@@ -541,8 +542,8 @@ function pickTrait(key) {
   afterAction('trait');
 }
 
-function afterAction(soundName) {
-  if (soundName) sound.play(soundName);
+function afterAction(soundName, opt) {
+  if (soundName) sound.play(soundName, opt);
   autosave();
 }
 
@@ -680,7 +681,7 @@ attachInput(document.getElementById('board'), {
         renderer.celebrate('merge', target, !mergedThisGame);
         mergedThisGame = true;
         tutorialHoldUntil = performance.now() + 1500;
-        afterAction(target.level >= 3 ? 'awaken' : 'merge');
+        afterAction(target.level >= 3 ? 'awaken' : 'merge', { level: target.level });
       }
     }
     drag = null;
@@ -781,7 +782,7 @@ function goMenu() {
   mapId = null;
   drag = null;
   selectTower(null);
-  sound.setMusic(false);
+  sound.setMusic(null);
   showMenu(save, menuRunInfo());
 }
 
@@ -873,7 +874,7 @@ function frame(ts) {
     // 보스 경고가 막 시작되면 불길한 울림
     if (game.bossWarning > 0 && lastBossWarning === 0) sound.play('bossWarning');
     lastBossWarning = game.bossWarning;
-    sound.setMusic(game.status === 'running' && !ui.paused);
+    sound.setMusic(game.status !== 'running' || ui.paused ? null : mainBoss(game) || game.bossWarning > 0 ? 'boss' : 'battle');
     // 끌고 있는 타워가 사라졌으면(판매, 게임 종료) 드래그를 끝낸다
     if (drag && !game.towers.some((t) => t.id === drag.towerId)) drag = null;
     const mergeTargets = drag
@@ -927,6 +928,7 @@ function frame(ts) {
       else finish();
     }
   }
+  if (!game) sound.setMusic('lobby');
   requestAnimationFrame(frame);
 }
 
@@ -981,6 +983,15 @@ new ResizeObserver(() => renderer.resize()).observe(document.getElementById('sta
 
 // 브라우저는 화면을 누르기 전에는 소리를 막으므로, 처음 누르거나 키를 칠 때 소리를 켠다
 for (const type of ['pointerdown', 'keydown']) window.addEventListener(type, () => sound.unlock());
+// 단추를 누르는 소리. 소환·필살기는 제 소리가 따로 있고, 카드를 고를 때는 소리가 없다(§24)
+document.addEventListener('click', (e) => {
+  const b = e.target.closest?.('button, [role="button"]');
+  if (b && !b.disabled && b.id !== 'btn-summon' && !b.matches('.skill-btn, .card')) sound.play('tap');
+}, true);
+// 첫 화면을 다 그린 뒤에 소리 파일을 받는다
+if (document.readyState === 'complete') sound.preload();
+else window.addEventListener('load', () => sound.preload(), { once: true });
+
 
 hud.showSaveWarning(!writeSave(store, save));
 const crazy = isCrazyGames(window.location.hostname, window.location.search, document.documentElement.dataset.platform);

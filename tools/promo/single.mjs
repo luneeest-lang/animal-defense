@@ -1,5 +1,5 @@
 // 게임 전체를 index.html 파일 하나로 합친다 (폴더째 올리기 어려운 곳, 예: 휴대폰에서 CrazyGames에 올릴 때).
-// js는 esbuild로 하나로 묶어 넣고, css와 붓글씨 글꼴(나눔 붓글씨, 쓰는 글자만)은 파일 안에 그대로 넣는다.
+// js는 esbuild로 하나로 묶어 넣고, css와 붓글씨 글꼴(나눔 붓글씨, 쓰는 글자만), 소리는 파일 안에 그대로 넣는다.
 // 사용: node tools/promo/single.mjs promo/tiny-mythic-squad-single/index.html
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -30,7 +30,8 @@ swap('  <link rel="preload" href="css/fonts/jua-subset.woff2" as="font" type="fo
 // 파일 하나로 올리는 곳에는 앱 설정·아이콘 파일이 없으므로 링크를 뺀다
 html = html.replace(/  <link rel="(manifest|icon|apple-touch-icon)" href="[^"]+">\n/g, '');
 swap('<link rel="stylesheet" href="css/style.css">', `<style>\n${css}\n</style>`);
-swap('<script type="module" src="js/main.js"></script>', `<script type="module">\n${js.replace(/<\/script/gi, '<\\/script')}</script>`);
+const audio = Object.fromEntries(['lobby', 'battle', 'boss', 'sfx'].map((n) => [n, readFileSync(resolve(root, `audio/${n}.mp3`)).toString('base64')]));
+swap('<script type="module" src="js/main.js"></script>', `<script>window.GAME_AUDIO=${JSON.stringify(audio)}</script>\n<script type="module">\n${js.replace(/<\/script/gi, '<\\/script')}</script>`);
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, html);
 console.log(out, html.length, 'bytes');

@@ -31,11 +31,12 @@ test('뒤로 가기: 맨 위 창 하나만 닫고, 광고는 닫지 않고, 열�
 
 test('소리: 앱이 뒤로 가면 멈추고 돌아오면 다시 난다', () => {
   const calls = [];
-  const node = () => ({ gain: { value: 0 }, connect() { return this; } });
+  const node = () => ({ gain: { value: 0 }, connect() { return this; }, threshold: {}, knee: {}, ratio: {}, attack: {}, release: {} });
   const old = globalThis.AudioContext;
   globalThis.AudioContext = class {
     constructor() { this.state = 'running'; this.currentTime = 0; }
     createGain() { return node(); }
+    createDynamicsCompressor() { return node(); }
     suspend() { this.state = 'suspended'; calls.push('suspend'); }
     resume() { this.state = 'running'; calls.push('resume'); }
   };

@@ -1316,6 +1316,15 @@ async function flow(b, label, viewport, locale, url) {
     const sp = await b.newPage({ viewport: { width: 390, height: 844 }, locale });
     const serr = [];
     sp.on('pageerror', (e) => serr.push(e.message));
+    // 소리(§130): 튼 곡(되풀이하는 소리)의 길이와 효과음 수를 적는다
+    await sp.addInitScript(() => {
+      window.heard = { tunes: [], sfx: 0 };
+      const { start } = AudioBufferSourceNode.prototype;
+      AudioBufferSourceNode.prototype.start = function (...a) {
+        if (this.loop) window.heard.tunes.push(Math.round(this.loopEnd - this.loopStart)); else window.heard.sfx += 1;
+        return start.apply(this, a);
+      };
+    });
     await sp.goto(BASE); await sp.waitForTimeout(400);
     await sp.evaluate(async () => {
       const { MAPS } = await import('./js/data/maps.js');
@@ -1333,12 +1342,15 @@ async function flow(b, label, viewport, locale, url) {
     });
     await sp.goto(BASE); await sp.waitForTimeout(500);
     const card = await sp.evaluate(() => [...document.querySelectorAll('#map-list *')].some((n) => /설산|Snow Peak/.test(n.textContent) && !n.querySelector('*')));
-    await sp.click('#btn-continue'); await sp.waitForTimeout(300);
+    await sp.click('body', { position: { x: 2, y: 2 } }); await sp.waitForTimeout(900);
+    await sp.click('#btn-continue'); await sp.waitForTimeout(900);
     await sp.click('#btn-wave');
     // 장산범이 걸어 나오고 7초 뒤 눈보라를 쓸 때까지
     await sp.waitForTimeout(6000);
     const bad = locale === 'en-US' ? await hangulIn(sp) : [];
     check(`설산 ${locale}: 로비에 설산 카드, 장산범 판이 오류 없이 돌아간다`, card && serr.length === 0 && bad.length === 0, JSON.stringify({ card, serr: serr.slice(0, 2), bad: bad.slice(0, 2) }));
+    const heard = await sp.evaluate(() => window.heard);
+    check(`소리 ${locale}: 로비 → 전투 → 보스 곡이 차례로 나오고 효과음이 난다`, heard.tunes.join() === '51,51,29' && heard.sfx > 5, JSON.stringify(heard));
     await sp.close();
   }
   },

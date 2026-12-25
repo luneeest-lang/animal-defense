@@ -1,4 +1,6 @@
-// 효과음과 배경음. 소리 파일 없이 브라우저(Web Audio)에서 도트 게임풍 소리를 직접 만든다.
+import { AUDIO_VERSION, TRACKS, SFX } from '../data/audio.js';
+
+// 효과음과 배경음(§130). 실제 악기와 녹음으로 만든 파일(audio/, 만드는 법은 tools/sound/)을 튼다.
 // 브라우저는 사용자가 화면을 누르기 전에는 소리를 막으므로, 처음 누를 때 unlock()으로 소리를 켠다.
 
 // 배경음과 효과음은 따로 켜고 끈다: { music, sfx }
@@ -29,12 +31,14 @@ export function saveSoundSettings(store, settings) {
   }
 }
 
-// 게임 규칙이 내보낸 이벤트 → 낼 효과음 이름. 발사·피해 숫자처럼 아주 잦은 것은 소리를 내지 않는다.
+// 게임 규칙이 내보낸 이벤트 → 낼 효과음 이름. 공격은 쏘는 이의 짧은 타격음(hit_종류)을 내고, 피해 숫자·독은 소리가 없다.
 // 웨이브 클리어(카드 3장이 뜨는 순간)와 카드를 고를 때는 소리를 내지 않는다
 export function soundsFor(events) {
   const out = [];
   for (const ev of events) {
-    if (ev.type === 'death') out.push(ev.enemy === 'golden' ? 'jackpot' : BOSSES.has(ev.enemy) ? 'bossDeath' : 'pop');
+    if (ev.type === 'shot') out.push(`hit_${ev.tower}`);
+    else if (ev.type === 'mythicShot') { if (!ev.chain) out.push(`hit_${ev.mythic}`); }
+    else if (ev.type === 'death') out.push(ev.enemy === 'golden' ? 'jackpot' : BOSSES.has(ev.enemy) ? 'bossDeath' : 'pop');
     else if (ev.type === 'leak') out.push('suck');
     else if (ev.type === 'bossSkill') out.push(ev.skill === 'roar' || ev.skill === 'blizzard' ? 'roar' : 'skill');
     else if (ev.type === 'chill') out.push('stun');
@@ -52,283 +56,194 @@ export function soundsFor(events) {
 const BOSSES = new Set(['boss', 'slimeKing', 'lich', 'lavaGolem', 'shadowWolf', 'dragon', 'changgwi', 'jangsanbeom']);
 
 // 같은 소리가 너무 촘촘히 겹치지 않게 하는 최소 간격(초)
-const GAP = { pop: 0.05, hurt: 0.12, suck: 0.12, quake: 0.5, stun: 0.15, skill: 0.3, zap: 0.08 };
+const GAP = { pop: 0.05, suck: 0.12, quake: 0.5, stun: 0.25, skill: 0.3, zap: 0.08 };
+const HIT_GAP = 0.12; // 같은 종류의 타격음
+const ANY_HIT_GAP = 0.055; // 타격음끼리
+const CHAIN = 0.7; // 이 안에 또 잡으면 음이 한 칸 올라간다(초)
+// 이 소리가 나는 동안 배경음을 줄인다: [남길 크기, 초]
+const DUCK = { skillCut: [0.4, 1.3], bossWarning: [0, 2.3], bossDeath: [0.35, 1.8], mythic: [0.35, 1.8], roar: [0.5, 1], awaken: [0.5, 1.2] };
+const MUSIC_VOL = 0.62;
+const SFX_VOL = 0.95;
+const WARNING = 2.3; // 보스 경고음의 마지막 '쿵'. 보스 곡은 여기서 들어온다(초)
 
-// 배경음: 긴장감 있는 라단조. 8분음표로 쉬지 않고 달리는 베이스와 북, 띄엄띄엄 나오는 선율 (0은 쉼표)
-const TEMPO = 0.17;
-const BASS = [
-  110, 110, 110, 110, 87.3, 87.3, 98, 98,
-  110, 110, 110, 110, 87.3, 87.3, 98, 98,
-  110, 110, 130.8, 110, 82.4, 82.4, 103.8, 103.8,
-  110, 110, 130.8, 110, 82.4, 82.4, 103.8, 103.8,
-];
-const MELODY = [
-  440, 0, 523, 0, 494, 0, 440, 0,
-  659, 0, 0, 587, 523, 0, 494, 0,
-  440, 0, 523, 0, 659, 0, 698, 0,
-  659, 0, 587, 0, 523, 0, 494, 415,
-];
-// 북: k 큰북, s 작은북, h 하이햇, . 쉼
-const DRUMS = 'khshkhsh';
-
-// 잡음용 난수: 게임 규칙의 무작위(소환·합성)를 소리가 가져가지 않도록 따로 쓴다
-function noiseRng(seed = 12345) {
-  let x = seed >>> 0;
-  return () => {
-    x = (x * 1664525 + 1013904223) >>> 0;
-    return x / 2 ** 32;
-  };
+// 소리 파일 하나. 파일 하나짜리 게임(tools/promo/single.mjs)은 파일을 글자로 품고 있다(GAME_AUDIO)
+async function readFile(name) {
+  const inside = globalThis.GAME_AUDIO?.[name];
+  if (inside) return Uint8Array.from(atob(inside), (c) => c.charCodeAt(0)).buffer;
+  const res = await fetch(`audio/${name}.mp3?v=${AUDIO_VERSION}`);
+  if (!res.ok) throw new Error(`소리 파일 ${name}: ${res.status}`);
+  return res.arrayBuffer();
 }
 
 export function createSound() {
-  const rand = noiseRng();
+  const files = {}; // 이름 → 받는 중이거나 받은 파일
+  const tunes = {}; // 이름 → 바로 틀 수 있게 푼 곡
   let ctx = null;
-  let master = null;
+  let sfxBus = null;
+  let duckBus = null;
+  let effects = null; // 효과음 묶음: { buffer, zero }
+  let effectsLoading = false;
   let settings = { music: true, sfx: true };
-  let musicWanted = false;
+  let tune = null; // 틀고 싶은 곡: 'lobby' | 'battle' | 'boss' | null
+  let playing = null; // 지금 나오는 곡: { name, src, bus }
   let asleep = false; // 앱이 뒤로 가 있는 동안(§122)
-  let musicTimer = null;
-  let nextNoteAt = 0;
-  let step = 0;
+  let chain = 0;
+  let lastPop = -9;
+  let lastHit = -9;
+  let turn = 0;
   const lastPlayed = {};
+
+  // 받지 못했으면(인터넷 끊김) 지워 두어 다음에 다시 받는다
+  const file = (name) => (files[name] ??= readFile(name).catch((e) => { delete files[name]; throw e; }));
+  // 풀면 원본이 비워지므로 복사본을 푼다
+  const decode = async (name) => ctx.decodeAudioData((await file(name)).slice(0));
 
   function unlock() {
     if (!ctx) {
       const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
       if (!AC) return;
       ctx = new AC();
-      master = ctx.createGain();
-      master.gain.value = 0.9;
-      master.connect(ctx.destination);
+      build();
     }
-    if (ctx.state !== 'running') ctx.resume?.(); // 아이폰은 전화 뒤에 interrupted가 된다
+    if (ctx.state !== 'running') ctx.resume?.()?.catch?.(() => {}); // 아이폰은 전화 뒤에 interrupted가 된다
+    loadEffects();
     syncMusic();
   }
 
-  // 음 하나: freq에서 slideTo로 미끄러지며 dur초 동안 소리 나고 사라진다
-  function tone(freq, dur, { type = 'square', vol = 0.08, slideTo = null, at = 0 } = {}) {
-    const t = ctx.currentTime + at;
-    const osc = ctx.createOscillator();
-    const g = ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, t);
-    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    osc.connect(g).connect(master);
-    osc.start(t);
-    osc.stop(t + dur + 0.02);
+  // 효과음·배경음 → 겹쳐서 너무 커지면 눌러 주는 마지막 단계
+  function build() {
+    const limit = ctx.createDynamicsCompressor();
+    limit.threshold.value = -9; limit.knee.value = 0; limit.ratio.value = 3; limit.attack.value = 0.004; limit.release.value = 0.12;
+    const out = ctx.createGain();
+    out.gain.value = 0.66; // 브라우저의 압축기는 줄인 만큼(3.6dB) 저절로 키우므로 되돌린다
+    limit.connect(out);
+    out.connect(ctx.destination);
+    sfxBus = ctx.createGain(); sfxBus.gain.value = SFX_VOL; sfxBus.connect(limit);
+    duckBus = ctx.createGain(); duckBus.connect(limit);
   }
 
-  // 잡음 (폭발, 우르릉, 북): 낮은 주파수만 남기면 묵직해지고, 높은 주파수만 남기면 찰랑인다
-  function noise(dur, { vol = 0.15, cutoff = 1200, at = 0, filter: kind = 'lowpass' } = {}) {
-    const t = ctx.currentTime + at;
-    const buf = ctx.createBuffer(1, Math.max(1, Math.floor(ctx.sampleRate * dur)), ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = rand() * 2 - 1;
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
-    const filter = ctx.createBiquadFilter();
-    filter.type = kind;
-    filter.frequency.value = cutoff;
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(vol, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    src.connect(filter).connect(g).connect(master);
-    src.start(t);
+  async function loadEffects() {
+    if (effects || effectsLoading || !settings.sfx) return;
+    effectsLoading = true;
+    try {
+      const buffer = await decode('sfx');
+      // 기기마다 앞에 붙는 빈 시간이 달라서, 맨 앞의 '딱' 표시를 찾아 거기서부터 센다
+      const d = buffer.getChannelData(0);
+      const end = Math.min(d.length, buffer.sampleRate * 0.3);
+      let i = 0;
+      while (i < end && d[i] < 0.4) i += 1;
+      effects = { buffer, zero: (i < end ? i / buffer.sampleRate : 0.1) };
+    } catch { /* 소리가 없어도 게임은 된다. 다음에 누를 때 다시 받는다 */ }
+    effectsLoading = false;
   }
 
-  const arpeggio = (notes, gap, opts = {}) => notes.forEach((f, i) => tone(f, gap * 2.2, { ...opts, at: (opts.at ?? 0) + i * gap }));
+  function duck([left, secs]) {
+    const t = ctx.currentTime;
+    const g = duckBus.gain;
+    g.cancelScheduledValues(t);
+    g.setTargetAtTime(left, t, 0.02);
+    g.setTargetAtTime(1, t + secs, 0.17);
+  }
 
-  const SOUNDS = {
-    summon: () => tone(660, 0.1, { slideTo: 990, vol: 0.06 }),
-    merge: () => arpeggio([523, 784], 0.07, { vol: 0.07 }),
-    awaken: () => arpeggio([523, 659, 784, 1047], 0.06, { type: 'triangle', vol: 0.12 }),
-    // 특성 고르기: 각성보다 한 옥타브 위로 반짝이며 올라간다
-    trait: () => arpeggio([784, 988, 1175, 1568, 2093], 0.055, { type: 'triangle', vol: 0.1 }),
-    mythic: () => {
-      arpeggio([523, 659, 784, 1047, 1319, 1568], 0.055, { type: 'triangle', vol: 0.13 });
-      arpeggio([1568, 2093, 2637], 0.04, { type: 'sine', vol: 0.05, at: 0.35 });
-      [523, 659, 784].forEach((f) => tone(f, 1.1, { type: 'triangle', vol: 0.05, at: 0.35 }));
-    },
-    upgrade: () => tone(440, 0.14, { slideTo: 880, type: 'triangle', vol: 0.08 }),
-    // 신수 먹이기(§89): 꿀꺽 + 반짝, 별이 오르면 신화 탄생보다 짧은 팡파르
-    feed: () => {
-      tone(260, 0.09, { slideTo: 520, type: 'sine', vol: 0.08 });
-      tone(1047, 0.12, { type: 'triangle', vol: 0.05, at: 0.08 });
-    },
-    starUp: () => {
-      arpeggio([659, 784, 1047, 1319], 0.06, { type: 'triangle', vol: 0.12 });
-      arpeggio([1568, 2093], 0.05, { type: 'sine', vol: 0.05, at: 0.26 });
-    },
-    sell: () => arpeggio([784, 523], 0.06, { vol: 0.05 }),
-    pop: () => {
-      tone(320, 0.06, { slideTo: 140, vol: 0.035 });
-      noise(0.04, { vol: 0.03, cutoff: 3000 });
-    },
-    bossDeath: () => {
-      noise(0.7, { vol: 0.25, cutoff: 700 });
-      tone(140, 0.6, { slideTo: 40, type: 'sawtooth', vol: 0.1 });
-      arpeggio([523, 659, 784, 1047], 0.08, { type: 'triangle', vol: 0.08, at: 0.3 });
-    },
-    hurt: () => tone(240, 0.18, { slideTo: 110, vol: 0.08 }),
-    // 황금 몬스터 출현: 높게 반짝이는 소리
-    golden: () => arpeggio([1319, 1568, 1976, 2637], 0.05, { type: 'triangle', vol: 0.07 }),
-    // 황금 몬스터 처치: 동전이 쏟아지는 소리
-    jackpot: () => {
-      for (let i = 0; i < 8; i++) tone(1800 + (i % 3) * 300, 0.06, { type: 'square', vol: 0.035, at: i * 0.045 });
-      arpeggio([784, 988, 1175, 1568], 0.07, { type: 'triangle', vol: 0.08, at: 0.1 });
-    },
-    miss: () => tone(330, 0.32, { slideTo: 150, type: 'triangle', vol: 0.07 }),
-    escape: () => tone(900, 0.3, { type: 'triangle', slideTo: 300, vol: 0.05 }),
-    mission: () => arpeggio([659, 880], 0.08, { type: 'triangle', vol: 0.06 }),
-    missionDone: () => arpeggio([523, 659, 784, 1047, 1319], 0.07, { type: 'triangle', vol: 0.09 }),
-    missionFail: () => arpeggio([330, 262], 0.12, { type: 'triangle', vol: 0.06 }),
-    // 블랙홀에 빨려 들어가는 슈욱: 아래로 미끄러지는 소리와 휘몰아치는 바람
-    suck: () => {
-      tone(520, 0.45, { type: 'sawtooth', slideTo: 60, vol: 0.06 });
-      tone(780, 0.35, { type: 'sine', slideTo: 90, vol: 0.05, at: 0.03 });
-      noise(0.4, { vol: 0.08, cutoff: 1400, filter: 'bandpass' });
-    },
-    skill: () => tone(320, 0.22, { slideTo: 180, type: 'sawtooth', vol: 0.05 }),
-    roar: () => {
-      noise(0.9, { vol: 0.28, cutoff: 380 });
-      tone(90, 0.8, { slideTo: 45, type: 'sawtooth', vol: 0.12 });
-    },
-    quake: () => noise(0.35, { vol: 0.12, cutoff: 220 }),
-    stun: () => tone(1200, 0.12, { slideTo: 1800, type: 'sine', vol: 0.04 }),
-    // 필살기(§129): 등장할 때 솟구치는 소리, 신수마다 다른 기술 소리
-    skillCut: () => {
-      noise(0.35, { vol: 0.14, cutoff: 1800, filter: 'bandpass' });
-      tone(180, 0.4, { slideTo: 900, type: 'sawtooth', vol: 0.06 });
-      arpeggio([523, 784, 1047, 1568], 0.06, { type: 'triangle', vol: 0.12, at: 0.18 });
-    },
-    sk_phoenix: () => {
-      for (let i = 0; i < 7; i++) {
-        noise(0.35, { vol: 0.13, cutoff: 700, at: 0.15 + i * 0.2 });
-        tone(150, 0.25, { slideTo: 45, type: 'sine', vol: 0.12, at: 0.15 + i * 0.2 });
-      }
-    },
-    sk_gumiho: () => {
-      arpeggio([1568, 1319, 1760, 1480, 1976, 1661], 0.09, { type: 'sine', vol: 0.06 });
-      tone(880, 0.9, { slideTo: 1320, type: 'triangle', vol: 0.05, at: 0.3 });
-    },
-    sk_cheonma: () => {
-      noise(1.5, { vol: 0.2, cutoff: 900, filter: 'bandpass' });
-      tone(220, 1.3, { slideTo: 520, type: 'sine', vol: 0.06 });
-    },
-    sk_haetae: () => {
-      for (const at of [0.05, 0.35, 0.65]) {
-        noise(0.6, { vol: 0.24, cutoff: 260, at });
-        tone(80, 0.5, { slideTo: 34, type: 'sine', vol: 0.24, at });
-      }
-    },
-    sk_girin: () => noise(0.4, { vol: 0.12, cutoff: 5000, filter: 'highpass' }),
-    zap: () => {
-      noise(0.12, { vol: 0.14, cutoff: 3500, filter: 'highpass' });
-      tone(1400, 0.14, { slideTo: 160, type: 'sawtooth', vol: 0.06 });
-    },
-    // 보스 경고(약 3초): 낮은 종소리, 서로 어긋나 맥놀이하는 불협화음, 쿵쿵 심장 박동, 스산한 바람
-    bossWarning: () => {
-      const t = ctx.currentTime;
-      // 종: 배음이 어긋난 낮은 종이 길게 울린다
-      for (const [f, v] of [[98, 0.12], [98 * 2.76, 0.05], [98 * 5.4, 0.03]]) tone(f, 2.8, { type: 'sine', vol: v });
-      // 불협화음: 라·라#·레#(세 온음)이 어둡게 깔렸다가 서서히 커진다
-      const lp = ctx.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.setValueAtTime(200, t);
-      lp.frequency.linearRampToValueAtTime(700, t + 2.4);
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.1, t + 1.4);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 3.2);
-      lp.connect(g).connect(master);
-      for (const f of [55, 58.3, 77.8]) {
-        const o = ctx.createOscillator();
-        o.type = 'sawtooth';
-        o.frequency.value = f;
-        o.connect(lp);
-        o.start(t);
-        o.stop(t + 3.3);
-      }
-      // 심장 박동: 쿵-쿵 세 번
-      for (const beat of [0.3, 1.25, 2.2]) {
-        tone(70, 0.18, { type: 'sine', slideTo: 38, vol: 0.32, at: beat });
-        tone(62, 0.16, { type: 'sine', slideTo: 34, vol: 0.24, at: beat + 0.24 });
-      }
-      // 스산한 바람
-      noise(3, { vol: 0.05, cutoff: 900, filter: 'bandpass' });
-    },
-    win: () => {
-      arpeggio([523, 659, 784, 1047], 0.12, { type: 'triangle', vol: 0.12 });
-      [523, 659, 784, 1047].forEach((f) => tone(f, 1.2, { type: 'triangle', vol: 0.05, at: 0.5 }));
-    },
-    lose: () => arpeggio([392, 330, 262, 196], 0.2, { type: 'triangle', vol: 0.1 }),
-  };
-
-  function play(name) {
-    if (!ctx || !settings.sfx || ctx.state !== 'running' || !SOUNDS[name]) return;
+  // opt.level: 합친 뒤의 단계(높을수록 화려한 합성 소리)
+  function play(name, opt = {}) {
+    if (!effects || !settings.sfx || ctx.state !== 'running' || !SFX[name]) return;
     const now = ctx.currentTime;
-    if (now - (lastPlayed[name] ?? -1) < (GAP[name] ?? 0.03)) return;
+    const hit = name.startsWith('hit_');
+    if (now - (lastPlayed[name] ?? -9) < (GAP[name] ?? (hit ? HIT_GAP : 0.03))) return;
+    if (hit) {
+      if (now - lastHit < ANY_HIT_GAP) return;
+      lastHit = now;
+    }
     lastPlayed[name] = now;
-    SOUNDS[name]();
+    const kinds = SFX[name];
+    let k = 0;
+    if (name === 'pop') {
+      chain = now - lastPop < CHAIN ? Math.min(chain + 1, kinds.length - 1) : 0;
+      lastPop = now;
+      k = chain;
+    } else if (name === 'merge') {
+      k = Math.min(kinds.length - 1, Math.max(0, (opt.level ?? 2) - 2));
+    } else if (kinds.length > 1) {
+      turn += 1;
+      k = turn % kinds.length;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = effects.buffer;
+    src.connect(sfxBus);
+    src.start(now, effects.zero + kinds[k][0], kinds[k][1]);
+    if (DUCK[name]) duck(DUCK[name]);
   }
 
-  // 배경음: 조금 앞까지 음을 미리 예약해 두는 방식이라 화면이 버벅여도 박자가 흔들리지 않는다
-  function scheduleMusic() {
-    while (nextNoteAt < ctx.currentTime + 0.25) {
-      const at = nextNoteAt - ctx.currentTime;
-      const note = MELODY[step % MELODY.length];
-      if (note) tone(note, TEMPO * 1.6, { type: 'triangle', vol: 0.032, at });
-      tone(BASS[step % BASS.length], TEMPO * 0.8, { type: 'square', vol: 0.022, at });
-      const drum = DRUMS[step % DRUMS.length];
-      if (drum === 'k') tone(120, 0.12, { type: 'sine', slideTo: 45, vol: 0.09, at });
-      else if (drum === 's') noise(0.09, { vol: 0.035, cutoff: 1800, filter: 'bandpass', at });
-      else if (drum === 'h') noise(0.03, { vol: 0.018, cutoff: 7000, filter: 'highpass', at });
-      step += 1;
-      nextNoteAt += TEMPO;
-    }
+  // 지금 나오는 곡을 멈춘다. 곡이 바뀔 때 뚝 끊기지 않게 0.5초 동안 줄인다
+  function stopTune(now = false) {
+    if (!playing) return;
+    const { src, bus } = playing;
+    playing = null;
+    const t = ctx.currentTime;
+    if (now) bus.disconnect();
+    bus.gain.setTargetAtTime(0, t, 0.12);
+    src.stop(t + (now ? 0 : 0.6));
   }
 
-  function syncMusic() {
-    const on = !!ctx && !asleep && musicWanted && settings.music;
-    if (on && !musicTimer) {
-      nextNoteAt = ctx.currentTime + 0.1;
-      musicTimer = setInterval(scheduleMusic, 60);
-    } else if (!on && musicTimer) {
-      clearInterval(musicTimer);
-      musicTimer = null;
-    }
+  async function syncMusic() {
+    const wanted = () => (ctx && !asleep && settings.music ? tune : null);
+    const name = wanted();
+    if (playing && playing.name !== name) stopTune();
+    if (!name || playing) return;
+    // 푼 곡은 자리를 많이 차지해서 지금 화면의 곡만 남긴다(전투와 보스는 함께)
+    for (const k of Object.keys(tunes)) if ((k === 'lobby') !== (name === 'lobby')) delete tunes[k];
+    const get = (k) => (tunes[k] ??= decode(k).catch((e) => { delete tunes[k]; throw e; }));
+    try {
+      if (name === 'battle') get('boss').catch(() => {}); // 보스 곡은 제때 나오게 미리 푼다
+      const buffer = await get(name);
+      if (playing || wanted() !== name) return; // 받는 사이에 화면이 바뀌었다
+      const bus = ctx.createGain();
+      bus.gain.value = MUSIC_VOL;
+      bus.connect(duckBus);
+      const src = ctx.createBufferSource();
+      const { from, len } = TRACKS[name];
+      src.buffer = buffer;
+      src.loop = true; src.loopStart = from; src.loopEnd = from + len;
+      src.connect(bus);
+      const t = ctx.currentTime;
+      const warned = lastPlayed.bossWarning ?? -9;
+      src.start(name === 'boss' && t - warned < WARNING ? warned + WARNING : t + 0.1, from);
+      playing = { name, src, bus };
+    } catch { /* 곡을 못 받으면 조용히 두고, 다음에 누를 때 다시 받는다 */ }
   }
 
   return {
+    // 첫 화면이 뜬 뒤 미리 받아 두면 처음 누를 때 바로 소리가 난다
+    preload() {
+      for (const [name, on] of [['sfx', settings.sfx], ['lobby', settings.music]]) if (on) file(name).catch(() => {});
+    },
     unlock,
     // 앱이 뒤로 가면 소리를 모두 끄고, 돌아오면 다시 켠다
     sleep() {
       asleep = true;
-      syncMusic();
+      stopTune(true);
       ctx?.suspend?.();
     },
     wake() {
       asleep = false;
-      if (ctx && ctx.state !== 'running') ctx.resume?.();
+      if (ctx && ctx.state !== 'running') ctx.resume?.()?.catch?.(() => {});
       syncMusic();
     },
     play,
     playEvents(events) {
       for (const name of soundsFor(events)) play(name);
     },
-    // 배경음을 틀지(게임 화면이고 일시정지가 아닐 때)
-    setMusic(on) {
-      if (musicWanted !== on) {
-        musicWanted = on;
-        syncMusic();
-      }
+    // 틀 곡: 'lobby' | 'battle' | 'boss' | null(조용히)
+    setMusic(name) {
+      if (tune === name) return;
+      tune = name;
+      syncMusic();
     },
     // { music, sfx }: 배경음과 효과음을 따로 켜고 끈다
     setSettings(next) {
       settings = { music: !!next.music, sfx: !!next.sfx };
+      if (ctx) loadEffects();
       syncMusic();
     },
   };
