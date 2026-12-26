@@ -1662,7 +1662,7 @@ html, body { font-family: 'Jua', system-ui, -apple-system, "Noto Sans KR", sans-
   #app #stats .st-txt b { font-size: 0.92rem; }
 }
 
-/* §116 배속 단추: 가운데 지금 배속, 아래 꼬리표에 광고(2.5x) 또는 남은 시간 */
+/* §116 배속 단추: 가운데 지금 배속, 아래 꼬리표에 광고(3x) 또는 남은 시간 */
 #app #btn-speed { position: relative; }
 #app #speed-now { font-size: 0.86rem; line-height: 1; transform: translateY(-3px); font-variant-numeric: tabular-nums; }
 #app #speed-tag {

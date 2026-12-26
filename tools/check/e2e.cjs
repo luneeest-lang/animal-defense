@@ -124,7 +124,7 @@ async function flow(b, label, viewport, locale, url) {
   await p.click('#btn-resume'); await p.waitForTimeout(200);
   check(`${label}: 일시정지 창 열고 계속하기`, pausedOpen && !(await p.isVisible('#pause-pop')));
   check(`${label}: 일시정지 창 글자가 읽힌다`, lowP.length === 0, lowP.slice(0, 3).join(', '));
-  // 배속(§116): 기본 1.5x, 누르면 광고를 묻고(그동안 멈춤) 다 보면 20분 동안 2.5x, 그 뒤에는 눌러서 켜고 끈다
+  // 배속(§116): 기본 1.5x, 누르면 광고를 묻고(그동안 멈춤) 다 보면 20분 동안 3x, 그 뒤에는 눌러서 켜고 끈다
   const spd = () => p.textContent('#speed-now');
   const spd0 = await spd();
   await p.click('#btn-speed'); await p.waitForTimeout(250);
@@ -140,8 +140,8 @@ async function flow(b, label, viewport, locale, url) {
   const spdOff = await spd();
   await p.click('#btn-speed'); await p.waitForTimeout(120);
   const okBack = await p.evaluate(() => document.getElementById('confirm-ok').textContent);
-  check(`${label}: 배속은 기본 1.5x, 아니오면 그대로, 광고를 보면 2.5x(20분), 눌러서 켜고 끄기`,
-    spd0 === '1.5x' && spdNo === '1.5x' && /20/.test(askText) && spdAd === '2.5x' && /^(20:00|19:5\d)$/.test(tag) && spdOff === '1.5x' && (await spd()) === '2.5x' && !/광고|ad/i.test(okBack),
+  check(`${label}: 배속은 기본 1.5x, 아니오면 그대로, 광고를 보면 3x(20분), 눌러서 켜고 끄기`,
+    spd0 === '1.5x' && spdNo === '1.5x' && /20/.test(askText) && spdAd === '3x' && /^(20:00|19:5\d)$/.test(tag) && spdOff === '1.5x' && (await spd()) === '3x' && !/광고|ad/i.test(okBack),
     [spd0, spdNo, askText, spdAd, tag, spdOff, okBack].join(' / '));
   check(`${label}: 배속 광고 창 글자가 읽힌다`, lowS.length === 0, lowS.slice(0, 3).join(', '));
   await p.waitForTimeout(6000);

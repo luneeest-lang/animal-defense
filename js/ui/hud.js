@@ -1675,7 +1675,7 @@ export function createHud(root, handlers) {
       setText(waveIco, wb.enabled ? '⏭' : '⚔️');
       setText(waveLeft, wb.enabled ? t('hud.waveLeft', { left: wb.left }) : '');
       setText(waveBonus, wb.enabled ? `+${wb.left}🪙` : '');
-      // 배속(§116): 아래 꼬리표에 광고로 받은 남은 시간, 없으면 광고로 2.5x
+      // 배속(§116): 아래 꼬리표에 광고로 받은 남은 시간, 없으면 광고로 3x
       setText(el.speedNow, `${ui.speed}x`);
       setText(el.speedTag, ui.fastLeft > 0 ? mmss(ui.fastLeft) : `📺${SPEED.fast}x`);
       el.btnSpeed.classList.toggle('fast', ui.speed === SPEED.fast);

@@ -60,16 +60,16 @@ test('저장·저장 코드에 광고 횟수가 남는다', () => {
   assert.deepEqual(importCode(exportCode(s)).ads, s.ads);
 });
 
-test('⑤ 배속(§116): 기본 1.5배, 광고를 보면 20분 동안 2.5배', () => {
+test('⑤ 배속(§116): 기본 1.5배, 광고를 보면 20분 동안 3배', () => {
   const now = 1_800_000_000_000;
   const MIN = 60_000;
   let s = defaultSave();
-  assert.deepEqual([SPEED.base, SPEED.fast, SPEED.fastMin], [1.5, 2.5, 20]);
+  assert.deepEqual([SPEED.base, SPEED.fast, SPEED.fastMin], [1.5, 3, 20]);
   assert.equal(fastLeft(s, now), 0);
   assert.equal(speedOf(s, true, now), 1.5, '광고를 안 봤으면 켜도 기본');
   s = useFastAd(s, now);
   assert.equal(fastLeft(s, now), 20 * MIN);
-  assert.equal(speedOf(s, true, now + 20 * MIN - 1), 2.5);
+  assert.equal(speedOf(s, true, now + 20 * MIN - 1), 3);
   assert.equal(speedOf(s, false, now), 1.5, '끄면 기본');
   assert.equal(speedOf(s, true, now + 20 * MIN), 1.5, '20분이 지나면 기본으로');
   assert.equal(fastLeft(s, now + 99 * MIN), 0);

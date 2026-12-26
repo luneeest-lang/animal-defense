@@ -51,7 +51,7 @@ import { LEAD_KEY } from './ui/lobby.js';
 import { runCoins, addCoins, buyCard, buyBoost, buyDisc, selectDisc, takeBoost, applyBoost } from './core/shop.js';
 
 const MAX_FRAME_DT = 0.25;
-// 게임 전체 진행 속도(배속과 곱한다, §116: 기본 1.5x·광고 2.5x). 적 이동·공격·웨이브 사이 대기에 모두 걸린다.
+// 게임 전체 진행 속도(배속과 곱한다, §116: 기본 1.5x·광고 3x). 적 이동·공격·웨이브 사이 대기에 모두 걸린다.
 // 규칙(core)은 게임 시간 기준이라 밸런스는 그대로다
 const GAME_SPEED = 1.3;
 
@@ -117,7 +117,7 @@ let drag = null;
 const $ = (id) => document.getElementById(id);
 const askConfirm = createConfirm({ root: $('confirm'), text: $('confirm-text'), ok: $('confirm-ok'), cancel: $('confirm-cancel') });
 
-// fast: 2.5배속을 켜 둠(광고 시간이 남았을 때만 듣는다), asking: 배속 광고를 묻거나 보는 중(게임이 멈춘다)
+// fast: 3배속을 켜 둠(광고 시간이 남았을 때만 듣는다), asking: 배속 광고를 묻거나 보는 중(게임이 멈춘다)
 const ui = { paused: false, speed: SPEED.base, fast: true, fastLeft: 0, asking: false, mythicOpen: false, luckOpen: false, allow: (action) => guideAllows(guide, action), ...loadSoundSettings(store) };
 // 버튼을 누르면 짧게 떨린다(지원하는 휴대폰만, 효과음을 끄면 함께 꺼진다, §71)
 document.addEventListener('pointerdown', (e) => {
@@ -313,7 +313,7 @@ const hud = createHud(document.getElementById('app'), {
     if (run) askConfirm(t('menu.confirmNew')).then((yes) => { if (yes) startDaily(); });
     else startDaily();
   },
-  // 배속(§116): 광고 시간이 남았으면 1.5x ↔ 2.5x, 없으면 광고를 볼지 묻는다. 묻고 보는 동안 게임은 멈춘다
+  // 배속(§116): 광고 시간이 남았으면 1.5x ↔ 3x, 없으면 광고를 볼지 묻는다. 묻고 보는 동안 게임은 멈춘다
   onSpeed: async () => {
     if (fastLeft(save) > 0) { ui.fast = !ui.fast; return; }
     if (ui.asking || !game) return;

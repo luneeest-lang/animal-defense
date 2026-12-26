@@ -1,6 +1,6 @@
 // 보상형 광고 규칙 (§103). 광고는 플레이어가 고를 때만 보고, 다 보면 보상을 준다(강제 전면 광고 없음).
 // 광고를 실제로 띄우는 일은 ui/ads.js. 여기는 보상과 하루 횟수만 다룬다. 기록(save)은 바꾸지 않고 새 기록을 돌려준다.
-// save.ads = { day: 센 날, att: 그날 출석 2배를 받았는지, fast: 2.5배속이 끝나는 시각(ms, §116) }
+// save.ads = { day: 센 날, att: 그날 출석 2배를 받았는지, fast: 3배속이 끝나는 시각(ms, §116) }
 import { ATT_DAYS } from '../data/attendance.js';
 import { attInfo } from './attendance.js';
 import { addCards } from './dex.js';
@@ -11,8 +11,8 @@ export const AD = {
   continueLives: 5, // ② 졌을 때 이어하면 생명
 };
 
-// ⑤ 배속(§116): 기본 1.5배. 광고 한 번에 20분(실제 시간) 동안 2.5배를 켜고 끌 수 있다
-export const SPEED = { base: 1.5, fast: 2.5, fastMin: 20 };
+// ⑤ 배속(§116): 기본 1.5배. 광고 한 번에 20분(실제 시간) 동안 3배를 켜고 끌 수 있다
+export const SPEED = { base: 1.5, fast: 3, fastMin: 20 };
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 export const defaultAds = () => ({ day: null, att: false, fast: 0 });
@@ -62,7 +62,7 @@ export function useAttDouble(save, today, rng = Math.random) {
 // ① 결과 2배: 이번 판에 받은 엽전만큼 한 번 더 (한 판에 한 번은 화면이 지킨다)
 export const doubleCoins = (save, total) => addCoinsTo(save, Math.max(0, Math.floor(total)));
 
-// ⑤ 2.5배속: 남은 시간(ms). 휴대폰 시계를 돌려도 한 번 몫(20분)보다 길어지지 않는다
+// ⑤ 3배속: 남은 시간(ms). 휴대폰 시계를 돌려도 한 번 몫(20분)보다 길어지지 않는다
 export const fastLeft = (save, now = Date.now()) => Math.min(Math.max(cleanAds(save.ads).fast - now, 0), SPEED.fastMin * 60_000);
 export const useFastAd = (save, now = Date.now()) => ({ ...save, ads: { ...cleanAds(save.ads), fast: now + SPEED.fastMin * 60_000 } });
 export const speedOf = (save, on, now = Date.now()) => (on && fastLeft(save, now) > 0 ? SPEED.fast : SPEED.base);
