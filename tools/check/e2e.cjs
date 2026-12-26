@@ -1439,6 +1439,7 @@ async function flow(b, label, viewport, locale, url) {
     const openShop = async () => { await np.goto(BASE); await np.waitForTimeout(500); await np.click('body', { position: { x: 2, y: 2 } }); await np.waitForTimeout(900); await np.click('#btn-starter'); await np.waitForTimeout(300); };
     await np.goto(BASE); await setUp(false); await openShop();
     const price = await np.textContent('#btn-buy-noads');
+    const nameN = await np.textContent('.shop-banner.noads b');
     const touch = await np.evaluate(() => { const f = document.querySelector('.shop-banner.noads .flag').getBoundingClientRect(); return f.top < document.querySelector('.shop-banner.pass').getBoundingClientRect().bottom; });
     const lowN = await lowContrast(np, '#shop'); const hanN = loc === 'en-US' ? await hangulIn(np) : [];
     await np.click('#btn-buy-noads'); await np.waitForTimeout(100);
@@ -1458,8 +1459,8 @@ async function flow(b, label, viewport, locale, url) {
     for (let i = 0; i < 3; i++) { speeds.push(await np.textContent('#speed-now')); await np.click('#btn-speed'); await np.waitForTimeout(150); }
     const tag = await np.textContent('#speed-tag');
     check(`광고 제거 ${loc}: ₩9,900, 앱 안내만, 산 뒤에는 새로고침·3배속이 광고 없이(320 폭)`,
-      price === '₩9,900' && !touch && msg.length > 3 && !paidYet && gone && !/광고|ad\b/i.test(roll) && noAd && rolled.length > 3 && speeds.join() === '3x,1.5x,3x' && tag === '3x' && lowN.length === 0 && hanN.length === 0 && hanO.length === 0 && nerr.length === 0,
-      JSON.stringify({ price, touch, msg, paidYet, gone, roll, noAd, rolled, speeds, tag, lowN, hanN, hanO, nerr: nerr.slice(0, 2) }));
+      price === '₩9,900' && /^영구 광고 제거$|^Remove ads forever$/.test(nameN) && !touch && msg.length > 3 && !paidYet && gone && !/광고|ad\b/i.test(roll) && noAd && rolled.length > 3 && speeds.join() === '3x,1.5x,3x' && tag === '3x' && lowN.length === 0 && hanN.length === 0 && hanO.length === 0 && nerr.length === 0,
+      JSON.stringify({ price, nameN, touch, msg, paidYet, gone, roll, noAd, rolled, speeds, tag, lowN, hanN, hanO, nerr: nerr.slice(0, 2) }));
     await np.close();
   }
   },
