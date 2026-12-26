@@ -1,12 +1,12 @@
 # 인수인계: 쪼꼬미 신수단 (Tiny Mythic Squad)
 
 이 저장소를 처음 여는 AI 작업자를 위한 문서예요. 이 파일만 읽으면 바로 이어서 작업할 수 있게 정리했어요.
-더 자세한 결정 이력은 설계 문서(아래 5절)에 번호(§1~§141)로 쌓여 있어요.
+더 자세한 결정 이력은 설계 문서(아래 5절)에 번호(§1~§142)로 쌓여 있어요.
 
 - 저장소: `luneeest-lang/animal-defense`, 작업 브랜치 `main` (다른 브랜치 없음)
 - 배포 주소: https://luneeest-lang.github.io/animal-defense/ (`main`에 푸시하면 자동 배포)
 - **목표: 플레이스토어·앱스토어 출시** (웹 게임을 Capacitor로 감싸서). 출시 할 일 목록은 [docs/store-release-agenda.md](docs/store-release-agenda.md). 새 기능은 휴대폰 앱 기준으로 만들기
-- 마지막 상태: 2026-12-26, §141까지. 단위 테스트 740개, 브라우저 검사 208개 모두 통과
+- 마지막 상태: 2026-12-26, §142까지. 단위 테스트 740개, 브라우저 검사 208개 모두 통과
 
 ---
 
@@ -73,6 +73,7 @@ ffmpeg -y -ss 1 -i promo/_raw.webm -t 17 -vf scale=1080:1620:flags=neighbor -c:v
 
 # 스토어 스크린샷 8장 × 한·영 × 크기 3가지 → promo/store/<언어>/ (서버 필요, §141)
 node tools/promo/store.cjs promo/store          # 하나만: ... promo/store ko battle
+python3 tools/promo/store_text.py               # 스토어 소개 글(promo/STORE.md) 글자 수 검사
 
 # 파일 하나짜리 게임 (약 750KB) 과 zip (69개 파일)
 node tools/promo/single.mjs promo/tiny-mythic-squad-single/index.html
