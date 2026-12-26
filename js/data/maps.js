@@ -39,7 +39,7 @@ export const MAPS = [
   },
   {
     id: 'forest',
-    pace: pace(1.25, 0.52),
+    pace: pace(1, 0.55),
     name: '중급',
     place: '숲',
     theme: 'minhwa',

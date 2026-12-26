@@ -1,12 +1,12 @@
 # 인수인계: 쪼꼬미 신수단 (Tiny Mythic Squad)
 
 이 저장소를 처음 여는 AI 작업자를 위한 문서예요. 이 파일만 읽으면 바로 이어서 작업할 수 있게 정리했어요.
-더 자세한 결정 이력은 설계 문서(아래 5절)에 번호(§1~§137)로 쌓여 있어요.
+더 자세한 결정 이력은 설계 문서(아래 5절)에 번호(§1~§138)로 쌓여 있어요.
 
 - 저장소: `luneeest-lang/animal-defense`, 작업 브랜치 `main` (다른 브랜치 없음)
 - 배포 주소: https://luneeest-lang.github.io/animal-defense/ (`main`에 푸시하면 자동 배포)
 - **목표: 플레이스토어·앱스토어 출시** (웹 게임을 Capacitor로 감싸서). 출시 할 일 목록은 [docs/store-release-agenda.md](docs/store-release-agenda.md). 새 기능은 휴대폰 앱 기준으로 만들기
-- 마지막 상태: 2026-12-26, §137까지. 단위 테스트 691개, 브라우저 검사 184개 모두 통과
+- 마지막 상태: 2026-12-26, §138까지. 단위 테스트 691개, 브라우저 검사 184개 모두 통과
 
 ---
 
@@ -85,7 +85,7 @@ cd app && npm ci && npm run apk   # → app/android/app/build/outputs/apk/debug/
 - 클라우드에서는 `dl.google.com`이 허용돼 있어야 하고, Maven 저장소가 가끔 404를 준다 → `~/.gradle/init.d/`에 `https://maven-central.storage-download.googleapis.com/maven2` 주소를 먼저 넣으면 된다.
 - 클라우드에는 가상 휴대폰 가속(KVM)이 없어 에뮬레이터의 WebView가 빈 화면에서도 멈춘다. 실제 폰에서 확인한다.
 
-마지막 균형 결과 (2026-12-26, §137, 40웨이브, 96~144판): 돌산 97%, 숲 69%, 바다 56%, 설산 41%. 초보 봇(48판): 90·29·21·10%. 앞·뒤 세기는 `js/data/maps.js`의 `pace`.
+마지막 균형 결과 (2026-12-26, §138, 40웨이브, 96~144판): 돌산 97%, 숲 81%, 바다 56%, 설산 41%. 초보 봇(48판, 숲은 144판): 90·42·21·10%. 앞·뒤 세기는 `js/data/maps.js`의 `pace`.
 
 ### 화면을 빨리 띄워 보는 요령
 

@@ -421,7 +421,7 @@ test('판의 흐름(§136, §137): 10웨이브 전은 20% 약하게, 그 뒤로 
     const rate = (w) => mapHpMult(map, w) / mapHpMult(plain, w);
     for (let w = 1; w <= 9; w++) assert.ok(Math.abs(rate(w) - 0.8) < 1e-9, `${map.id} ${w}`);
     for (let w = 10; w <= 26; w++) assert.ok(rate(w) > rate(w - 1) && rate(w) - rate(w - 1) < 0.1, `${map.id} ${w}`);
-    assert.ok(rate(26) >= 1.15 && Math.abs(rate(30) - rate(26)) < 1e-9);
+    assert.ok(rate(26) >= 1 - 1e-9 && Math.abs(rate(30) - rate(26)) < 1e-9);
     const hp = (m, type, w) => spawnEnemy(createGame(m), type, w).maxHp;
     for (let w = 2; w <= 60; w++) assert.ok(hp(map, 'soldier', w) > hp(map, 'soldier', w - 1), `${map.id} ${w} 체력`);
     assert.ok(Math.abs(hp(map, 'boss', 5) / hp(plain, 'boss', 5) - 0.8 * 0.65) < 1e-9);
