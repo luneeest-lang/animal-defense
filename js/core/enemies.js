@@ -38,7 +38,8 @@ export function createEnemy(id, type, waveNumber, hpMult = 1) {
 }
 
 // 먹잇감 표시(독수리 특성)가 남아 있으면 모든 피해를 더 받는다
-const markMult = (e) => (e.mark > 0 ? 1 + TRAIT_POWER.mark : 1);
+// 여우불 잔치(§134)에 맞은 요괴도 잠깐 더 아프게 맞는다
+const markMult = (e) => (e.mark > 0 ? 1 + TRAIT_POWER.mark : 1) * (e.weak ? e.weak.mult : 1);
 
 export function damageEnemy(e, amount, kind) {
   const mult = kind === 'direct' ? e.directMult ?? 1 : 1;
@@ -68,8 +69,8 @@ export function applyPoison(e, dps, duration, by, maxStacks = 1) {
   else e.poison.left = Math.max(e.poison.left, duration);
 }
 
-// speedFactor: 카드(서리 바람) 같은 전체 이동 속도 배율
-export function stepEnemy(e, dt, speedFactor = 1) {
+// speedFactor: 카드(서리 바람) 같은 전체 이동 속도 배율. held: 필살기가 도는 동안(§134) 걷지 않고, 기절·느려짐 시간도 줄지 않는다
+export function stepEnemy(e, dt, speedFactor = 1, held = false) {
   const speed = ENEMIES[e.type].speed * (e.speedMult ?? 1) * (e.abilitySpeed ?? 1) * speedFactor;
   if (e.mark > 0) e.mark = Math.max(0, e.mark - dt);
   if (e.poison) {
@@ -78,6 +79,8 @@ export function stepEnemy(e, dt, speedFactor = 1) {
     e.poison.left -= t;
     if (e.poison.left <= 0) e.poison = null;
   }
+  if (held) return;
+  if (e.weak && (e.weak.left -= dt) <= 0) e.weak = null;
   // 기절(구미호): 남은 기절 시간만큼은 걷지 않는다
   if (e.stun > 0) {
     const t = Math.min(dt, e.stun);

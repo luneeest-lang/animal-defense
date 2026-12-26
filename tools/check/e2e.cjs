@@ -1396,11 +1396,13 @@ async function flow(b, label, viewport, locale, url) {
       await press(id); await kp.waitForTimeout(400);
       const cut = await kp.evaluate(() => { const t = document.querySelector('#cutin .cut-text'); const q = t.getBoundingClientRect(); return { open: !document.getElementById('cutin').hidden, text: t.textContent, fits: q.left >= 0 && q.right <= innerWidth }; });
       if (!cut.open || !cut.fits || /undefined|skill\./.test(cut.text)) bad.push(cut);
+      // 등장 장면 동안에도 싸움은 이어진다(§134): 게이지가 벌써 차기 시작했다
+      if (!(await kp.evaluate((q) => +document.querySelector(`.skill-btn[data-id="${q}"]`).style.getPropertyValue('--g'), id) > 0)) bad.push(`${id} 등장하는 동안 멈춤`);
       if (locale === 'en-US') bad.push(...await hangulIn(kp));
       await kp.waitForSelector('#cutin', { state: 'hidden' }); await kp.waitForTimeout(1100);
       if (process.env.SHOT) await kp.screenshot({ path: `${process.env.SHOT}/skill-${w}-${id}.png` });
       const left = await num(kp, `.skill-btn[data-id="${id}"] i`);
-      if (!(left >= 38 && left <= 40)) bad.push(`${id} 남은 초 ${left}`);
+      if (!(left >= 37 && left <= 40)) bad.push(`${id} 남은 초 ${left}`);
       await kp.waitForTimeout(1300);
     }
     check(`필살기 ${locale} ${w}: 다섯 필살기와 보스 막대가 나오고 단추가 겹치지 않는다, 오류 없음`, bad.length === 0 && kerr.length === 0, JSON.stringify({ bad: bad.slice(0, 4), kerr: kerr.slice(0, 2) }));

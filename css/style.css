@@ -1919,15 +1919,15 @@ html { -webkit-touch-callout: none; }
 @keyframes skill-ready { to { transform: translateY(-4px) scale(1.05); } }
 @keyframes skill-nope { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 
-#cutin { position: absolute; inset: 0; z-index: 30; overflow: hidden; }
-#cutin::before { content: ''; position: absolute; inset: 0; background: rgba(20, 6, 2, 0.62); animation: cut-fade 1.05s both; }
+#cutin { position: absolute; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; }
+#cutin::before { content: ''; position: absolute; inset: 0; background: rgba(20, 6, 2, 0.3); animation: cut-fade 0.75s both; }
 #cutin .cut-band {
   position: absolute; left: -10%; width: 120%; top: 26%; height: 240px; rotate: -7deg;
   background: repeating-linear-gradient(100deg, transparent 0 26px, rgba(255, 245, 210, 0.28) 26px 30px, transparent 30px 62px), linear-gradient(90deg, var(--band));
-  box-shadow: 0 0 0 5px #fff1c9, 0 0 0 10px #2a1608; animation: cut-band 1.05s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+  box-shadow: 0 0 0 5px #fff1c9, 0 0 0 10px #2a1608; animation: cut-band 0.75s cubic-bezier(0.2, 0.9, 0.2, 1) both;
 }
-#cutin canvas { position: absolute; right: -8px; top: calc(26% - 26px); width: 262px; height: 262px; image-rendering: pixelated; filter: drop-shadow(0 8px 0 rgba(42, 22, 8, 0.55)); animation: cut-art 1.05s cubic-bezier(0.2, 0.9, 0.2, 1) both; }
-#cutin .cut-text { position: absolute; z-index: 1; left: 20px; top: 26%; height: 240px; display: flex; flex-direction: column; justify-content: center; rotate: -7deg; color: #fff; animation: cut-text 1.05s cubic-bezier(0.2, 0.9, 0.2, 1) both; }
+#cutin canvas { position: absolute; right: -8px; top: calc(26% - 26px); width: 262px; height: 262px; image-rendering: pixelated; filter: drop-shadow(0 8px 0 rgba(42, 22, 8, 0.55)); animation: cut-art 0.75s cubic-bezier(0.2, 0.9, 0.2, 1) both; }
+#cutin .cut-text { position: absolute; z-index: 1; left: 20px; top: 26%; height: 240px; display: flex; flex-direction: column; justify-content: center; rotate: -7deg; color: #fff; animation: cut-text 0.75s cubic-bezier(0.2, 0.9, 0.2, 1) both; }
 #cutin small { font-size: 1.5rem; color: #ffe9b8; -webkit-text-stroke: 5px #2a1608; paint-order: stroke fill; }
 #cutin b { font-size: 3.3rem; line-height: 1.02; -webkit-text-stroke: 9px #2a1608; paint-order: stroke fill; }
 :lang(en) #cutin b { font-size: 2.8rem; }

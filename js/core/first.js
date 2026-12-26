@@ -31,7 +31,7 @@ const ADULT = RECIPE_LEVELS[2]; // 성체 단계
 const GAP = 4; // 웨이브 사이(게임 초). 보통 판은 10
 
 export function createFirstGame(opts = {}) {
-  const game = createGame({ ...withLayout(MAPS[0], 0) }, WAVES, opts);
+  const game = createGame({ ...withLayout(MAPS[0], 0), hpMult: 1 }, WAVES, opts);
   game.schedule = { golden: [], missions: [] };
   game.first = true;
   return game;

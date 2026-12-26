@@ -5,7 +5,7 @@ import { TOWERS, MAX_LEVEL, towerStats, findTarget, fire } from './towers.js';
 import { TRAIT_POWER, isTraitKey } from '../data/traits.js';
 import { ruleOf } from '../data/daily.js';
 import { mythicStats, fireMythic, updateZones, cheonmaBuff, boostedMythics } from './mythics.js';
-import { updateSkills } from './skills.js';
+import { updateSkills, isCasting } from './skills.js';
 import { emptyStats, credit, creditKill } from './stats.js';
 import { dexDamage } from './dex.js';
 import {
@@ -500,11 +500,12 @@ export function callNextWave(game) {
 
 function fireTowers(game, dt) {
   const targets = game.enemies.filter((e) => e.hp > 0 && e.dist < game.length);
+  const haste = game.haste?.until > game.time ? game.haste.rate : 1; // 천마의 회오리 바람(§134)
   for (const tower of game.towers) {
     // 흑룡의 포효에 기절한 동물은 쏘지 않는다
     if (tower.stunUntil > game.time) continue;
     // 얼어 있으면(서리 귀신·장산범) 공격이 느려진다
-    const tdt = tower.chillUntil > game.time ? dt * CHILL_RATE : dt;
+    const tdt = (tower.chillUntil > game.time ? dt * CHILL_RATE : dt) * haste;
     if (tower.mythic) {
       fireMythic(game, tower, targets, tdt);
       continue;
@@ -666,8 +667,11 @@ function updateHealers(game, dt) {
 
 function substep(game, dt) {
   game.time += dt;
-  game.bossWarning = Math.max(0, game.bossWarning - dt);
-  if (game.countdown !== null) {
+  // 필살기가 도는 동안은 요괴 쪽 시간이 멈춘다(§134): 걷기·새 요괴·보스 능력·치료·다음 웨이브 시간
+  const held = isCasting(game);
+  if (held) for (const s of game.spawnQueue) s.at += dt;
+  else game.bossWarning = Math.max(0, game.bossWarning - dt);
+  if (game.countdown !== null && !held) {
     game.countdown -= dt;
     if (game.countdown <= 0) startWave(game);
   }
@@ -675,15 +679,17 @@ function substep(game, dt) {
     const s = game.spawnQueue.shift();
     spawnEnemy(game, s.type, s.wave);
   }
-  updateBossSkills(game, dt);
-  updateGrowth(game, dt);
-  updateHealers(game, dt);
+  if (!held) {
+    updateBossSkills(game, dt);
+    updateGrowth(game, dt);
+    updateHealers(game, dt);
+  }
   for (const e of game.enemies) {
     // 독 피해는 독을 건 동물(뱀) 몫
     const before = e.hp;
     const by = e.poison?.by;
     const poisoned = !!e.poison;
-    stepEnemy(e, dt, game.mods.enemySpeed);
+    stepEnemy(e, dt, game.mods.enemySpeed, held);
     credit(game, e, by, before);
     // 독 피해를 모아 0.5초마다 한 번 알린다 (화면에 초록 숫자)
     if (poisoned) {

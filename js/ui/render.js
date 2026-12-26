@@ -20,6 +20,7 @@ import { t, towerName, traitName, stageName } from '../i18n.js';
 import { TRAITS } from '../data/traits.js';
 import { EMOJI_ICONS } from './iconText.js';
 import { towerTrait } from '../core/game.js';
+import { SKILLS } from '../core/skills.js';
 import { towerMotion, walkMotion } from './motion.js';
 import { skyTint } from './atmosphere.js';
 import { fillRichText, iconCanvas } from './icons.js';
@@ -1330,7 +1331,7 @@ export function createRenderer(canvas) {
     if (game.events === lastEvents) return;
     lastEvents = game.events;
     for (const ev of game.events) {
-      effects.fromEvent(ev, now, { x: game.map.cols / 2, y: game.map.rows / 2 });
+      showEvent(game, ev, now);
       if (ev.type === 'waveClear') effects.waveClear(game.map.cols / 2, game.map.rows / 2, ev.bonus, now);
       // 타워는 마지막으로 쏜 적 쪽을 바라본다
       if (ev.type === 'shot' || ev.type === 'mythicShot') {
@@ -1963,12 +1964,14 @@ export function createRenderer(canvas) {
     return Array.from({ length: 26 }, (_, i) => positionAt(game.points, ((i + 0.5) / 26) * far));
   }
 
+  function showEvent(game, ev, now) {
+    if (ev.type !== 'skill') { effects.fromEvent(ev, now, { x: game.map.cols / 2, y: game.map.rows / 2 }); return; }
+    effects.skill(ev, skillRoad(game), now);
+    if (SKILLS[ev.mythic].haste) note(game, t('fx.haste', { pct: Math.round(SKILLS[ev.mythic].haste * 100) }));
+  }
+
   function celebrateEvents(game, events) {
-    const now = performance.now();
-    for (const ev of events) {
-      if (ev.type === 'skill') effects.skill(ev, skillRoad(game), now);
-      else effects.fromEvent(ev, now, { x: game.map.cols / 2, y: game.map.rows / 2 });
-    }
+    for (const ev of events) showEvent(game, ev, performance.now());
   }
 
   // 특성을 고른 순간: 그 종류 동물 모두 반짝이고 맵 가운데에 특성 이름이 뜬다

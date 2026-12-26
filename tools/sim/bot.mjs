@@ -3,6 +3,7 @@ import { MYTHICS } from '../../js/data/mythics.js';
 import {
   createGame, summonTower, summonCost, emptyCells, canMerge, mergeTowers, upgradeCost, upgradeAnimal, chooseCard, chooseTrait, step,
 } from '../../js/core/game.js';
+import { positionAt } from '../../js/core/path.js';
 import { skillList, castSkill } from '../../js/core/skills.js';
 import { ENEMIES } from '../../js/data/enemies.js';
 import { canCraft, craftMythic, canFeed, feedMythic } from '../../js/core/mythics.js';
@@ -12,26 +13,38 @@ function seeded(seed) {
   return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32);
 }
 
+// 봇이 채우는 자리 수. 넓은 맵에서는 사람도 더 많이 세워 둔다
+const CAP = Number(process.env.CAP || 20);
+// 자리 점수: 그 칸에서 닿는 길의 길이. 합칠 때 사람처럼 길이 많이 닿는 칸 쪽으로 합친다
+const REACH = 2.6;
+const roads = new WeakMap();
+function seat(g, t) {
+  if (process.env.NOSEAT) return 0;
+  if (!roads.has(g)) {
+    const road = [];
+    for (let d = 0; d <= g.length; d += 0.25) road.push(positionAt(g.points, d));
+    roads.set(g, { road, memo: {} });
+  }
+  const { road, memo } = roads.get(g);
+  const key = `${t.col},${t.row}`;
+  return memo[key] ??= road.filter((p) => (p.x - t.col - 0.5) ** 2 + (p.y - t.row - 0.5) ** 2 <= REACH ** 2).length;
+}
+
 function mergeAll(g, rng) {
-  let merged = true;
-  while (merged) {
-    merged = false;
+  for (;;) {
     const ts = g.towers.filter((t) => !t.mythic);
-    outer: for (const a of ts) {
-      for (const b of ts) {
-        if (a !== b && canMerge(g, a.id, b.id)) {
-          mergeTowers(g, a.id, b.id, rng);
-          merged = true;
-          break outer;
-        }
-      }
+    let best = null;
+    for (const a of ts) for (const b of ts) {
+      if (a !== b && (!best || seat(g, b) > best.at) && canMerge(g, a.id, b.id)) best = { a, b, at: seat(g, b) };
     }
+    if (!best) return;
+    mergeTowers(g, best.a.id, best.b.id, rng);
   }
 }
 
 // 신수 먹이기(§89): 칸이 꽉 차면(봇은 14마리까지만 둔다) 가장 낮은 단계 정령을 별이 덜 찬 신수에게 먹인다 (사람이 자리를 비우듯)
 function feedSpare(g) {
-  if (emptyCells(g).length > 0 && g.towers.length < 14) return false;
+  if (emptyCells(g).length > 0 && g.towers.length < CAP) return false;
   const mythic = g.towers.filter((t) => t.mythic).sort((a, b) => (a.stars ?? 0) - (b.stars ?? 0))[0];
   if (!mythic) return false;
   const spare = g.towers.filter((t) => !t.mythic && t.level < 3).sort((a, b) => a.level - b.level)[0];
@@ -54,7 +67,7 @@ function act(g, rng) {
   mergeAll(g, rng);
   for (let guard = 0; guard < 20; guard++) {
     const free = emptyCells(g).length;
-    if (free > 0 && g.towers.length < 14 && g.gold >= summonCost(g)) {
+    if (free > 0 && g.towers.length < CAP && g.gold >= summonCost(g)) {
       summonTower(g, rng);
       mergeAll(g, rng);
       continue;

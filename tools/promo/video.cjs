@@ -36,17 +36,22 @@ const size = viewport;
   await p.waitForTimeout(500);
   await p.click('#btn-wave');
   for (let i = 0; i < 4; i++) { await p.waitForTimeout(700); if (await p.locator('#btn-summon').isEnabled()) await p.click('#btn-summon'); }
+  const cast = async (ids) => {
+    for (const id of ids) {
+      await p.click(`.skill-btn[data-id="${id}"]`, { force: true, timeout: 3000 }).catch(() => {});
+      await p.waitForTimeout(3000);
+    }
+  };
+  // 요괴가 몰려 있을 때 필살기 둘 (§134)
+  await cast(['gumiho', 'phoenix']);
   // 웨이브 14를 깨면 15(보스)를 바로 시작
   for (let i = 0; i < 40; i++) {
     await p.waitForTimeout(300);
     if (await p.locator('#btn-wave').isEnabled()) { await p.click('#btn-wave'); break; }
   }
-  // 보스가 걸어 나오면 필살기를 차례로 쓴다 (§129)
+  // 보스가 걸어 나오면 나머지를 쓴다 (§129)
   await p.waitForTimeout(2200);
-  for (const id of ['phoenix', 'girin', 'haetae']) {
-    await p.click(`.skill-btn[data-id="${id}"]`, { force: true, timeout: 3000 }).catch(() => {});
-    await p.waitForTimeout(3000);
-  }
+  await cast(['girin', 'haetae']);
   await ctx.close();
   const rec = fs.readdirSync(`${out}/_rec`).find((f) => f.endsWith('.webm'));
   fs.renameSync(`${out}/_rec/${rec}`, `${out}/_raw.webm`);

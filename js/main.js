@@ -7,7 +7,7 @@ import { createDailyGame, recordDaily, dailyCoins } from './core/daily.js';
 import { MYTHICS } from './data/mythics.js';
 import { craftMythic, canFeed, feedGain, feedMythic, snapFeedTarget } from './core/mythics.js';
 import { mainBoss } from './core/enemies.js';
-import { canCast, castSkill, SKILL_CHARGE, SKILL_SLOWMO } from './core/skills.js';
+import { canCast, castSkill, SKILL_CHARGE, SKILL_RATE } from './core/skills.js';
 import { snapshotGame, restoreGame, isBetweenWaves } from './core/snapshot.js';
 import { resultStats } from './core/stats.js';
 import { clearRewards, addCards, dexLevels, mapIndexOf, levelUp, levelUpAll } from './core/dex.js';
@@ -161,7 +161,7 @@ function drawGuide() {
     busy: finished || ui.paused || ui.asking || !!cutin || !!game.cardChoices || !!game.traitChoice || now < guideHoldUntil,
   });
 }
-let cutin = false; // 필살기 등장 장면이 나오는 동안 게임이 멈춘다 (§129)
+let cutin = false; // 필살기 등장 장면이 나오는 중. 싸움은 이어지고 요괴만 멈춘다 (§134)
 let held = null; // 운 시험 대박 뒤 잠깐 늦춘 특성 고르기 { game, choice, until }
 let finished = false;
 let lastTs = 0;
@@ -576,28 +576,20 @@ function summon() {
   }
 }
 
-// 필살기(§129): 신수가 크게 등장한 뒤 기술이 나간다. 등장하는 동안 게임이 멈춘다
+// 필살기(§129): 신수가 크게 등장한 뒤 기술이 나간다. 그동안 요괴는 멈추고 우리 편은 계속 공격한다(§134)
 function useSkill(id) {
-  if (!game || cutin || ui.paused || game.status !== 'running') return;
+  if (!game || game.cast || ui.paused || game.status !== 'running') return;
   if (!canCast(game, id)) {
     skillView.nope(id);
     // 다 찼는데 길에 요괴가 없을 때만 까닭을 알려 준다
-    if ((game.skills[id] ?? 0) >= SKILL_CHARGE && !game.cast) renderer.note(game, t('skill.noEnemy'));
+    if ((game.skills[id] ?? 0) >= SKILL_CHARGE) renderer.note(game, t('skill.noEnemy'));
     return;
   }
-  const g = game;
+  castSkill(game, id);
   cutin = true;
   selectTower(null);
   sound.play('skillCut');
-  skillView.cutin(id, () => {
-    cutin = false;
-    if (game !== g) return;
-    const mark = g.events.length;
-    if (castSkill(g, id)) {
-      renderer.celebrateEvents(g, g.events.slice(mark));
-      sound.play(`sk_${id}`);
-    }
-  });
+  skillView.cutin(id, () => { cutin = false; });
 }
 
 // 운 시험: 골드를 걸고 굴린다. 각성이면 특성 고르기 창이 뜬다
@@ -883,11 +875,11 @@ function frame(ts) {
         holdGuide(900);
       }
     }
-    if (!ui.paused && !ui.asking && !ui.mythicOpen && !ui.luckOpen && !held && !cutin && !guideBlocks(guide) && game.status === 'running') {
+    if (!ui.paused && !ui.asking && !ui.mythicOpen && !ui.luckOpen && !held && !guideBlocks(guide) && game.status === 'running') {
       // 결과 화면의 플레이 시간: 멈추거나 카드를 고르는 동안은 세지 않는 실제 시간
       if (!game.cardChoices && !game.traitChoice) game.stats.playTime += dt;
-      // 필살기가 도는 동안은 배속과 상관없이 천천히 (§129)
-      step(game, dt * (game.cast ? SKILL_SLOWMO : ui.speed * GAME_SPEED));
+      // 필살기가 도는 동안은 배속과 상관없이 기본 속도로 (§134)
+      step(game, dt * (game.cast ? SKILL_RATE : ui.speed * GAME_SPEED));
     }
     if (game.events !== handledEvents) {
       handledEvents = game.events;

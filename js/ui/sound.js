@@ -42,6 +42,7 @@ export function soundsFor(events) {
     else if (ev.type === 'leak') out.push('suck');
     else if (ev.type === 'bossSkill') out.push(ev.skill === 'roar' || ev.skill === 'blizzard' ? 'roar' : 'skill');
     else if (ev.type === 'chill') out.push('stun');
+    else if (ev.type === 'skill') out.push(`sk_${ev.mythic}`);
     else if (ev.type === 'skillHit' && ev.mythic === 'girin') out.push('zap');
     else if (ev.type === 'quake') out.push('quake');
     else if (ev.type === 'stun') out.push('stun');

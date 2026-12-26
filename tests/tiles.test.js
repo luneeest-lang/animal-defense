@@ -51,9 +51,9 @@ test('바닥 타일은 빈틈 없이 칸을 덮는다', () => {
   }
 });
 
-test('몬스터 체력 배율은 길 모양마다 따로: 초급은 1, 어려운 맵일수록 높다 (tools/maps/calibrate.mjs)', () => {
+test('몬스터 체력 배율은 길 모양마다 따로: 초급이 가장 낮고, 다음 맵일수록 높다 (tools/maps/calibrate.mjs, §134)', () => {
   const hp = MAPS.map((m) => m.layouts.map((l) => l.hpMult));
-  assert.ok(hp[0].every((v) => v === 1));
-  assert.ok(Math.min(...hp[1]) > 1 && Math.max(...hp[1]) < Math.min(...hp[2]) + 0.5);
-  assert.ok(Math.min(...hp[2]) > Math.max(...hp[0]));
+  const avg = hp.slice(0, 3).map((v) => v.reduce((a, b) => a + b) / v.length);
+  assert.ok(hp[0].every((v) => v >= 1.5 && v <= 2.2), '초급도 싱겁지 않되 처음 하는 사람이 이길 만하게');
+  assert.ok(Math.min(...hp[1]) > Math.max(...hp[0]) && avg[1] < avg[2]);
 });

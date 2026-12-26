@@ -14,7 +14,7 @@ import { ENEMIES } from '../data/enemies.js';
 import { MYTHICS } from '../data/mythics.js';
 import { t, mythicName } from '../i18n.js';
 import { MAX_STARS } from '../core/mythics.js';
-import { SKILLS, SKILL_SLOWMO } from '../core/skills.js';
+import { SKILLS, SKILL_RATE } from '../core/skills.js';
 
 // 처치 파편 색 (몬스터 도트의 주색)
 export const ENEMY_COLORS = {
@@ -270,9 +270,9 @@ export function createEffects(rng = effectRng(Date.now())) {
       if (sub) add({ kind: 'text', x: center.x, y: center.y, dy: 0.75, text: sub, big: false, t: now, life: LIFE.text * (big ? 1.6 : 1.2) });
       if (big) shake(0.5, now);
     },
-    // 필살기 시작(§129). road: 요괴가 있는 데까지의 길 위 점들(입구 → 앞). 규칙의 초를 느려진 화면의 ms로 바꿔 맞춘다
+    // 필살기 시작(§129). road: 요괴가 있는 데까지의 길 위 점들(입구 → 앞). 규칙의 초를 화면의 ms로 바꿔 맞춘다
     skill(ev, road, now) {
-      const ms = (s) => (s * 1000) / SKILL_SLOWMO;
+      const ms = (s) => (s * 1000) / SKILL_RATE;
       const { mythic } = ev;
       cast = { mythic, x: ev.x, y: ev.y, t: now, life: ms(SKILLS[mythic].time) };
       const seed = () => Math.floor(rng() * 1e6);

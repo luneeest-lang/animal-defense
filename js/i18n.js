@@ -10,6 +10,10 @@ import { MISSIONS } from './core/missions.js';
 import { TRAITS } from './data/traits.js';
 import { SHOP } from './data/shop.js';
 import { DAILY_RULES } from './data/daily.js';
+import { SKILL_RATE } from './core/skills.js';
+
+// 필살기 설명의 초: 게임 초를 1.5배속 화면에서 실제로 흐르는 초로(§134)
+const skillSec = (s) => Math.round(s / SKILL_RATE);
 
 // 업적 목표 숫자: 1,000처럼 쉼표
 const N = (v) => Number(v).toLocaleString('en-US');
@@ -614,10 +618,10 @@ export const KO = {
   'skill.haetae': '땅 뒤집기',
   'skill.girin': '벼락 소나기',
   'skill.info': ({ name, text }) => `${name}: ${text}`,
-  'skillDesc.phoenix': '길 위의 모든 요괴에게 큰 피해',
-  'skillDesc.gumiho': ({ stun }) => `모든 요괴 ${stun}초 기절, 보스는 짧게`,
-  'skillDesc.cheonma': '모든 요괴를 길 뒤로 밀어냄',
-  'skillDesc.haetae': ({ slowTime }) => `모든 요괴에게 피해, ${slowTime}초 느려짐`,
+  'skillDesc.phoenix': '길 위의 모든 요괴에게 아주 큰 피해',
+  'skillDesc.gumiho': ({ stun, bossStun, weak }) => `모두 피해, ${skillSec(stun)}초 기절(보스 ${skillSec(bossStun)}초), 받는 피해 +${Math.round(weak * 100)}%`,
+  'skillDesc.cheonma': ({ haste, hasteTime }) => `모두 피해, 뒤로 밀기, ${skillSec(hasteTime)}초간 공격 속도 +${Math.round(haste * 100)}%`,
+  'skillDesc.haetae': ({ slowTime }) => `모든 요괴에게 큰 피해, ${skillSec(slowTime)}초 느려짐`,
   'skillDesc.girin': ({ bolts }) => `체력이 가장 많은 요괴에게 벼락 ${bolts}번`,
   'skill.noEnemy': '요괴가 나오면 쓸 수 있어요',
   'fx.waveClear': ({ bonus }) => `웨이브 클리어 +${bonus}`,
@@ -626,6 +630,7 @@ export const KO = {
   'fx.summon': '소환!',
   'fx.dash': '질주!',
   'fx.roar': '포효!',
+  'fx.haste': ({ pct }) => `공격 속도 +${pct}%!`,
   'fx.upgradeBoost': ({ name, pct }) => `${name} +${pct}%!`,
   'fx.young': '청년 소환!',
   'info.upgradeLink': ({ name, level, pct }) => `${name} 강화 Lv.${level} · 공격 +${pct}%`,
@@ -1216,9 +1221,9 @@ export const EN = {
   'skill.girin': 'Thunder Storm',
   'skill.info': ({ name, text }) => `${name}: ${text}`,
   'skillDesc.phoenix': 'Big damage to every enemy on the road',
-  'skillDesc.gumiho': ({ stun }) => `Stuns every enemy for ${stun}s, bosses briefly`,
-  'skillDesc.cheonma': 'Pushes every enemy back along the road',
-  'skillDesc.haetae': ({ slowTime }) => `Hits every enemy and slows for ${slowTime}s`,
+  'skillDesc.gumiho': ({ stun, bossStun, weak }) => `Hits all, stuns ${skillSec(stun)}s (bosses ${skillSec(bossStun)}s), +${Math.round(weak * 100)}% damage taken`,
+  'skillDesc.cheonma': ({ haste, hasteTime }) => `Hits all, pushes back, +${Math.round(haste * 100)}% attack speed for ${skillSec(hasteTime)}s`,
+  'skillDesc.haetae': ({ slowTime }) => `Hits every enemy and slows for ${skillSec(slowTime)}s`,
   'skillDesc.girin': ({ bolts }) => `${bolts} bolts on the enemy with the most HP`,
   'skill.noEnemy': 'Ready when enemies appear',
   'fx.waveClear': ({ bonus }) => `Wave clear +${bonus}`,
@@ -1227,6 +1232,7 @@ export const EN = {
   'fx.summon': 'Summon!',
   'fx.dash': 'Dash!',
   'fx.roar': 'Roar!',
+  'fx.haste': ({ pct }) => `Attack speed +${pct}%!`,
   'fx.upgradeBoost': ({ name, pct }) => `${name} +${pct}%!`,
   'fx.young': 'Young summon!',
   'info.upgradeLink': ({ name, level, pct }) => `${name} upgrade Lv.${level} · Attack +${pct}%`,

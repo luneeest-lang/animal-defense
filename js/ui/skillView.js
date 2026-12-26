@@ -7,7 +7,7 @@ import { skillList } from '../core/skills.js';
 import { mythicLook, lookKey } from './skins.js';
 import { bakeSprites } from './pixel.js';
 
-export const CUTIN_MS = 1050;
+export const CUTIN_MS = 750;
 // 등장 띠 색: 어두운 쪽 → 밝은 쪽
 const BAND = {
   phoenix: '#7a1206, #f0541a 45%, #ffc24a', gumiho: '#0e2a6a, #2f86e0 45%, #bfeaff', cheonma: '#2c1466, #8455e6 45%, #e0ccff',
@@ -50,7 +50,6 @@ export function createSkillView(stage, { onSkill }) {
   }
   let shownBoss = null;
   let endCut = null;
-  cut.addEventListener('pointerdown', () => endCut?.());
 
   return {
     // rate: 게임 시간이 실제보다 몇 배 빠른지 (남은 초를 실제 초로 보여 준다)
@@ -80,7 +79,7 @@ export function createSkillView(stage, { onSkill }) {
       set(bossPct, `${Math.ceil(r * 100)}%`);
       for (const f of bossFills) f.style.transform = `scaleX(${r})`;
     },
-    // 신수가 크게 등장한다. 끝나면(또는 누르면 바로) done
+    // 신수가 크게 등장한다. 끝나면 done
     cutin(id, done) {
       paint(cutArt, mythicLook(id), true);
       cut.style.setProperty('--band', BAND[id]);
