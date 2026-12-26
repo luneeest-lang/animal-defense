@@ -87,7 +87,7 @@ export const MAPS = [
   // 최상급 설산(§91): 고급을 깨면 열린다. 눈 덮인 땅, 설산 전용 몬스터·보스(core/waves.js map.waves)
   {
     id: 'snow',
-    pace: pace(1.22, 0.56),
+    pace: pace(1.42, 0.58),
     name: '최상급',
     place: '설산',
     theme: 'minhwa',

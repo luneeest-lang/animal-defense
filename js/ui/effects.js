@@ -82,25 +82,29 @@ export function createEffects(rng = effectRng(Date.now())) {
     return k > 0 ? k * shakePower : 0;
   };
 
-  // 피해 숫자(§129): 한 요괴에 하나. 잇달아 맞은 피해는 모아서 한 숫자로 키운다. 필살기 숫자는 따로 크게
+  // 피해 숫자(§129): 한 요괴에 하나. 잇달아 맞은 피해는 모아서 한 숫자로 키운다.
+  // 필살기 숫자는 따로 크게, 치명타(§141)는 모으지 않고 따로 튀어 오른다
+  const damageKind = (f) => (f.skill ? 'skill' : f.crit ? 'crit' : 'plain');
+  const DAMAGE_LIFE = { skill: 1100, crit: 800, plain: LIFE.damage };
   function damage(ev, now, poison = false) {
     const amount = Math.max(1, Math.round(ev.amount));
+    const kind = damageKind(ev);
     const mine = list.filter((f) => f.kind === 'damage' && f.enemyId === ev.enemyId && now - f.t < f.life);
-    if (!ev.skill && mine.some((f) => f.skill)) return;
-    const live = mine.find((f) => !!f.skill === !!ev.skill && now - f.born < (ev.skill ? 1200 : DMG_MERGE_MS));
+    if (kind !== 'skill' && mine.some((f) => f.skill)) return;
+    const live = kind !== 'crit' && mine.find((f) => damageKind(f) === kind && now - f.born < (kind === 'skill' ? 1200 : DMG_MERGE_MS));
     if (live) {
       live.sum += amount;
-      live.crit ||= !!ev.crit;
       live.poison &&= poison;
-      live.text = numText(live.sum, live.crit);
-      // 다시 나타나는 튀기 없이 자리와 수명만 새로 잡는다
+      live.text = numText(live.sum);
+      // 자리와 수명을 새로 잡고, 너무 잦지 않게 다시 튄다
       Object.assign(live, { x: ev.x, y: ev.y, t: now - live.life * 0.12 });
+      if (now - live.pop > 200) live.pop = now;
       return;
     }
-    list = list.filter((f) => !mine.includes(f));
+    list = list.filter((f) => !mine.includes(f) || (kind !== 'skill' && damageKind(f) !== kind));
     add({
-      kind: 'damage', enemyId: ev.enemyId, sum: amount, crit: !!ev.crit, poison, ...(ev.skill ? { skill: true } : {}),
-      x: ev.x, y: ev.y, text: numText(amount, ev.crit), born: now, t: now, life: ev.skill ? 1100 : LIFE.damage,
+      kind: 'damage', enemyId: ev.enemyId, sum: amount, poison, ...(ev.skill ? { skill: true } : {}), ...(kind === 'crit' ? { crit: true } : {}),
+      x: ev.x, y: ev.y, text: numText(amount, kind === 'crit'), born: now, pop: now, t: now, life: DAMAGE_LIFE[kind],
     });
   }
 

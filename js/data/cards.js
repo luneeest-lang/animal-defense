@@ -12,6 +12,9 @@ export const CARD_POWER = {
   bounty: 4, // 처치 보상 골드 추가
   frost: 0.75, // 몬스터 이동 속도 배율
   hunter: 1.0, // 보스 피해 +100%
+  edge: 0.3, // 치명타 확률 +30%
+  deep: 1.0, // 치명타 피해 +100%
+  deepChance: 0.1, // 묵직한 일격은 확률도 조금 올린다(배율만 오르면 5% 확률로는 거의 안 세진다)
 };
 const pct = (x) => Math.round(x * 100);
 
@@ -29,6 +32,8 @@ export const CARDS = {
   bounty: { icon: '🪙', name: '현상금', desc: `처치 보상 +${CARD_POWER.bounty}골드` },
   frost: { icon: '🧊', name: '서리 바람', desc: `모든 몬스터 이동 속도 -${pct(1 - CARD_POWER.frost)}%` },
   hunter: { icon: '👑', name: '보스 사냥꾼', desc: `보스에게 주는 피해 +${pct(CARD_POWER.hunter)}%` },
+  edge: { icon: '🎯', name: '급소 훈련', desc: `모든 동물 치명타 확률 +${pct(CARD_POWER.edge)}%` },
+  deep: { icon: '⚔️', name: '묵직한 일격', desc: `모든 동물 치명타 피해 +${pct(CARD_POWER.deep)}%, 확률 +${pct(CARD_POWER.deepChance)}%` },
 };
 
 // 서로 다른 카드 n장을 뽑는다

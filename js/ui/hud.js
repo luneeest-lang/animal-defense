@@ -626,6 +626,7 @@ export function createHud(root, handlers) {
       s.range ? t('stat.range', { value: s.range.toFixed(1) }) : t('stat.rangeAll'),
       t('stat.speed', { value: (1 / s.cooldown).toFixed(1) }),
     ];
+    parts.push(t('stat.crit', { pct: Math.round(s.critChance * 100), mult: s.critMult }));
     if (s.splash) parts.push(t('stat.splash', { value: s.splash.toFixed(1) }));
     if (s.shots) parts.push(t('stat.shots', { value: s.shots }));
     if (s.burnDps) parts.push(t('stat.burn', { value: Math.round(s.burnDps) }));

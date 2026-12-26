@@ -1,12 +1,12 @@
 # 인수인계: 쪼꼬미 신수단 (Tiny Mythic Squad)
 
 이 저장소를 처음 여는 AI 작업자를 위한 문서예요. 이 파일만 읽으면 바로 이어서 작업할 수 있게 정리했어요.
-더 자세한 결정 이력은 설계 문서(아래 5절)에 번호(§1~§140)로 쌓여 있어요.
+더 자세한 결정 이력은 설계 문서(아래 5절)에 번호(§1~§141)로 쌓여 있어요.
 
 - 저장소: `luneeest-lang/animal-defense`, 작업 브랜치 `main` (다른 브랜치 없음)
 - 배포 주소: https://luneeest-lang.github.io/animal-defense/ (`main`에 푸시하면 자동 배포)
 - **목표: 플레이스토어·앱스토어 출시** (웹 게임을 Capacitor로 감싸서). 출시 할 일 목록은 [docs/store-release-agenda.md](docs/store-release-agenda.md). 새 기능은 휴대폰 앱 기준으로 만들기
-- 마지막 상태: 2026-12-26, §140까지. 단위 테스트 724개, 브라우저 검사 206개 모두 통과
+- 마지막 상태: 2026-12-26, §141까지. 단위 테스트 740개, 브라우저 검사 208개 모두 통과
 
 ---
 
@@ -21,7 +21,7 @@
 - 맵 4개 (세로 8×10칸). **기록 id와 화면 이름이 달라요**: `meadow`=초급 돌산, `forest`=중급 숲, `canyon`=고급 바다, `snow`=최상급 설산(§91, 전용 요괴·보스)
 - 40웨이브(§137) + 무한 모드. 보스 10종(설산 전용 2), 일반 요괴 10종(설산 전용 2), 황금 두꺼비. 맵마다 웨이브가 다를 수 있음(`map.waves`, `buildWaves(map)`)
 - 판마다 길 모양이 무작위(맵마다 여러 layout), 길 모양마다 몬스터 체력 배율을 따로 맞춤
-- 카드(보스 잡은 뒤 3장 중 1장), 판 중 미션, 동물 특성(처음 각성할 때 2개 중 1개), 업적 40줄 163단계(받기·점수 상자), 도감(정령·신수·요괴), 도감 레벨은 카드+골드로 직접 올림(최대 30, `save.dex`), 출석 보상(7일 칸·누적 7/14/28일, `save.att`), 보상형 광고(결과 2배·이어하기·출석 한 번 더·오늘의 상점 새로고침·20분 동안 3배속, `save.ads`, 웹에서는 시험 광고, 전면 광고 없음)
+- 카드(보스 잡은 뒤 3장 중 1장), 치명타(§141), 판 중 미션, 동물 특성(처음 각성할 때 2개 중 1개), 업적 40줄 163단계(받기·점수 상자), 도감(정령·신수·요괴), 도감 레벨은 카드+골드로 직접 올림(최대 30, `save.dex`), 출석 보상(7일 칸·누적 7/14/28일, `save.att`), 보상형 광고(결과 2배·이어하기·출석 한 번 더·오늘의 상점 새로고침·20분 동안 3배속, `save.ads`, 웹에서는 시험 광고, 전면 광고 없음)
 - 골드(게임 안 재화, 화면 이름은 §115부터 골드·저장 칸은 `shop.coins`)와 상점: 추천(스타터·월 회원·오늘의 상점)·다이아·카드/도움·꾸미기 탭. **진짜 돈 결제는 아직 없음**(누르면 앱 안내만)
 - 처음 켠 사람의 첫 전투(§132, 소환부터 대장까지 배우는 짧은 한 판), 새 몬스터 안내, 기록 옮기기(저장 코드), 한국어/영어, 효과음·배경음(실제 악기 녹음으로 만든 파일, §130)
 - CrazyGames SDK 연결 (`js/platform.js`, CrazyGames에서 열렸을 때만 불러옴)
@@ -71,6 +71,9 @@ ffmpeg -y -ss 1 -i promo/_raw.webm -t 17 -c:v libx264 -crf 23 -pix_fmt yuv420p -
 node tools/promo/video.cjs promo portrait
 ffmpeg -y -ss 1 -i promo/_raw.webm -t 17 -vf scale=1080:1620:flags=neighbor -c:v libx264 -crf 23 -pix_fmt yuv420p -an promo/preview-1080x1620.mp4 && rm promo/_raw.webm
 
+# 스토어 스크린샷 8장 × 한·영 × 크기 3가지 → promo/store/<언어>/ (서버 필요, §141)
+node tools/promo/store.cjs promo/store          # 하나만: ... promo/store ko battle
+
 # 파일 하나짜리 게임 (약 750KB) 과 zip (69개 파일)
 node tools/promo/single.mjs promo/tiny-mythic-squad-single/index.html
 python3 tools/promo/package.py promo/tiny-mythic-squad-web.zip
@@ -85,7 +88,7 @@ cd app && npm ci && npm run apk   # → app/android/app/build/outputs/apk/debug/
 - 클라우드에서는 `dl.google.com`이 허용돼 있어야 하고, Maven 저장소가 가끔 404를 준다 → `~/.gradle/init.d/`에 `https://maven-central.storage-download.googleapis.com/maven2` 주소를 먼저 넣으면 된다.
 - 클라우드에는 가상 휴대폰 가속(KVM)이 없어 에뮬레이터의 WebView가 빈 화면에서도 멈춘다. 실제 폰에서 확인한다.
 
-마지막 균형 결과 (2026-12-26, §138, 40웨이브, 96~144판): 돌산 97%, 숲 81%, 바다 56%, 설산 41%. 초보 봇(48판, 숲은 144판): 90·42·21·10%. 앞·뒤 세기는 `js/data/maps.js`의 `pace`.
+마지막 균형 결과 (2026-12-26, §141, 40웨이브, 64~160판): 돌산 98%, 숲 86%, 바다 59%, 설산 39%. 초보 봇(48판): 92·52·13·10%. 앞·뒤 세기는 `js/data/maps.js`의 `pace`.
 
 ### 화면을 빨리 띄워 보는 요령
 
@@ -117,7 +120,7 @@ await page.click('#btn-continue');
 | 폴더/파일 | 내용 |
 |---|---|
 | `js/core/` | 화면을 모르는 게임 규칙. 모두 node로 테스트됨 |
-| `js/core/game.js` | 한 판의 상태(`createGame`), `step`, 소환·합성·판매·강화, CONFIG(시작 골드 250, 생명 20, 소환 50+5/5웨이브), 특성 효과(`chooseTrait`, `isPicking`, `traitShot`) |
+| `js/core/game.js` | 한 판의 상태(`createGame`), `step`, 소환·합성·판매·강화, CONFIG(시작 골드 250, 생명 20, 소환 50+5/5웨이브), 특성 효과(`chooseTrait`, `isPicking`, `rollShot`: 치명타·맹독) |
 | `js/core/path.js` | 길 칸, `canBuild`, `fillBlocks`(길 아닌 칸을 발판으로, 맨 아랫줄 제외) |
 | `js/core/layouts.js` | 판마다 길 모양 고르기(`withLayout`, `pickLayout`) |
 | `js/core/enemies.js`, `towers.js`, `waves.js`, `mythics.js` | 적 이동·피해·독·표식, 타워 발사, 40웨이브 구성, 신수 조합 |
@@ -131,9 +134,11 @@ await page.click('#btn-continue');
 | `js/core/quests.js`, `js/data/quests.js` | 오늘·이번 주 임무(이번 주 3개는 주마다 바뀜, 큰 상자 §139), 점수 상자, 모두 받기 |
 | `js/core/daily.js`, `js/data/daily.js` | 오늘의 도전: 날짜→맵·길·규칙(`dailyFor`), 판 만들기, 연속·엽전. 규칙 효과는 game.js가 `ruleOf(game)`로 읽음 |
 | `js/core/snapshot.js` | 이어하기 저장/불러오기(검증 포함) |
-| `js/data/` | 수치와 도트 그림. **밸런스 수치는 여기서만** 바꿔요 (`towers.js`, `enemies.js`, `maps.js`, `mythics.js`, `traits.js`, `shop.js`, `cards.js`) |
+| `js/data/` | 수치와 도트 그림. **밸런스 수치는 여기서만** 바꿔요 (`towers.js`, `enemies.js`, `maps.js`, `mythics.js`, `traits.js`, `shop.js`, `cards.js`, `crit.js`) |
+| `js/core/crit.js`, `js/data/crit.js` | 치명타(§141): 종류 기본값 + 카드 + 급소 맞히기, 상한 60%. 필살기·독·불길은 치명타가 없다 |
 | `js/data/minhwaSprites.js`, `spiritArt.js`, `motionCurves.js` | 자동 생성 파일. 손으로 고치지 말고 `tools/art/build_minhwa.py`, `tools/art/build_spirits.py`, `tools/art/blender/motion_curves.py`로 다시 만들어요 |
 | `js/ui/render.js` | 캔버스 그리기 본체(동물·적·효과·받침 원판) |
+| `js/ui/damage.js` | 데미지 숫자(§141): 종류별 크기·색, 튀어나옴, 마른 붓 획, 겹치지 않게 자리 잡기. 붉은색은 치명타만. 글꼴은 숫자만 든 `damage-subset.woff2`(`tools/fonts/subset_damage.py`) |
 | `js/ui/minhwaBoard.js` | 민화 맵 바탕(한지·길·발판·가장자리 장식). 발판 모양 `platformRect` |
 | `js/ui/hud.js` | DOM 화면들(로비, 상점, 도감, 업적, 결과, 카드, 특성 창 등) |
 | `js/core/first.js`, `js/ui/firstView.js` | 첫 전투(§132): 웨이브·안내 단계·누를 수 있는 것·보상 / 말풍선·진행 줄·첫 보상 화면 |

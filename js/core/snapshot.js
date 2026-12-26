@@ -111,7 +111,9 @@ export function restoreGame(snap, { dex = {} } = {}) {
   const base = MAPS.find((m) => m.id === snap.mapId);
   const map = base && withLayout(base, snap.layout);
   if (!map) return null;
-  const { gold, lives, waveNumber, clearedWave, summons, upgrades, mods, cardsTaken, cardChoices } = snap;
+  const { gold, lives, waveNumber, clearedWave, summons, upgrades, cardsTaken, cardChoices } = snap;
+  // 치명타 카드(§141)는 예전 저장에 없다
+  const mods = snap.mods && { critChance: 0, critDamage: 0, ...snap.mods };
   // 무한 모드(예전 저장에는 없는 필드)는 40웨이브를 넘어서도 이어할 수 있다
   const endless = snap.endless === true;
   // 오늘의 도전(§81): 날짜와 규칙이 맞아야 하고 20웨이브까지
@@ -122,7 +124,7 @@ export function restoreGame(snap, { dex = {} } = {}) {
   if (!int(clearedWave, 0, lastWave) || !int(summons, 0, 1e6) || !validTowers(map, snap.towers)) return null;
   if (!upgrades || Object.keys(TOWERS).some((id) => !int(upgrades[id], 0, CONFIG.upgradeCosts.length))) return null;
   if (!mods || !mods.damage || Object.keys(TOWERS).some((id) => !num(mods.damage[id]))) return null;
-  if (['attackSpeed', 'range', 'bounty', 'enemySpeed', 'bossDamage'].some((k) => !num(mods[k]))) return null;
+  if (['attackSpeed', 'range', 'bounty', 'enemySpeed', 'bossDamage', 'critChance', 'critDamage'].some((k) => !num(mods[k]))) return null;
   if (!Array.isArray(cardsTaken) || cardsTaken.some((id) => !CARDS[id])) return null;
   if (cardChoices !== null && (!Array.isArray(cardChoices) || cardChoices.length !== 3 || cardChoices.some((id) => !CARDS[id]))) return null;
 

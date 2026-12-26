@@ -13,6 +13,7 @@ import {
 } from './missions.js';
 import { buildWaves, waveAt, spawnSchedule, isBossWave, BOSS_INTRO, WAVE_COUNT } from './waves.js';
 import { CARDS, CARD_POWER, drawCards } from '../data/cards.js';
+import { critStats } from './crit.js';
 
 export const CONFIG = {
   startLives: 20,
@@ -85,7 +86,7 @@ export function createGame(map, waves = buildWaves(map), { endless = false, dex 
     // 카드로 얻은 효과
     mods: {
       damage: Object.fromEntries(Object.keys(TOWERS).map((id) => [id, 1])),
-      attackSpeed: 1, range: 0, bounty: 0, enemySpeed: 1, bossDamage: 1,
+      attackSpeed: 1, range: 0, bounty: 0, enemySpeed: 1, bossDamage: 1, critChance: 0, critDamage: 0,
     }, // 보스 경고 연출이 남은 시간(초). 0이면 경고 없음
   };
 }
@@ -149,6 +150,7 @@ export function effectiveStats(game, tower) {
   stats.cooldown /= mods.attackSpeed * cheonmaBuff(game, tower);
   stats.range += mods.range;
   stats.bossDamage = mods.bossDamage;
+  Object.assign(stats, critStats(game, tower.type));
   const trait = game.traits[tower.type];
   if (tower.type === 'elephant' && trait === 'a') stats.splash *= 1 + TRAIT_POWER.quake;
   if (tower.type === 'eagle' && trait === 'a') stats.bossMult *= 1 + TRAIT_POWER.kingHunt;
@@ -169,6 +171,11 @@ export function chooseCard(game, cardId) {
   else if (cardId === 'bounty') mods.bounty += P.bounty;
   else if (cardId === 'frost') mods.enemySpeed *= P.frost;
   else if (cardId === 'hunter') mods.bossDamage += P.hunter;
+  else if (cardId === 'edge') mods.critChance += P.edge;
+  else if (cardId === 'deep') {
+    mods.critDamage += P.deep;
+    mods.critChance += P.deepChance;
+  }
   game.cardsTaken.push(cardId);
   game.cardChoices = null;
   return true;
@@ -561,13 +568,14 @@ function fireTowers(game, dt) {
       continue;
     }
     const hpBefore = new Map(targets.map((e) => [e, e.hp]));
-    const shot = traitShot(game, tower);
+    const shot = rollShot(game, tower, stats);
     const hit = fire(tower, target, reach, game.points, stats, shot);
+    const crits = new Set(shot.crit ? hit : []); // 옆으로 튄 도토리는 치명타가 아니다
     applyTrait(game, tower, target, hit, reach, stats);
-    // 맞은 적마다 실제로 들어간 피해량 (화면의 데미지 숫자용). 급소가 터진 과녁은 crit 표시
+    // 맞은 적마다 실제로 들어간 피해량 (화면의 데미지 숫자용). 치명타가 터지면 crit 표시
     for (const e of hit) {
       credit(game, e, tower.type, hpBefore.get(e));
-      game.events.push({ type: 'hit', enemyId: e.id, amount: hpBefore.get(e) - e.hp, ...(shot.crit && e === target ? { crit: true } : {}), ...positionAt(game.points, e.dist) });
+      game.events.push({ type: 'hit', enemyId: e.id, amount: hpBefore.get(e) - e.hp, ...(crits.has(e) ? { crit: true } : {}), ...positionAt(game.points, e.dist) });
     }
     // 남은 시간(음수)을 이월해 프레임 크기와 상관없이 공격 간격을 지킨다
     tower.cooldown += stats.cooldown;
@@ -587,13 +595,12 @@ const near = (game, a, list, r) => {
   return list.filter((e) => e !== a && e.hp > 0 && (positionAt(game.points, e.dist).x - at.x) ** 2 + (positionAt(game.points, e.dist).y - at.y) ** 2 <= r * r);
 };
 
-// fire()에 넘기는 이번 한 발의 특성 옵션: 급소(피해 배율), 맹독(독 겹침)
-function traitShot(game, tower) {
-  const trait = game.traits[tower.type];
-  const P = TRAIT_POWER;
-  if (tower.type === 'squirrel' && trait === 'b' && game.rng() < P.critChance) return { damageMult: 1 + P.crit, crit: true };
-  if (tower.type === 'snake' && trait === 'a') return { poisonStacks: P.stacks };
-  return {};
+// fire()에 넘기는 이번 한 발의 옵션: 치명타(피해 배율, §141), 맹독(독 겹침)
+function rollShot(game, tower, stats) {
+  return {
+    ...(game.rng() < stats.critChance ? { damageMult: stats.critMult, crit: true } : {}),
+    ...(tower.type === 'snake' && game.traits.snake === 'a' ? { poisonStacks: TRAIT_POWER.stacks } : {}),
+  };
 }
 
 // 맞힌 뒤에 붙는 특성 효과. hit에 더 맞은 몬스터를 넣는다(피해 숫자·통계용)

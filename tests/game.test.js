@@ -239,6 +239,7 @@ test('모든 웨이브를 스폰하고 적이 사라지면 승리한다', () => 
 test('매우 큰 dt도 작은 dt를 반복한 것과 같은 결과다', () => {
   const make = () => {
     const g = createGame(meadow);
+    g.rng = () => 0.99; // 치명타 없이 (§141)
     addTower(g, 'squirrel', 5, 3);
     return g;
   };
@@ -267,6 +268,7 @@ test('같은 틱에 한 타워가 죽인 적을 다른 타워가 또 노리지 �
 test('타워는 정해진 공격 간격대로 쏜다 (프레임 크기에 따라 느려지지 않는다)', () => {
   const g = createGame(meadow);
   g.countdown = null; // 웨이브가 시작되어 다른 적을 노리지 않게 한다
+  g.rng = () => 0.99; // 치명타 없이 (§141)
   addTower(g, 'squirrel', 5, 3);
   const target = inject(g, 'boss', 5, 1e9);
   for (let i = 0; i < 2000; i++) {
@@ -374,6 +376,7 @@ test('웨이브의 적을 모두 처리하면 10골드를 한 번만 받는다 (
 
 test('맞은 적마다 실제 피해량을 담은 hit 이벤트가 생긴다 (방패병 절반, 범위 공격은 여러 개)', () => {
   const g = createGame(meadow);
+  g.rng = () => 0.99; // 치명타 없이 (§141)
   g.countdown = null;
   addTower(g, 'squirrel', 5, 3);
   const s = inject(g, 'shield', 5);
@@ -383,6 +386,7 @@ test('맞은 적마다 실제 피해량을 담은 hit 이벤트가 생긴다 (�
   assert.ok(Number.isFinite(hits[0].x) && Number.isFinite(hits[0].y));
 
   const g2 = createGame(meadow);
+  g2.rng = () => 0.99; // 치명타 없이 (§141)
   g2.countdown = null;
   addTower(g2, 'elephant', 5, 3);
   inject(g2, 'tank', 5);
@@ -467,6 +471,7 @@ test('동물별 강화: 비용은 80부터 40씩 오르고 최대 Lv.5, 골드�
 
 test('강화는 이미 놓인 동물에도 바로 적용된다 (Lv.2면 공격력 1.4배)', () => {
   const g = createGame(meadow);
+  g.rng = () => 0.99; // 치명타 없이 (§141)
   g.countdown = null;
   addTower(g, 'squirrel', 5, 3);
   g.gold = 1000;

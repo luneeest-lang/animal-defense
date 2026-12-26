@@ -24,6 +24,7 @@ import { SKILLS } from '../core/skills.js';
 import { towerMotion, walkMotion } from './motion.js';
 import { skyTint } from './atmosphere.js';
 import { fillRichText, iconCanvas } from './icons.js';
+import { drawDamageNumber, isTight } from './damage.js';
 import { drawMinhwaBoard, drawMinhwaMargins, drawYokaiGate, drawInkHole } from './minhwaBoard.js';
 import { mythicLook } from './skins.js';
 import { drawDiscPattern, DISC_TINT } from './discs.js';
@@ -1806,37 +1807,6 @@ export function createRenderer(canvas) {
     });
   }
 
-  // 피해 숫자(§129): 작은 피해는 작고 하얗게, 1,000이 넘거나 급소면 주황, 필살기는 크고 노랗게, 독만이면 초록
-  // placed: 이번 화면에 이미 놓은 숫자 자리. 겹치면 위로 비키고, 그래도 겹치는 작은 숫자는 그리지 않는다
-  function drawDamage(f, k, cell, placed) {
-    const heavy = f.sum >= 1000 || f.crit;
-    const size = cell * (f.skill ? 0.52 : heavy ? 0.42 : f.sum >= 300 ? 0.34 : 0.27) * (k < 0.12 ? 0.6 + (k / 0.12) * 0.4 : 1);
-    const rise = cell * (f.skill ? 0.5 : 0.2) * (1 - (1 - k) ** 2);
-    upright(f.x * cell, f.y * cell, (sx, sy) => {
-      ctx.globalAlpha = k > 0.65 ? (1 - k) / 0.35 : 1;
-      ctx.font = `${Math.round(size)}px Jua, system-ui, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.lineJoin = 'round';
-      ctx.lineWidth = Math.max(3, size * 0.24);
-      ctx.strokeStyle = f.skill ? '#7a0f00' : f.poison ? '#0e2a10' : '#2a1608';
-      ctx.fillStyle = f.skill ? '#ffe14a' : f.poison ? '#8dff7a' : heavy ? '#ffb02e' : '#ffffff';
-      // 화면 옆·위로 잘리지 않게 안쪽으로 당긴다
-      const half = ctx.measureText(f.text).width / 2 + 5;
-      const x = Math.min(Math.max(sx, half - board.x), width - board.x - half);
-      let y = Math.max(sy - cell * 0.62 - rise, size * 0.6 - board.y);
-      const hits = () => placed.find((r) => Math.abs(r.x - x) < r.half + half - 6 && Math.abs(r.y - y) < (r.size + size) * 0.46);
-      for (let i = 0; i < (f.skill ? 5 : 1); i++) {
-        const r = hits();
-        if (r) y = r.y - (r.size + size) * 0.47;
-      }
-      if (hits() && !f.skill) { ctx.globalAlpha = 1; return; }
-      placed.push({ x, y, half, size });
-      ctx.strokeText(f.text, x, y);
-      ctx.fillText(f.text, x, y);
-    });
-  }
-
   // 화면 기준으로 똑바로 쓰는 떠오르는 글자 (보상 숫자, 성장 문구)
   function floatingText(f, k, cell, placed) {
     const big = f.kind === 'text' && f.big;
@@ -1933,9 +1903,13 @@ export function createRenderer(canvas) {
         floatingText(f, k, cell, placed);
       }
     }
-    // 피해 숫자는 맨 위에, 필살기와 큰 숫자부터 자리를 잡는다
-    numbers.sort((p, q) => !!q.skill - !!p.skill || q.sum - p.sum || p.enemyId - q.enemyId);
-    for (const f of numbers) drawDamage(f, (now - f.t) / f.life, cell, placed);
+    // 피해 숫자는 맨 위에. 필살기, 치명타, 큰 숫자 차례로 자리를 잡는다(그림은 ui/damage.js)
+    numbers.sort((p, q) => !!q.skill - !!p.skill || !!q.crit - !!p.crit || q.sum - p.sum || p.enemyId - q.enemyId);
+    const box = { left: -board.x, right: width - board.x, top: -board.y, bottom: height - board.y };
+    const crowd = numbers.filter((f) => f.skill).length;
+    for (const f of numbers) {
+      upright(f.x * cell, f.y * cell, (sx, sy) => drawDamageNumber(ctx, f, (now - f.t) / f.life, { now, cell, sx, sy, box, placed, crowd, tight: isTight(f, numbers), still: reduceMotion }));
+    }
     ctx.globalAlpha = 1;
   }
 

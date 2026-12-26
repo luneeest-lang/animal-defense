@@ -44,6 +44,7 @@ Features:
 - Feed spare spirits to your mythic beasts to earn up to 3 stars and unlock a new power
 - 4 maps, 10 yokai and 8 boss yokai with unique abilities, including a snowy Master map with its own monsters and bosses
 - Quick tutorial and new-monster tips
+- Critical hits: fast attackers crit often, heavy hitters crit hard, and cards push it further
 - Power-up cards, animal traits, golden monsters and in-run missions
 - Earn yeopjeon coins every run and spend them in the shop on collection cards, run boosts and base patterns (no real-money purchases)
 - Collection levels and 13 achievements that make your favorite animals stronger

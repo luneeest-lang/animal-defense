@@ -199,6 +199,7 @@ test('해태: 맵 어디에 있든 모든 적에게 피해를 주고 느리게 �
 
 test('기린: 보스에게 더 큰 피해, 기린이 잡은 적은 골드를 더 준다', () => {
   const g = running();
+  g.rng = () => 0.99; // 치명타 없이 (§141)
   const t = craftAt(g, 'girin');
   const d = nearDist(g, t);
   const e = spawnEnemy(g, 'soldier', 1, d);

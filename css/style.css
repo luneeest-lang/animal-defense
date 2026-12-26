@@ -1473,6 +1473,14 @@ html, body { background: #efe3c8; }
   font-display: block;
   src: url('fonts/jua-subset.woff2') format('woff2');
 }
+/* 전투의 데미지 숫자(§141). 숫자와 기호만 들어 있다 */
+@font-face {
+  font-family: 'Damage Brush';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url('fonts/damage-subset.woff2') format('woff2');
+}
 :root {
   --wood: #3a2212; --wood-d: #1a0e06; --wood-l: #5a3a22; --gold: #e8b84a; --cream: #fff4d6;
   /* 외곽선 글자: 큰 글자(--ol), 작은 글자(--ol-s) */

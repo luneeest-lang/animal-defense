@@ -5,8 +5,8 @@ export const TRAIT_POWER = {
   spread: 0.6, // 세 갈래 도토리: 옆 몬스터에게 주는 피해 비율
   spreadCount: 2,
   spreadRadius: 1.5,
-  critChance: 0.2, // 급소 맞히기
-  crit: 2, // 피해 +200% (3배)
+  critChance: 0.2, // 급소 맞히기: 치명타 확률 +20%
+  crit: 1, // 치명타 피해 +100%
   quake: 0.5, // 땅울림: 범위 +50%
   push: 0.5, // 밀쳐내기: 뒤로 미는 칸 수
   freezeChance: 0.15, // 꽁꽁 얼리기
@@ -30,8 +30,8 @@ export const TRAITS = {
     },
     b: {
       icon: '🎯',
-      name: '급소 맞히기', desc: `${pct(P.critChance)}% 확률로 피해 ${1 + P.crit}배`,
-      en: ['Weak Spot', `${pct(P.critChance)}% chance to deal ${1 + P.crit}x damage`],
+      name: '급소 맞히기', desc: `치명타 확률 +${pct(P.critChance)}%, 치명타 피해 +${pct(P.crit)}%`,
+      en: ['Weak Spot', `Crit chance +${pct(P.critChance)}%, crit damage +${pct(P.crit)}%`],
     },
   },
   elephant: {

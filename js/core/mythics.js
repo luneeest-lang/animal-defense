@@ -6,6 +6,7 @@ import { damageEnemy, applySlow, isBoss } from './enemies.js';
 import { credit } from './stats.js';
 import { dexDamage } from './dex.js';
 import { primeSkill } from './skills.js';
+import { critStats } from './crit.js';
 
 const UPGRADE_DAMAGE = 0.2;
 
@@ -139,6 +140,7 @@ export function mythicStats(game, tower) {
   stats.cooldown /= mods.attackSpeed;
   if (stats.range) stats.range += mods.range;
   stats.bossDamage = mods.bossDamage;
+  Object.assign(stats, critStats(game, tower.type));
   return stats;
 }
 
@@ -155,13 +157,16 @@ export function cheonmaBuff(game, tower) {
   return best;
 }
 
+// 맞은 요괴마다 치명타를 굴린다(§141). 필살기는 치명타가 없다
 // skill: 필살기로 맞은 피해 (화면이 큰 숫자로 그린다, §129). bossCap: 보스가 이 한 대에 잃을 수 있는 체력 비율
 export function hitEnemy(game, e, amount, stats, by, { skill = false, bossCap = Infinity } = {}) {
   const bonus = isBoss(e.type) ? (stats.bossMult ?? 1) * (stats.bossDamage ?? 1) : 1;
+  const crit = !skill && game.rng() < stats.critChance;
+  const full = amount * bonus * (crit ? stats.critMult : 1);
   const before = e.hp;
-  damageEnemy(e, isBoss(e.type) ? Math.min(amount * bonus, e.maxHp * bossCap) : amount * bonus, 'direct');
+  damageEnemy(e, isBoss(e.type) ? Math.min(full, e.maxHp * bossCap) : full, 'direct');
   credit(game, e, by, before);
-  game.events.push({ type: 'hit', enemyId: e.id, amount: before - e.hp, ...(skill ? { skill } : {}), ...positionAt(game.points, e.dist) });
+  game.events.push({ type: 'hit', enemyId: e.id, amount: before - e.hp, ...(skill ? { skill } : {}), ...(crit ? { crit } : {}), ...positionAt(game.points, e.dist) });
 }
 
 // 사거리 안의 적을 길을 많이 간 순서로

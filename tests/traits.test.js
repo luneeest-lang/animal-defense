@@ -126,7 +126,7 @@ test('다람쥐 급소 맞히기: 확률에 걸리면 피해 3배, 아니면 그
   assert.ok(Math.abs(lost(e) - dmg) < 1e-6);
   g.rng = always(0);
   shootOnce(g, t);
-  assert.ok(Math.abs(lost(e) - dmg - dmg * (1 + TRAIT_POWER.crit)) < 1e-6);
+  assert.ok(Math.abs(lost(e) - dmg - dmg * (2 + TRAIT_POWER.crit)) < 1e-6); // 기본 2배 + 100%
 });
 
 test('코끼리 밀쳐내기: 맞은 몬스터를 뒤로 민다(보스는 안 밀린다)', () => {

@@ -1335,7 +1335,7 @@ async function flow(b, label, viewport, locale, url) {
       });
       if (process.env.SHOT) await ip.screenshot({ path: `${process.env.SHOT}/${loc}-${w}-${seen}.png` });
       if (s.open) seen += 1;
-      if (!s.open || s.lines < 3 || s.lines > (loc === 'en-US' ? 8 : 6) || s.title > 34 || /undefined|NaN/.test(s.text)) bad.push(s);
+      if (!s.open || s.lines < 3 || s.lines > (loc === 'en-US' ? 8 : 6) || s.title > 34 || /undefined|NaN/.test(s.text) || !/(치명타 \d+%\(\d배\)|Crit \d+% \(x\d\))/.test(s.text)) bad.push(s);
       if (loc === 'en-US') bad.push(...await hangulIn(ip));
       bad.push(...await lowContrast(ip, '#tower-info'));
       if (s.open) await ip.click('#btn-close-info');
@@ -1345,6 +1345,42 @@ async function flow(b, label, viewport, locale, url) {
     if (spill) bad.push('소환 단추 글자 넘침');
     check(`정보창 ${loc} ${w}: 신수 5·정령 5 모두 짧게 나오고 읽힌다, 오류 없음`, seen === 10 && bad.length === 0 && ierr.length === 0, JSON.stringify({ seen, bad: bad.slice(0, 4), ierr: ierr.slice(0, 2) }));
     await ip.close();
+  }
+  },
+  async () => {
+  // 치명타(§141): 새 카드 두 장이 좁은 화면에서도 읽히고, 고르면 전투가 이어지며, 데미지 숫자 글꼴이 준비된다
+  for (const loc of ['ko-KR', 'en-US']) {
+    const cp = await b.newPage({ viewport: { width: 320, height: 700 }, locale: loc });
+    const cerr = [];
+    cp.on('pageerror', (e) => cerr.push(e.message));
+    await cp.goto(BASE); await cp.waitForTimeout(500);
+    await cp.evaluate(async () => {
+      const { MAPS } = await import('./js/data/maps.js');
+      const { createGame, addTower, emptyCells } = await import('./js/core/game.js');
+      const { snapshotGame } = await import('./js/core/snapshot.js');
+      const g = createGame(MAPS[0]);
+      for (const [c, r] of emptyCells(g).slice(0, 8)) addTower(g, 'squirrel', c, r, 3);
+      Object.assign(g, { gold: 500, waveNumber: 5, clearedWave: 5, countdown: null, cardChoices: ['edge', 'deep', 'hunter'] });
+      g.schedule = { golden: [], missions: [] };
+      localStorage.setItem('td-tutorial', 'done');
+      localStorage.setItem('td-run-v1', JSON.stringify(snapshotGame(g)));
+    });
+    await cp.goto(BASE); await cp.waitForTimeout(600);
+    await cp.click('#btn-continue'); await cp.waitForTimeout(500);
+    const cards = cp.locator('.card:visible');
+    const texts = await cards.allInnerTexts();
+    const spill = await cards.evaluateAll((l) => l.filter((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1 || e.getBoundingClientRect().right > innerWidth).length);
+    const han = loc === 'en-US' ? await hangulIn(cp) : [];
+    if (process.env.SHOT) await cp.screenshot({ path: `${process.env.SHOT}/crit-cards-${loc}.png` });
+    await cards.nth(1).click(); await cp.waitForTimeout(300);
+    const gone = await cards.count() === 0;
+    await cp.click('#btn-wave'); await cp.waitForTimeout(2500);
+    if (process.env.SHOT) await cp.screenshot({ path: `${process.env.SHOT}/crit-battle-${loc}.png` });
+    const font = await cp.evaluate(() => [...document.fonts].some((f) => /Damage Brush/.test(f.family) && f.status === 'loaded'));
+    check(`치명타 ${loc} 320: 카드 두 장이 읽히고 고를 수 있다, 데미지 숫자 글꼴, 오류 없음`,
+      texts.length === 3 && /30%/.test(texts[0]) && /100%/.test(texts[1]) && spill === 0 && han.length === 0 && gone && font && cerr.length === 0,
+      JSON.stringify({ texts, spill, han, gone, font, cerr: cerr.slice(0, 2) }));
+    await cp.close();
   }
   },
   async () => {

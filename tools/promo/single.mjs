@@ -13,10 +13,12 @@ const js = execFileSync('npx', ['--yes', 'esbuild@0.24.0', 'js/main.js', '--bund
   { cwd: root, maxBuffer: 64 * 1024 * 1024 }).toString();
 const font = readFileSync(resolve(root, 'css/fonts/nanum-brush-subset.woff2')).toString('base64');
 const jua = readFileSync(resolve(root, 'css/fonts/jua-subset.woff2')).toString('base64');
+const damage = readFileSync(resolve(root, 'css/fonts/damage-subset.woff2')).toString('base64');
 const css = readFileSync(resolve(root, 'css/style.css'), 'utf8')
   .replace("url('fonts/nanum-brush-subset.woff2')", () => `url(data:font/woff2;base64,${font})`)
-  .replace("url('fonts/jua-subset.woff2')", () => `url(data:font/woff2;base64,${jua})`);
-if ((css.match(/data:font\/woff2/g) || []).length !== 2) throw new Error('글꼴 경로를 찾지 못함');
+  .replace("url('fonts/jua-subset.woff2')", () => `url(data:font/woff2;base64,${jua})`)
+  .replace("url('fonts/damage-subset.woff2')", () => `url(data:font/woff2;base64,${damage})`);
+if ((css.match(/data:font\/woff2/g) || []).length !== 3) throw new Error('글꼴 경로를 찾지 못함');
 
 let html = readFileSync(resolve(root, 'index.html'), 'utf8');
 const swap = (from, to) => {

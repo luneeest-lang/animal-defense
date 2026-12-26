@@ -25,11 +25,11 @@ const clearFirstWave = (g) => {
   step(g, 0.05);
 };
 
-test('카드는 동물 특훈 5장과 공용 카드 8장, 모두 이름·아이콘·설명이 있다', () => {
+test('카드는 동물 특훈 5장과 공용 카드 10장, 모두 이름·아이콘·설명이 있다', () => {
   const ids = Object.keys(CARDS);
-  assert.equal(ids.length, 13);
+  assert.equal(ids.length, 15);
   for (const id of ['train:squirrel', 'train:elephant', 'train:penguin', 'train:eagle', 'train:snake',
-    'haste', 'eye', 'treasure', 'heal', 'lucky', 'bounty', 'frost', 'hunter']) {
+    'haste', 'eye', 'treasure', 'heal', 'lucky', 'bounty', 'frost', 'hunter', 'edge', 'deep']) {
     assert.ok(CARDS[id], id);
     assert.ok(CARDS[id].icon && CARDS[id].name && CARDS[id].desc, id);
   }
@@ -143,6 +143,7 @@ test('현상금은 처치 보상 +4, 서리 바람은 몬스터 이동 -25%, 보
   assert.ok(Math.abs(runner.dist - 0.75) < 1e-9, String(runner.dist));
 
   const g2 = createGame(meadow);
+  g2.rng = () => 0.99; // 치명타 없이 (§141)
   g2.countdown = null;
   choose(g2, 'hunter');
   addTower(g2, 'squirrel', 5, 3);

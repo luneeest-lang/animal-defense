@@ -44,7 +44,7 @@ export function findTarget(tower, enemies, points, range = towerStats(tower.type
 }
 
 // stats: 강화·카드가 반영된 능력치 (기본은 강화 없는 능력치)
-// shot: 이번 한 발의 특성 옵션 { damageMult: 급소 배율, poisonStacks: 맹독 겹침 수 }
+// shot: 이번 한 발의 특성 옵션 { damageMult: 치명타 배율, poisonStacks: 맹독 겹침 수 }
 export function fire(tower, target, enemies, points, stats = towerStats(tower.type, tower.level), shot = {}) {
   const kind = TOWERS[tower.type].kind;
   const bossBonus = isBoss(target.type) ? (stats.bossMult ?? 1) * (stats.bossDamage ?? 1) : 1;

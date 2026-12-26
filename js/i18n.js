@@ -610,6 +610,7 @@ export const KO = {
   'stat.range': ({ value }) => `사거리 ${value}`,
   'stat.rangeAll': '사거리 맵 전체',
   'stat.speed': ({ value }) => `속도 ${value}/초`,
+  'stat.crit': ({ pct, mult }) => `치명타 ${pct}%(${mult}배)`,
   'stat.splash': ({ value }) => `범위 ${value}`,
   'stat.shots': ({ value }) => `여우불 ${value}개`,
   'stat.burn': ({ value }) => `불길 ${value}/초`,
@@ -1273,6 +1274,7 @@ export const EN = {
   'stat.range': ({ value }) => `Range ${value}`,
   'stat.rangeAll': 'Range: whole map',
   'stat.speed': ({ value }) => `Speed ${value}/s`,
+  'stat.crit': ({ pct, mult }) => `Crit ${pct}% (x${mult})`,
   'stat.splash': ({ value }) => `Splash ${value}`,
   'stat.shots': ({ value }) => `${value} foxfires`,
   'stat.burn': ({ value }) => `Burn ${value}/s`,
@@ -1407,6 +1409,8 @@ const EN_CARDS = {
   bounty: { name: 'Bounty', desc: () => `+${CARD_POWER.bounty} gold per kill` },
   frost: { name: 'Frost Wind', desc: () => `All monsters move ${pct(1 - CARD_POWER.frost)}% slower` },
   hunter: { name: 'Boss Hunter', desc: () => `+${pct(CARD_POWER.hunter)}% damage to bosses` },
+  edge: { name: 'Sharp Aim', desc: () => `All animals +${pct(CARD_POWER.edge)}% crit chance` },
+  deep: { name: 'Heavy Blow', desc: () => `All animals +${pct(CARD_POWER.deep)}% crit damage, +${pct(CARD_POWER.deepChance)}% crit chance` },
 };
 const EN_MISSIONS = {
   kill: ({ goal }) => `Defeat ${goal} monsters`,
