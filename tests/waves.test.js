@@ -6,16 +6,16 @@ import { buildWaves, spawnSchedule, isBossWave, BOSS_INTRO } from '../js/core/wa
 const waves = buildWaves();
 const count = (wave, type) => wave.groups.filter((g) => g.type === type).reduce((s, g) => s + g.count, 0);
 
-test('웨이브는 30개이고 번호는 1부터 30이다', () => {
-  assert.equal(waves.length, 30);
-  assert.deepEqual(waves.map((w) => w.number), Array.from({ length: 30 }, (_, i) => i + 1));
+test('웨이브는 40개이고 번호는 1부터 40이다', () => {
+  assert.equal(waves.length, 40);
+  assert.deepEqual(waves.map((w) => w.number), Array.from({ length: 40 }, (_, i) => i + 1));
 });
 
-test('5웨이브마다 서로 다른 보스가 1마리씩만 나온다 (마지막은 흑룡)', () => {
+test('5웨이브마다 서로 다른 보스가 1마리씩만 나온다 (35 두억시니, 마지막은 강철이)', () => {
   const bossWaves = waves.filter(isBossWave);
-  assert.deepEqual(bossWaves.map((w) => w.number), [5, 10, 15, 20, 25, 30]);
+  assert.deepEqual(bossWaves.map((w) => w.number), [5, 10, 15, 20, 25, 30, 35, 40]);
   assert.deepEqual(bossWaves.map((w) => w.groups.map((g) => [g.type, g.count])),
-    [[['boss', 1]], [['slimeKing', 1]], [['lich', 1]], [['lavaGolem', 1]], [['shadowWolf', 1]], [['dragon', 1]]]);
+    [[['boss', 1]], [['slimeKing', 1]], [['lich', 1]], [['lavaGolem', 1]], [['shadowWolf', 1]], [['dragon', 1]], [['duoksini', 1]], [['gangcheori', 1]]]);
   for (const w of bossWaves) assert.ok(ENEMIES[w.groups[0].type].boss);
 });
 

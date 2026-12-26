@@ -21,7 +21,7 @@ export const ENEMY_COLORS = {
   soldier: '#5fbf4a', runner: '#e0453a', tank: '#8d99a3', shield: '#eceff1',
   splitter: '#a85be0', mini: '#a85be0', boss: '#c8302a', golden: '#ffd23f', bat: '#7a4aa0', healer: '#3f9a52',
   slimeKing: '#5fd35a', lich: '#8a4fd0', lavaGolem: '#ff7a1a', shadowWolf: '#3a3a4a', dragon: '#2a2a36',
-  snowball: '#e8f2fb', frost: '#9fd8ff', changgwi: '#7fb8e0', jangsanbeom: '#f4f8fc', snowClone: '#f4f8fc',
+  snowball: '#e8f2fb', frost: '#9fd8ff', changgwi: '#7fb8e0', jangsanbeom: '#f4f8fc', snowClone: '#f4f8fc', duoksini: '#2f9a86', gangcheori: '#ff7a1a',
 };
 const GOLD = ['#ffd23f', '#fff3b0', '#ffb703'];
 // 발사체가 닿는 순간 튀는 파편: 다람쥐 도토리 껍질, 코끼리 물보라, 펭귄 얼음 조각, 독수리 금빛 섬광, 뱀 독 거품
@@ -34,7 +34,8 @@ const IMPACT = {
 };
 const RAINBOW = ['#ff5e5e', '#ffb03b', '#ffe94d', '#6bff8a', '#4fc3ff', '#b77dff'];
 // 보스 능력 문구
-const BOSS_FX = ['rage', 'split', 'summon', 'dash', 'roar', 'iceShell', 'blizzard', 'clones'];
+const BOSS_FX = ['rage', 'split', 'summon', 'dash', 'roar', 'iceShell', 'blizzard', 'clones', 'smash', 'drought'];
+const BIG_FX = new Set(['roar', 'blizzard', 'drought']);
 // 얼음 능력(§91)은 하늘색 고리
 const ICY = new Set(['iceShell', 'blizzard', 'clones']);
 
@@ -174,7 +175,22 @@ export function createEffects(rng = effectRng(Date.now())) {
           shake(1, now);
         }
       } else if (ev.type === 'bossSkill') {
-        const roar = ev.skill === 'roar' || ev.skill === 'blizzard';
+        const roar = BIG_FX.has(ev.skill);
+        // 내려찍기(§137): 맞은 자리에 큰 고리와 흙먼지
+        if (ev.target) {
+          add({ kind: 'ring', x: ev.target.x, y: ev.target.y, color: '#ff3b30', big: true, reach: 1.1, t: now, life: LIFE.ring * 1.6 });
+          burst(ev.target.x, ev.target.y, 18, ['#8a6a4a', '#d8c39a', '#ff9f43'], 2.4, 0.1, now);
+          add({ kind: 'text', x: Math.min(Math.max(ev.target.x, 1.5), center.x * 2 - 1.5), y: Math.max(ev.target.y - 0.4, TOP_TEXT_Y), text: t('fx.smash'), big: false, warn: true, t: now, life: LIFE.text });
+          shake(0.6, now);
+          return;
+        }
+        if (ev.skill === 'drought') {
+          add({ kind: 'text', x: center.x, y: center.y, text: t('fx.drought', { pct: Math.round((1 - ENEMIES.gangcheori.drought.rate) * 100) }), big: false, warn: true, t: now, life: LIFE.text * 1.4 });
+          add({ kind: 'ring', x: ev.x, y: ev.y, color: '#ff7a1a', big: true, reach: 4, t: now, life: LIFE.ring * 2 });
+          burst(ev.x, ev.y, 26, ['#ff7a1a', '#ffd23f', '#8a3a10'], 3, 0.1, now);
+          shake(0.6, now);
+          return;
+        }
         const icy = ICY.has(ev.skill);
         add({ kind: 'text', x: ev.x, y: Math.max(ev.y, TOP_TEXT_Y), text: BOSS_FX.includes(ev.skill) ? t(`fx.${ev.skill}`) : '!', big: roar, warn: !icy, t: now, life: LIFE.text });
         add({ kind: 'ring', x: ev.x, y: ev.y, color: icy ? '#7fd0ff' : roar ? '#ff3b30' : '#ff9f43', big: roar, reach: roar ? 2.5 : 0.8, t: now, life: LIFE.ring });

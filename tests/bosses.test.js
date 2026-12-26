@@ -108,3 +108,62 @@ test('초급에서는 보스 능력이 없다', () => {
   assert.ok(Math.abs((golem.maxHp - golem.hp) - 100) < 1e-9);
   assert.ok(boss);
 });
+
+test('두억시니 (내려찍기): 8초마다 어디에 있든 가장 센 하나를 4초 기절시킨다', () => {
+  const g = createGame(normal);
+  g.countdown = null;
+  const weak = addTower(g, 'squirrel', 4, 2);
+  const strong = addTower(g, 'squirrel', 14, 7);
+  strong.level = 3;
+  const b = spawnEnemy(g, 'duoksini', 1, 2);
+  b.speedMult = 0;
+  step(g, 7.9);
+  assert.ok(!(strong.stunUntil > g.time));
+  step(g, 0.2);
+  assert.ok(strong.stunUntil > g.time && !(weak.stunUntil > g.time), '센 정령만 기절');
+  const ev = g.events.find((e) => e.type === 'bossSkill' && e.skill === 'smash');
+  assert.deepEqual(ev.target, { x: 14.5, y: 7.5 });
+  step(g, 3.7);
+  assert.ok(strong.stunUntil > g.time);
+  step(g, 0.3);
+  assert.ok(!(strong.stunUntil > g.time), '4초 뒤 풀린다');
+  // 신수가 있으면 각성 정령보다 신수를 고른다
+  const m = { ...strong, id: 999, type: 'phoenix', mythic: true, level: 0, stars: 0, col: 6, row: 4, stunUntil: 0 };
+  g.towers.push(m);
+  step(g, 4.2);
+  assert.ok(m.stunUntil > g.time);
+});
+
+test('두억시니: 정령이 하나도 없어도 오류 없이 지나간다', () => {
+  const { g } = withBoss(normal, 'duoksini', 0);
+  step(g, 9);
+  assert.ok(!g.events.some((e) => e.skill === 'smash'));
+});
+
+test('강철이 (가뭄): 10초마다 4초 동안 모두의 공격이 30% 느리고, 체력 절반부터 1.3배 빠르다', () => {
+  const g = createGame(normal);
+  g.countdown = null;
+  const t = addTower(g, 'squirrel', 4, 2);
+  const b = spawnEnemy(g, 'gangcheori', 1, 0);
+  b.speedMult = 0;
+  step(g, 10.05);
+  assert.ok(g.events.some((e) => e.skill === 'drought'));
+  assert.ok(g.drought.until > g.time);
+  g.enemies = []; // 과녁이 없을 때 쿨다운이 도는 빠르기로 잰다
+  t.cooldown = 5;
+  step(g, 1);
+  assert.ok(Math.abs(t.cooldown - 4.3) < 1e-6, String(t.cooldown));
+  g.time = g.drought.until;
+  t.cooldown = 5;
+  step(g, 1);
+  assert.ok(Math.abs(t.cooldown - 4) < 1e-6, '끝나면 제 빠르기');
+  const h = withBoss(normal, 'gangcheori', 0);
+  h.boss.hp = h.boss.maxHp * 0.49;
+  step(h.g, 0.05);
+  assert.equal(h.boss.abilitySpeed, 1.3);
+  assert.equal(h.g.events.filter((e) => e.skill === 'rage').length, 1);
+});
+
+test('초급에서는 두억시니·강철이도 능력이 없다', () => {
+  for (const id of ['duoksini', 'gangcheori']) assert.equal(withBoss(easy, id).boss.skill, undefined);
+});

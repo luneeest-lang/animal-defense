@@ -6,6 +6,7 @@ import { attInfo } from './attendance.js';
 import { addCards } from './dex.js';
 import { TOWERS } from '../data/towers.js';
 import { MYTHICS } from '../data/mythics.js';
+import { adFree } from './paid.js';
 
 export const AD = {
   continueLives: 5, // ② 졌을 때 이어하면 생명
@@ -62,8 +63,8 @@ export function useAttDouble(save, today, rng = Math.random) {
 // ① 결과 2배: 이번 판에 받은 엽전만큼 한 번 더 (한 판에 한 번은 화면이 지킨다)
 export const doubleCoins = (save, total) => addCoinsTo(save, Math.max(0, Math.floor(total)));
 
-// ⑤ 3배속: 남은 시간(ms). 휴대폰 시계를 돌려도 한 번 몫(20분)보다 길어지지 않는다
-export const fastLeft = (save, now = Date.now()) => Math.min(Math.max(cleanAds(save.ads).fast - now, 0), SPEED.fastMin * 60_000);
+// ⑤ 3배속: 남은 시간(ms). 광고 제거(§137)를 샀으면 끝이 없다. 휴대폰 시계를 돌려도 한 번 몫(20분)보다 길어지지 않는다
+export const fastLeft = (save, now = Date.now()) => (adFree(save) ? Infinity : Math.min(Math.max(cleanAds(save.ads).fast - now, 0), SPEED.fastMin * 60_000));
 export const useFastAd = (save, now = Date.now()) => ({ ...save, ads: { ...cleanAds(save.ads), fast: now + SPEED.fastMin * 60_000 } });
 export const speedOf = (save, on, now = Date.now()) => (on && fastLeft(save, now) > 0 ? SPEED.fast : SPEED.base);
 

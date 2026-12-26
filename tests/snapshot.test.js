@@ -83,7 +83,7 @@ test('망가지거나 이상한 저장은 되살리지 않는다', () => {
   const good = snapshotGame(midGame());
   const bad = [
     null, 42, 'x', {}, { ...good, version: 9 }, { ...good, mapId: 'nope' }, { ...good, gold: 'many' },
-    { ...good, lives: 0 }, { ...good, waveNumber: 30 }, { ...good, towers: [{ type: 'dragon', level: 0, col: 0, row: 0, invested: 0 }] },
+    { ...good, lives: 0 }, { ...good, waveNumber: 40 }, { ...good, towers: [{ type: 'dragon', level: 0, col: 0, row: 0, invested: 0 }] },
     { ...good, towers: [good.towers[0], { ...good.towers[1], col: good.towers[0].col, row: good.towers[0].row }] },
     { ...good, cardChoices: ['nope', 'eye', 'heal'] },
   ];
@@ -123,4 +123,12 @@ test('미션·황금 몬스터 일정과 진행도 저장되고, 예전 저장(�
   assert.ok(r2);
   assert.equal(r2.mission, null);
   assert.equal(r2.schedule.golden.length, 1);
+});
+
+test('30웨이브 시절에 멈춘 판도 그대로 이어지고, 이제 40웨이브까지 간다', () => {
+  const g = midGame();
+  Object.assign(g, { waveNumber: 28, clearedWave: 28 });
+  const r = restoreGame(JSON.parse(JSON.stringify(snapshotGame(g))));
+  assert.equal(r.waveNumber, 28);
+  assert.equal(r.waves.length, 40);
 });

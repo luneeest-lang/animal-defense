@@ -45,11 +45,11 @@ test('정령 단계 칸: 5종×4단계 = 20칸, 판에서 처음 만든 단계�
   assert.ok(stageOpen(s2, lucky.type, 3));
 });
 
-test('요괴 별: 보통 10·100·1000마리, 보스·금두꺼비는 1·10·50마리, 모두 60개', () => {
+test('요괴 별: 보통 10·100·1000마리, 보스·금두꺼비는 1·10·50마리, 모두 66개', () => {
   assert.deepEqual(starGoals('soldier'), [10, 100, 1000]);
   assert.deepEqual(starGoals('boss'), [1, 10, 50]);
   assert.deepEqual(starGoals('golden'), [1, 10, 50]);
-  assert.equal(DEX_ENEMIES.length * 3, 60);
+  assert.equal(DEX_ENEMIES.length * 3, 66);
   const s = kills({ soldier: 150, boss: 1 });
   assert.deepEqual(starInfo(s, 'soldier'), { have: 150, claimed: 0, reached: 2, next: 10, ready: true });
   assert.equal(starReadyCount(s), 3);

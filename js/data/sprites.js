@@ -26,6 +26,8 @@ export const ENEMY_LOOK = {
   frost: { sprite: 'frost', size: 0.9 },
   changgwi: { sprite: 'changgwi', size: 1.5 },
   jangsanbeom: { sprite: 'jangsanbeom', size: 2.0 },
+  duoksini: { sprite: 'duoksini', size: 2.0 },
+  gangcheori: { sprite: 'gangcheori', size: 2.3 },
   snowClone: { sprite: 'jangsanbeom', size: 1.0 },
 };
 

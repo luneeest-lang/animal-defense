@@ -40,7 +40,7 @@ export function soundsFor(events) {
     else if (ev.type === 'mythicShot') { if (!ev.chain) out.push(`hit_${ev.mythic}`); }
     else if (ev.type === 'death') out.push(ev.enemy === 'golden' ? 'jackpot' : BOSSES.has(ev.enemy) ? 'bossDeath' : 'pop');
     else if (ev.type === 'leak') out.push('suck');
-    else if (ev.type === 'bossSkill') out.push(ev.skill === 'roar' || ev.skill === 'blizzard' ? 'roar' : 'skill');
+    else if (ev.type === 'bossSkill') out.push(BIG_ROAR.has(ev.skill) ? 'roar' : 'skill');
     else if (ev.type === 'chill') out.push('stun');
     else if (ev.type === 'skill') out.push(`sk_${ev.mythic}`);
     else if (ev.type === 'skillHit' && ev.mythic === 'girin') out.push('zap');
@@ -54,7 +54,8 @@ export function soundsFor(events) {
   }
   return out;
 }
-const BOSSES = new Set(['boss', 'slimeKing', 'lich', 'lavaGolem', 'shadowWolf', 'dragon', 'changgwi', 'jangsanbeom']);
+const BIG_ROAR = new Set(['roar', 'blizzard', 'smash', 'drought']);
+const BOSSES = new Set(['boss', 'slimeKing', 'lich', 'lavaGolem', 'shadowWolf', 'dragon', 'changgwi', 'jangsanbeom', 'duoksini', 'gangcheori']);
 
 // 같은 소리가 너무 촘촘히 겹치지 않게 하는 최소 간격(초)
 const GAP = { pop: 0.05, suck: 0.12, quake: 0.5, stun: 0.25, skill: 0.3, zap: 0.08 };

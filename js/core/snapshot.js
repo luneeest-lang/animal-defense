@@ -109,7 +109,7 @@ export function restoreGame(snap, { dex = {} } = {}) {
   const map = base && withLayout(base, snap.layout);
   if (!map) return null;
   const { gold, lives, waveNumber, clearedWave, summons, upgrades, mods, cardsTaken, cardChoices } = snap;
-  // 무한 모드(예전 저장에는 없는 필드)는 30웨이브를 넘어서도 이어할 수 있다
+  // 무한 모드(예전 저장에는 없는 필드)는 40웨이브를 넘어서도 이어할 수 있다
   const endless = snap.endless === true;
   // 오늘의 도전(§81): 날짜와 규칙이 맞아야 하고 20웨이브까지
   const daily = snap.daily ?? null;

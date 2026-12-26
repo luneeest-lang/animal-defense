@@ -17,6 +17,7 @@ docs/art-bible.md 8절에 따라 새 그림마다 만든 방법을 남긴다.
 | 요괴 7종 | js/data/minhwaSprites.js (enemies) | AI 도트 시트 2장 → 남색 테두리, 걷기 두 프레임. 원본 tools/art/src/yokai-*.jpg | 2026-12-01 |
 | 보스 요괴 6종 | js/data/minhwaSprites.js (enemies) | AI 도트 시트 2장. 원본 tools/art/src/boss-*.jpg | 2026-12-01 |
 | 설산 요괴 4종 (눈덩이 요괴·서리 귀신·창귀·장산범) | js/data/minhwaSprites.js (enemies) | AI 도트 시트 1장(Figma 이미지 생성, gpt-image-2.5-flare, 256px 미리보기) → build_minhwa.py, 남색 테두리. 원본 tools/art/src/snow-yokai.jpg. 장산범 분신은 같은 그림을 작게 씀 | 2026-12-16 |
+| 40웨이브 보스 2종 (두억시니·강철이) | js/data/minhwaSprites.js (enemies) | AI 도트 시트 1장(Figma 이미지 생성, 256px 미리보기) → build_minhwa.py에서 48x48, 남색 테두리. 눈과 엄니 색은 스크립트(TOUCH)로 다시 찍음. 원본 tools/art/src/boss-duoksini-gangcheori.jpg | 2026-12-26 |
 
 - 원본 미리보기는 Figma가 돌려준 256px 그림이다(고해상도 원본은 Figma 파일 "쪼꼬미 신수단 AI 밑그림 시험"에 있다).
 - 이전 그림(js/data/animals.js 등)은 손으로 그린 도트다.

@@ -25,7 +25,7 @@ import { attInfo } from '../core/attendance.js';
 import { questInfo, questReadyCount } from '../core/quests.js';
 import { QUEST_POINT } from '../data/quests.js';
 import { dealInfo, giftReady, rollLeft } from '../core/deals.js';
-import { PAID, cleanBuys, firstDouble, passInfo } from '../core/paid.js';
+import { PAID, adFree, cleanBuys, firstDouble, passInfo } from '../core/paid.js';
 import { adsToday, SPEED } from '../core/ads.js';
 import { KEY, DIA, DIA_PACKS, keysNow, keyAdsLeft, shortNum, cleanName, NAME_MAX } from '../core/wallet.js';
 import { setRich, iconize, iconHTML, richText } from './icons.js';
@@ -526,7 +526,7 @@ export function createHud(root, handlers) {
     el.btnAttClaim.disabled = !info.ready;
     // 오늘 받은 뒤 광고로 한 번 더(§103)
     el.btnAttAd.hidden = info.ready || !info.last || !adsToday(attSave, attToday).attDouble;
-    setText(el.btnAttAd, t('ad.att'));
+    setText(el.btnAttAd, t(adKey('ad.att')));
     el.btnAttAd.disabled = false;
   }
   function openAtt() {
@@ -1078,7 +1078,7 @@ export function createHud(root, handlers) {
     setText(el.keyTitle, t(keyShort && k.n < KEY.cost ? 'key.short' : 'key.title'));
     setRich(el.keyNow, `${t('key.now', { n: k.n, max: k.max, cost: KEY.cost })}\n${k.next ? t('key.next', { time: mmss(k.next) }) : t('key.full')}`);
     const left = keyAdsLeft(walletSave, today());
-    setRich(el.btnKeyAd, left ? t('key.ad', { n: KEY.adGive, left }) : t('key.adDone'));
+    setRich(el.btnKeyAd, left ? t(adKey('key.ad'), { n: KEY.adGive, left }) : t(adKey('key.adDone')));
     el.btnKeyAd.disabled = !left || k.n >= k.max || el.btnKeyAd.dataset.busy === '1';
     setRich(el.btnKeyFill, t('key.fill', { n: DIA.fill }));
     el.btnKeyFill.disabled = k.n >= k.max;
@@ -1214,7 +1214,9 @@ export function createHud(root, handlers) {
     d.append(b);
     return d;
   }
-  // 추천(§119): 스타터 묶음, 월 회원, 오늘의 상점 6칸, 새로고침(§128)
+  // 광고 제거(§137)를 샀으면 '광고 보고'가 없는 글로
+  const adKey = (key) => (handlers.adFree?.() ? `${key}.free` : key);
+  // 추천(§119): 스타터 묶음, 월 회원, 광고 제거(§137), 오늘의 상점 6칸, 새로고침(§128)
   function shopBest() {
     const day = today();
     const out = [];
@@ -1227,6 +1229,9 @@ export function createHud(root, handlers) {
     out.push(shopBanner({ cls: 'pass', art: shopIco('dia'), title: t('paid.pass'), id: 'btn-buy-pass', kind: pass.on ? 'passday' : 'pass', off: pass.on && !pass.ready,
       go: pass.on ? t(pass.ready ? 'ach.claim' : 'deal.got') : PAID.pass.price,
       sub: `<small>${pass.on ? t('paid.passLeft', { n: pass.left }) : t('paid.passNow', { dia: PAID.pass.dia })}<br>${t('paid.passDay', { days: PAID.pass.days, gift: `<span class="nw">💎${PAID.pass.dayDia} + 🔑${PAID.pass.dayKeys}</span>` })}</small>` }));
+    if (!adFree(shopSave)) {
+      out.push(shopBanner({ cls: 'noads', art: shopIco('tv'), title: t('paid.noAds'), flag: t('paid.once'), id: 'btn-buy-noads', kind: 'noAds', go: PAID.noAds.price, sub: `<small>${t('paid.noAdsDesc')}</small>` }));
+    }
     const head = shopHead(t('deal.title'), `⏱ ${t('deal.left', { time: timeLeft() })}`);
     head.classList.add('deal-head');
     out.push(head);
@@ -1238,7 +1243,7 @@ export function createHud(root, handlers) {
       return shopItem({ ...common, art: dexPic(x.id), name: t('shop.card', { name: nameOf(x.id) }), desc: t('deal.n', { n: x.n }), state: got });
     }));
     const left = rollLeft(shopSave, day);
-    out.push(shopBanner({ cls: 'roll', art: shopIco('tv'), title: t('deal.roll'), id: 'btn-shop-roll', kind: 'roll', off: !left, go: t('ad.watch'),
+    out.push(shopBanner({ cls: 'roll', art: shopIco('tv'), title: t(adKey('deal.roll')), id: 'btn-shop-roll', kind: 'roll', off: !left, go: t(adKey('ad.watch')),
       sub: `<small>${left ? t('deal.rollLeft', { left }) : t('deal.rollDone')}</small>` }));
     return out;
   }
@@ -1368,7 +1373,7 @@ export function createHud(root, handlers) {
       b.type = 'button';
       b.id = 'btn-ad-double';
       b.className = 'btn ad-btn';
-      setText(b, t('ad.double', { n: coins.total }));
+      setText(b, t(adKey('ad.double'), { n: coins.total }));
       b.addEventListener('click', () => { b.disabled = true; handlers.onAdDouble?.(); });
       el.resultCoins.append(b);
     }
@@ -1476,7 +1481,7 @@ export function createHud(root, handlers) {
           + `<span class="sub">${locked ? t('menu.lockedShort') : rec ? t('menu.best', { wave: rec.bestWave, max: WAVE_COUNT }) : t('menu.new')}</span>`);
         b.addEventListener('click', () => handlers.onStartMap(map.id));
         slide.append(b);
-        // 무한 모드: 그 맵을 30웨이브까지 한 번 깨면(별이 있으면) 카드 위에 버튼이 생긴다
+        // 무한 모드: 그 맵을 40웨이브까지 한 번 깨면(별이 있으면) 카드 위에 버튼이 생긴다
         if (!locked && rec?.stars) {
           const e = document.createElement('button');
           e.type = 'button';
@@ -1589,7 +1594,8 @@ export function createHud(root, handlers) {
       el.btnDiaContinue.disabled = false;
       el.btnAdContinue.hidden = mode !== 'ad';
       el.btnDiaContinue.hidden = mode !== 'dia';
-      setText(el.continueText, mode === 'dia' ? t('dia.contText', { n: DIA2.contLives }) : t('ad.continueText'));
+      setText(el.continueText, mode === 'dia' ? t('dia.contText', { n: DIA2.contLives }) : t(adKey('ad.continueText')));
+      setText(el.btnAdContinue, t(adKey('ad.continue')));
       setRich(el.btnDiaContinue, t('dia.cont', { cost: DIA2.cont, have: save?.dia ?? 0 }));
       setText(el.continueMsg, msg);
     },
@@ -1677,7 +1683,7 @@ export function createHud(root, handlers) {
       setText(waveBonus, wb.enabled ? `+${wb.left}🪙` : '');
       // 배속(§116): 아래 꼬리표에 광고로 받은 남은 시간, 없으면 광고로 3x
       setText(el.speedNow, `${ui.speed}x`);
-      setText(el.speedTag, ui.fastLeft > 0 ? mmss(ui.fastLeft) : `📺${SPEED.fast}x`);
+      setText(el.speedTag, ui.fastLeft === Infinity ? `${SPEED.fast}x` : ui.fastLeft > 0 ? mmss(ui.fastLeft) : `📺${SPEED.fast}x`);
       el.btnSpeed.classList.toggle('fast', ui.speed === SPEED.fast);
       // 소리 스위치(일시정지 창): 켜짐·꺼짐
       paintSound(ui);

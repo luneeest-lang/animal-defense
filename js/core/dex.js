@@ -2,7 +2,7 @@ import { TOWERS } from '../data/towers.js';
 import { MYTHICS } from '../data/mythics.js';
 import { MAPS } from '../data/maps.js';
 
-// 도감(§99): 보통 판 30웨이브를 깨면 동물 카드(흔함)와 신화 카드(드묾)를 받는다.
+// 도감(§99): 보통 판 40웨이브를 깨면 동물 카드(흔함)와 신화 카드(드묾)를 받는다.
 // 카드가 모여도 저절로 오르지 않는다. 도감 창에서 '레벨 업'을 누르면 카드와 엽전을 쓰고 1레벨 오른다.
 // 레벨 1마다 그 동물·신화의 피해가 2%씩 영구히 오른다(최대 30레벨, +60%).
 // 저장: save.dex { id: 레벨 }, save.collection { id: 가진(아직 안 쓴) 카드 장수 }

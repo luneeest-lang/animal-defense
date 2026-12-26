@@ -15,7 +15,7 @@ test('저장 키와 기본값', () => {
     daily: { last: null, streak: 0 }, att: { last: null, total: 0 }, ads: { day: null, att: false, fast: 0 },
     keys: { n: 50, t: 0, day: null, ad: 0 }, dia: 0, name: '', title: null, stages: {}, ystars: {}, dexMs: 0, frames: [], frame: null, titles: [], keyUp: false, skins: [], skin: {},
     quest: { day: { key: null, prog: [0, 0, 0, 0, 0], got: 0, ch: 0 }, week: { key: null, prog: [0, 0, 0, 0, 0], got: 0, ch: 0 } },
-    xp: 0, deal: { day: null, got: 0, roll: 0 }, buys: { starter: false, first: [], pass: null, got: null },
+    xp: 0, deal: { day: null, got: 0, roll: 0 }, buys: { starter: false, first: [], pass: null, got: null, noAds: false },
   });
   assert.deepEqual(loadSave(fakeStore(null)), defaultSave());
 });
@@ -29,7 +29,7 @@ test('깨지거나 엉뚱한 저장 데이터는 기본값으로 시작한다', 
 test('범위를 벗어난 값은 보정한다', () => {
   const save = loadSave(fakeStore('{"version":1,"unlocked":99,"records":{"meadow":{"bestWave":999,"stars":9},"nope":{"bestWave":3,"stars":1}}}'));
   assert.equal(save.unlocked, 4);
-  assert.deepEqual(save.records, { meadow: { bestWave: 30, stars: 3 } });
+  assert.deepEqual(save.records, { meadow: { bestWave: 40, stars: 3 } });
   assert.equal(loadSave(fakeStore('{"version":1,"unlocked":-4,"records":{}}')).unlocked, 1);
 });
 

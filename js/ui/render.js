@@ -622,6 +622,14 @@ export function createRenderer(canvas) {
     ctx.restore();
   }
 
+  // 강철이의 가뭄(§137): 도는 동안 바닥이 메마른 빛으로
+  function drawDrought(cell, map) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(255, 120, 20, 0.16)';
+    ctx.fillRect(-cell, -cell, cell * (map.cols + 2), cell * (map.rows + 2));
+    ctx.restore();
+  }
+
   function drawBoard(game, cell, now) {
     const { map } = game;
     const path = pathCells(map);
@@ -2017,6 +2025,7 @@ export function createRenderer(canvas) {
     const sky = skyTint(game.waveNumber);
     drawAmbientLow(game.map, cell, now);
     drawLighting(sky);
+    if (game.drought?.until > game.time) drawDrought(cell, game.map);
     drawZones(game, cell, now);
     drawSkillDim(now);
     for (const t of game.towers) {

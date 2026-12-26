@@ -60,7 +60,7 @@ test('민화 그림이 모든 동물(4단계)·신수·몬스터에 있다', () 
   for (const sprite of new Set(Object.values(ENEMY_LOOK).map((l) => l.sprite))) {
     const e = M.enemies[sprite];
     assert.ok(e, `몬스터 ${sprite}`);
-    e.frames.forEach((rows, i) => check(rows, 32, e.palette, `${sprite} ${i}`));
+    e.frames.forEach((rows, i) => check(rows, ['duoksini', 'gangcheori'].includes(sprite) ? 48 : 32, e.palette, `${sprite} ${i}`, ['duoksini', 'gangcheori'].includes(sprite) ? 24 : 16));
     assert.equal(e.palette.K, '#1c2140');
   }
 });

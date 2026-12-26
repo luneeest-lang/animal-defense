@@ -10,7 +10,7 @@ test('모든 적 종류에 그림과 크기가 정해져 있다', () => {
     assert.ok(look, `${type} look missing`);
     // 설산(§91) 요괴처럼 민화 그림만 있는 종류도 있다
     assert.ok(SPRITES[look.sprite] || MINHWA_SPRITES.enemies[look.sprite], `${type} sprite ${look.sprite} missing`);
-    assert.ok(look.size > 0 && look.size <= 2, `${type} size ${look.size}`);
+    assert.ok(look.size > 0 && look.size <= 2.3, `${type} size ${look.size}`);
   }
 });
 

@@ -94,4 +94,4 @@ export const ACH_CHESTS = [{ points: 100, coins: 75 }, { points: 200, coins: 150
 
 // 요괴 도감에 싣는 요괴 순서 (처치 수를 센다)
 export const DEX_ENEMIES = ['soldier', 'runner', 'tank', 'shield', 'splitter', 'mini', 'bat', 'healer', 'golden', 'snowball', 'frost',
-  'boss', 'slimeKing', 'lich', 'lavaGolem', 'shadowWolf', 'dragon', 'changgwi', 'jangsanbeom', 'snowClone'];
+  'boss', 'slimeKing', 'lich', 'lavaGolem', 'shadowWolf', 'dragon', 'changgwi', 'jangsanbeom', 'snowClone', 'duoksini', 'gangcheori'];

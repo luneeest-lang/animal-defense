@@ -40,12 +40,12 @@ test('설산은 네 번째 맵(최상급)이고 보스 능력을 쓴다', () => 
 
 test('다른 맵 웨이브는 예전과 똑같다 (맵을 넘겨도)', () => {
   for (const m of MAPS.slice(0, 3)) assert.deepEqual(buildWaves(m), buildWaves());
-  for (const n of [31, 35, 40]) assert.deepEqual(waveAt(n, MAPS[1]), waveAt(n));
+  for (const n of [41, 45, 50]) assert.deepEqual(waveAt(n, MAPS[1]), waveAt(n));
 });
 
-test('설산 15·30웨이브 보스는 창귀·장산범, 나머지 보스는 그대로', () => {
+test('설산 15·40웨이브 보스는 창귀·장산범, 나머지 보스는 그대로', () => {
   const bosses = buildWaves(snow).filter(isBossWave).map((w) => w.groups[0].type);
-  assert.deepEqual(bosses, ['boss', 'slimeKing', 'changgwi', 'lavaGolem', 'shadowWolf', 'jangsanbeom']);
+  assert.deepEqual(bosses, ['boss', 'slimeKing', 'changgwi', 'lavaGolem', 'shadowWolf', 'dragon', 'duoksini', 'jangsanbeom']);
   for (const id of ['changgwi', 'jangsanbeom']) assert.ok(ENEMIES[id].boss && ENEMIES[id].name && ENEMIES[id].skill, id);
 });
 
@@ -63,9 +63,9 @@ test('설산 눈덩이 요괴는 3웨이브부터, 서리 귀신은 8웨이브�
 });
 
 test('설산 무한 모드도 설산 보스·몬스터를 쓴다', () => {
-  assert.equal(waveAt(45, snow).groups[0].type, 'changgwi');
-  assert.ok(count(waveAt(33, snow), 'snowball') > 0);
-  assert.ok(count(waveAt(33, snow), 'frost') > 0);
+  assert.equal(waveAt(55, snow).groups[0].type, 'changgwi');
+  assert.ok(count(waveAt(43, snow), 'snowball') > 0);
+  assert.ok(count(waveAt(43, snow), 'frost') > 0);
   for (let n = 1; n <= WAVE_COUNT; n++) assert.deepEqual(waveAt(n, snow), buildWaves(snow)[n - 1]);
   const g = createGame(withLayout(snow, 0), undefined, { endless: true });
   assert.equal(g.waves[14].groups[0].type, 'changgwi');

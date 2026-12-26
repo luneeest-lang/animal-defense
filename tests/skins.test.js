@@ -62,3 +62,7 @@ test('겉모습은 저장·저장 코드·두 기기 합치기에 남는다', ()
   const m = mergeSaves(defaultSave(), a);
   assert.deepEqual([m.skins, wornSkins(m)], [[id], { [def.mythic]: id }]);
 });
+
+test('겉모습 값은 모두 같다 (§137)', () => {
+  assert.deepEqual([...new Set(Object.values(SKINS).map((s) => s.price))], [400]);
+});

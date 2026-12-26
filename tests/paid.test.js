@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PAID, cleanBuys, defaultBuys, mergeBuys, grantPurchase, passInfo, claimPass, firstDouble } from '../js/core/paid.js';
+import { PAID, cleanBuys, defaultBuys, mergeBuys, grantPurchase, passInfo, claimPass, firstDouble, adFree } from '../js/core/paid.js';
 import { DIA_PACKS, keysNow } from '../js/core/wallet.js';
 import { defaultSave } from '../js/storage.js';
 
@@ -42,7 +42,18 @@ test('월 회원: 바로 300, 30일 동안 하루 한 번, 다시 사면 이어 
 
 test('기록 정리와 합치기', () => {
   assert.deepEqual(cleanBuys(null), defaultBuys());
-  assert.deepEqual(cleanBuys({ starter: 1, first: ['dia_60', 'x'], pass: 'no', got: D }), { starter: false, first: ['dia_60'], pass: null, got: D });
+  assert.deepEqual(cleanBuys({ starter: 1, first: ['dia_60', 'x'], pass: 'no', got: D }), { starter: false, first: ['dia_60'], pass: null, got: D, noAds: false });
   assert.deepEqual(mergeBuys({ starter: true, first: ['dia_60'], pass: D, got: null }, { starter: false, first: ['dia_330'], pass: '2027-01-01', got: D }),
-    { starter: true, first: ['dia_60', 'dia_330'], pass: '2027-01-01', got: D });
+    { starter: true, first: ['dia_60', 'dia_330'], pass: '2027-01-01', got: D, noAds: false });
+});
+
+test('광고 제거(§137): 9,900원, 한 번 사면 계속. 두 기기를 합쳐도 남는다', () => {
+  assert.equal(PAID.noAds.price, '₩9,900');
+  assert.equal(adFree(defaultSave()), false);
+  const s = grantPurchase(defaultSave(), 'noAds', D);
+  assert.equal(adFree(s), true);
+  assert.equal(grantPurchase(s, 'noAds', D), null, '두 번은 못 산다');
+  assert.equal(adFree({ buys: mergeBuys(defaultBuys(), s.buys) }), true);
+  assert.equal(adFree({ buys: cleanBuys({ noAds: 'yes' }) }), false);
+  assert.equal(adFree(grantPurchase(s, 'pass', D)), true, '다른 것을 사도 그대로');
 });

@@ -20,7 +20,7 @@ import { evaluate as evaluateAchievements, claim as claimAchievement, claimChest
 import { claimAtt } from './core/attendance.js';
 import { runStats, addQuestRun, touchVisit, claimQuest, claimQuestChest, claimAllQuest } from './core/quests.js';
 import { buyDeal, rollDeal } from './core/deals.js';
-import { claimPass, PAID } from './core/paid.js';
+import { claimPass, PAID, adFree } from './core/paid.js';
 import { useAttDouble, doubleCoins, canContinue, continueGame, SPEED, fastLeft, useFastAd, speedOf } from './core/ads.js';
 import { gainXp } from './core/account.js';
 import { createAds } from './ui/ads.js';
@@ -174,6 +174,8 @@ const firstView = createFirstView(document, {
 });
 
 // 보상형 광고(§103): 앱이면 AdMob, CrazyGames면 그 광고, 그 밖은 시험 광고
+// 광고 제거(§137)를 샀으면 광고 없이 바로 보상
+const watchAd = async () => adFree(save) || ads.showRewarded();
 const ads = createAds({
   sdk: platform,
   root: document.getElementById('app'),
@@ -257,7 +259,7 @@ const hud = createHud(document.getElementById('app'), {
   // 상점: kind는 card·boost·disc. 무늬는 가진 것이면 고르기
   onShop: (kind, id) => {
     // §107 다이아 탭: 결제는 앱(스토어 결제 연결 뒤)에서만
-    if (['diapack', 'starter', 'pass'].includes(kind)) { hud.refreshShop(save, t('dia.appOnly')); return; }
+    if (['diapack', 'starter', 'pass', 'noAds'].includes(kind)) { hud.refreshShop(save, t('dia.appOnly')); return; }
     if (kind === 'diafill' || kind === 'diacoins' || kind === 'diabox') { spendDia(kind); return; }
     if (['frame', 'dtitle', 'diapick', 'keyup', 'skin'].includes(kind)) { spendDia2(kind, id); return; }
     // §119 오늘의 상점 한 칸, 월 회원 하루 보상
@@ -314,6 +316,7 @@ const hud = createHud(document.getElementById('app'), {
     else startDaily();
   },
   // 배속(§116): 광고 시간이 남았으면 1.5x ↔ 3x, 없으면 광고를 볼지 묻는다. 묻고 보는 동안 게임은 멈춘다
+  adFree: () => adFree(save),
   onSpeed: async () => {
     if (fastLeft(save) > 0) { ui.fast = !ui.fast; return; }
     if (ui.asking || !game) return;
@@ -321,7 +324,7 @@ const hud = createHud(document.getElementById('app'), {
     const text = t('speed.ask', { x: SPEED.fast, min: SPEED.fastMin });
     let message = text;
     while (await askConfirm(message, t('speed.go'))) {
-      if (await ads.showRewarded()) {
+      if (await watchAd()) {
         save = useFastAd(save);
         hud.showSaveWarning(!writeSave(store, save));
         ui.fast = true;
@@ -415,7 +418,7 @@ const hud = createHud(document.getElementById('app'), {
   // 보상형 광고(§103)
   onAdDouble: async () => {
     if (!resultCoins || resultCoins.doubled) return;
-    if (!(await ads.showRewarded())) { hud.refreshResultCoins(resultCoins, true); return; }
+    if (!(await watchAd())) { hud.refreshResultCoins(resultCoins, true); return; }
     save = doubleCoins(save, resultCoins.total);
     hud.showSaveWarning(!writeSave(store, save));
     sound.play('coin');
@@ -424,7 +427,7 @@ const hud = createHud(document.getElementById('app'), {
   },
   onAdContinue: async (watch) => {
     if (!continueAsk || !game) return;
-    if (watch && (await ads.showRewarded()) && continueGame(game)) {
+    if (watch && (await watchAd()) && continueGame(game)) {
       continueAsk = false;
       hud.showContinue(false);
       sound.play('coin');
@@ -446,7 +449,7 @@ const hud = createHud(document.getElementById('app'), {
     sound.play('coin');
   },
   onAdAtt: async (today) => {
-    if (!(await ads.showRewarded())) { hud.refreshAtt(save, null); return; }
+    if (!(await watchAd())) { hud.refreshAtt(save, null); return; }
     const r = useAttDouble(save, today ?? new Date().toLocaleDateString('sv-SE'));
     if (!r) { hud.refreshAtt(save, null); return; }
     save = r.save;
@@ -456,14 +459,14 @@ const hud = createHud(document.getElementById('app'), {
   },
   // §128 광고 보고 오늘의 상점 새로고침 (하루 5번)
   onShopRoll: async () => {
-    if (!(await ads.showRewarded())) { hud.refreshShop(save, t('ad.fail')); return; }
+    if (!(await watchAd())) { hud.refreshShop(save, t('ad.fail')); return; }
     const next = rollDeal(save, todayStr());
     if (next) keepSave(next);
     hud.refreshShop(save, next ? t('deal.rolled') : '');
   },
   // §107 열쇠: 광고 +10(하루 3번), 다이아 30으로 가득
   onKeyAd: async (today) => {
-    if (!(await ads.showRewarded())) { hud.refreshWallet(save, t('ad.fail')); return; }
+    if (!(await watchAd())) { hud.refreshWallet(save, t('ad.fail')); return; }
     const next = adKeys(save, today ?? todayStr());
     if (!next) { hud.refreshWallet(save, ''); return; }
     save = next;
@@ -810,7 +813,7 @@ function finish() {
   const prevBest = save.records[mapId]?.endlessBest ?? 0;
   const prevStars = save.records[mapId]?.stars ?? 0;
   save = recordResult(save, mapId, { wave, lives: game.lives, won, endless: game.endless });
-  // 보통 판 30웨이브를 깨면 도감 카드를 받는다 (core/dex.js)
+  // 보통 판 40웨이브를 깨면 도감 카드를 받는다 (core/dex.js)
   if (won && !game.endless) save = addCards(save, clearRewards(mapIndexOf(mapId), starsFor(game.lives))).save;
   // 업적: 이번 판 기록을 더한다(새로 닿은 단계는 로비 빨간 점으로 알린다, §117). 카드는 업적 창에서 받는다 (core/achievements.js, §98)
   const ach = evaluateAchievements(save, { game, won, wave, endless: game.endless });

@@ -27,7 +27,11 @@ export const ENEMIES = {
   frost: { hp: 55, speed: 1.2, reward: 8, leak: 1, chill: { radius: 1.5, time: 1.5 } },
   // 설산 15웨이브 보스. 얼음 껍질: every초마다 최대 체력의 pct만큼 피해를 먼저 막는 막(겹치지 않음)
   changgwi: { name: '창귀', skill: '얼음 껍질 — 6초마다 최대 체력 10%만큼 피해를 막는 얼음막', boss: true, hp: 1700, speed: 0.5, reward: 200, leak: 5, iceShell: { every: 6, pct: 0.1 } },
-  // 설산 30웨이브 보스. 눈보라: every초마다 radius칸 안 동물을 time초 얼림(공격 절반). 분신: 체력 절반에 snowClone 2마리
+  // 35웨이브 보스. 내려찍기: every초마다 가장 센 정령이나 신수 하나를 time초 기절
+  duoksini: { name: '두억시니', skill: '내려찍기 — 8초마다 가장 센 정령이나 신수 하나를 4초 기절', boss: true, hp: 2600, speed: 0.45, reward: 300, leak: 5, smash: { every: 8, time: 4 } },
+  // 마지막 40웨이브 보스. 가뭄: every초마다 time초 동안 모두의 공격 속도가 rate배, 체력 절반부터 rage배 빨라진다
+  gangcheori: { name: '강철이', skill: '가뭄 — 10초마다 4초 동안 모두 공격 속도 -30% · 절반부터 빨라짐', boss: true, hp: 4500, speed: 0.45, reward: 500, leak: 5, drought: { every: 10, time: 4, rate: 0.7 }, rage: 1.3 },
+  // 설산 40웨이브 보스. 눈보라: every초마다 radius칸 안 동물을 time초 얼림(공격 절반). 분신: 체력 절반에 snowClone 2마리
   jangsanbeom: { name: '장산범', skill: '눈보라 — 7초마다 주변 동물 공격이 3초 동안 절반 · 체력 절반에 분신 2마리', boss: true, hp: 4000, speed: 0.45, reward: 300, leak: 5, blizzard: { every: 7, radius: 2.5, time: 3 }, clones: 2 },
   // 장산범의 하얀 분신 (웨이브에는 나오지 않고 장산범에게서 갈라져 나온다)
   snowClone: { hp: 600, speed: 0.8, reward: 20, leak: 2 },

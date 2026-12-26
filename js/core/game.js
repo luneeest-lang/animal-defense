@@ -40,7 +40,7 @@ export function createGame(map, waves = buildWaves(map), { endless = false, dex 
   return {
     map,
     dex: { ...dex },
-    endless, // 무한 모드: 30웨이브 뒤로도 끝없이 이어진다(웨이브 목록을 늘 다음 웨이브까지 늘려 둔다)
+    endless, // 무한 모드: 40웨이브 뒤로도 끝없이 이어진다(웨이브 목록을 늘 다음 웨이브까지 늘려 둔다)
     points,
     length: pathLength(points),
     waves,
@@ -348,6 +348,8 @@ const BOSS_SKILLS = {
   dragon: () => ({ timer: 8 }),
   changgwi: () => ({ timer: ENEMIES.changgwi.iceShell.every }),
   jangsanbeom: () => ({ timer: ENEMIES.jangsanbeom.blizzard.every, cloned: false }),
+  duoksini: () => ({ timer: ENEMIES.duoksini.smash.every }),
+  gangcheori: () => ({ timer: ENEMIES.gangcheori.drought.every, rage: false }),
 };
 
 // 얼림(§91): at 둘레 radius칸 안 동물(신수 포함)의 공격을 time초 동안 늦춘다. 이미 더 오래 얼어 있으면 그대로
@@ -377,15 +379,17 @@ function updateGrowth(game, dt) {
 // 맵 난이도(체력 배율)는 첫 웨이브부터 바로 다 걸지 않고 HP_RAMP_WAVES 웨이브 동안 서서히 올린다.
 // 어려운 맵에서 소환·합성 운이 나쁘면 2~3웨이브에 바로 지던 것을 줄인다.
 const HP_RAMP_WAVES = 8;
-// 판의 흐름(§136): map.pace = { early, late }. 10웨이브 전은 early배로 약하게, 10웨이브부터 조금씩 세져 PACE_FULL 웨이브부터 late배.
+// 판의 흐름(§136, §137): map.pace = { early, late, full, end }. 10웨이브 전은 early배로 약하게, 10웨이브부터 조금씩 세져 full웨이브부터 late배.
+// 30웨이브 뒤로는 체력이 겹겹이 불어나(1웨이브마다 1.07배) 막을 수 없게 되므로 40웨이브까지 조금씩 줄여 end배가 된다.
 // 첫 보스(5웨이브)는 신수가 나오기 전이라 firstBoss배로 한 번 더 낮춘다
 const PACE_EARLY = 9;
-const PACE_FULL = 20;
+const PACE_END = [30, 40];
+const ramp = (w, from, to) => Math.min(1, Math.max(0, (w - from) / (to - from)));
 export function mapHpMult(map, waveNumber) {
   const m = map.hpMult ?? 1;
-  const { early, late } = map.pace ?? { early: 1, late: 1 };
-  const k = Math.min(1, Math.max(0, (waveNumber - PACE_EARLY) / (PACE_FULL - PACE_EARLY)));
-  return (1 + (m - 1) * Math.min(1, waveNumber / HP_RAMP_WAVES)) * (early + (late - early) * k);
+  const { early, late, full, end } = map.pace ?? { early: 1, late: 1, full: 20, end: 1 };
+  const flow = (early + (late - early) * ramp(waveNumber, PACE_EARLY, full)) * (1 + (end - 1) * ramp(waveNumber, ...PACE_END));
+  return (1 + (m - 1) * Math.min(1, waveNumber / HP_RAMP_WAVES)) * flow;
 }
 
 // 몬스터를 길 위 dist 지점에 만든다. 맵 체력 배율과 보스 능력을 함께 정한다.
@@ -407,7 +411,11 @@ export function spawnEnemy(game, type, waveNumber, dist = 0) {
   return e;
 }
 
-const skillEvent = (game, e, skill) => game.events.push({ type: 'bossSkill', skill, enemy: e.type, ...positionAt(game.points, e.dist) });
+const skillEvent = (game, e, skill, extra) => game.events.push({ type: 'bossSkill', skill, enemy: e.type, ...positionAt(game.points, e.dist), ...extra });
+
+// 가장 센 하나: 신수(별이 많은 쪽) → 단계 높은 정령 → 돈을 더 들인 쪽 (두억시니의 내려찍기)
+const mightOf = (t) => (t.mythic ? 100 + (t.stars ?? 0) : t.level) * 1e6 + (t.invested ?? 0);
+const strongestTower = (game) => game.towers.reduce((best, t) => (!best || mightOf(t) > mightOf(best) ? t : best), null);
 
 // 보스 고유 능력. 몬스터가 움직이기 전에 매 순간 확인한다.
 function updateBossSkills(game, dt) {
@@ -472,6 +480,30 @@ function updateBossSkills(game, dt) {
         for (let i = 0; i < def.clones; i++) spawnEnemy(game, 'snowClone', e.waveNumber, Math.max(0, e.dist - 0.4 * i));
         skillEvent(game, e, 'clones');
       }
+    } else if (e.type === 'duoksini') {
+      const { every, time } = ENEMIES.duoksini.smash;
+      s.timer -= dt;
+      if (s.timer <= 0) {
+        s.timer += every;
+        const t = strongestTower(game);
+        if (t) {
+          t.stunUntil = Math.max(t.stunUntil ?? 0, game.time + time);
+          skillEvent(game, e, 'smash', { target: { x: t.col + 0.5, y: t.row + 0.5 } });
+        }
+      }
+    } else if (e.type === 'gangcheori') {
+      const def = ENEMIES.gangcheori;
+      s.timer -= dt;
+      if (s.timer <= 0) {
+        s.timer += def.drought.every;
+        game.drought = { rate: def.drought.rate, until: game.time + def.drought.time };
+        skillEvent(game, e, 'drought');
+      }
+      if (!s.rage && e.hp <= e.maxHp / 2) {
+        s.rage = true;
+        e.abilitySpeed = def.rage;
+        skillEvent(game, e, 'rage');
+      }
     }
   }
 }
@@ -507,12 +539,13 @@ export function callNextWave(game) {
 
 function fireTowers(game, dt) {
   const targets = game.enemies.filter((e) => e.hp > 0 && e.dist < game.length);
-  const haste = game.haste?.until > game.time ? game.haste.rate : 1; // 천마의 회오리 바람(§134)
+  // 모두에게 걸리는 빠르기: 천마의 회오리 바람(§134), 강철이의 가뭄(§137)
+  const pace = (game.haste?.until > game.time ? game.haste.rate : 1) * (game.drought?.until > game.time ? game.drought.rate : 1);
   for (const tower of game.towers) {
     // 흑룡의 포효에 기절한 동물은 쏘지 않는다
     if (tower.stunUntil > game.time) continue;
     // 얼어 있으면(서리 귀신·장산범) 공격이 느려진다
-    const tdt = (tower.chillUntil > game.time ? dt * CHILL_RATE : dt) * haste;
+    const tdt = (tower.chillUntil > game.time ? dt * CHILL_RATE : dt) * pace;
     if (tower.mythic) {
       fireMythic(game, tower, targets, tdt);
       continue;

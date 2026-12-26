@@ -377,7 +377,7 @@ async function flow(b, label, viewport, locale, url) {
       const { MAPS } = await import('./js/data/maps.js');
       const { snapshotGame } = await import('./js/core/snapshot.js');
       const g = createGame(withLayout(MAPS[0], 0));
-      Object.assign(g, { waveNumber: 30, clearedWave: 30, lives: 15 });
+      Object.assign(g, { waveNumber: 40, clearedWave: 40, lives: 15 });
       Object.assign(g.stats, { damage: { cheonma: 1041000, haetae: 524000, eagle: 158000, elephant: 119000, squirrel: 43000, snake: 900 }, kills: { cheonma: 283, haetae: 31, eagle: 166, elephant: 120, squirrel: 24 } });
       g.counters.kills = 624;
       localStorage.setItem('td-tutorial', 'done');
@@ -518,7 +518,7 @@ async function flow(b, label, viewport, locale, url) {
       lowA.push(...await lowContrast(rp2, '#ach'));
     }
     const hanA = loc === 'en-US' ? await hangulIn(rp2) : [];
-    check(`도감·업적 ${label}: 요괴 20칸, 업적 갈래 3개에 40줄, 글자가 읽힌다`, yokaiN === 20 && achTabs === 3 && achRows === 40 && lowY.length === 0 && lowA.length === 0 && hanA.length === 0 && rerr.length === 0, [yokaiN, achRows, ...lowY, ...lowA, ...hanA, ...rerr].slice(0, 4).join(', '));
+    check(`도감·업적 ${label}: 요괴 22칸, 업적 갈래 3개에 40줄, 글자가 읽힌다`, yokaiN === 22 && achTabs === 3 && achRows === 40 && lowY.length === 0 && lowA.length === 0 && hanA.length === 0 && rerr.length === 0, [yokaiN, achRows, ...lowY, ...lowA, ...hanA, ...rerr].slice(0, 4).join(', '));
     await rp2.close();
   }
   },
@@ -904,8 +904,8 @@ async function flow(b, label, viewport, locale, url) {
     const off = await sv();
     await kp2.click('#btn-close-shop'); await kp2.waitForTimeout(200);
     const back = await avatar();
-    check(`신수 겉모습 ${label}: 5종, 금빛 천마 💎500으로 사면 사진이 바뀌고, 다시 누르면 벗는다, 글자가 읽힌다`,
-      skins === 5 && bought.dia === 100 && bought.skin.cheonma === 'cheonma_gold' && worn !== before && !off.skin.cheonma && back === before && lowK.length === 0 && hanK.length === 0 && kerr2.length === 0,
+    check(`신수 겉모습 ${label}: 5종, 금빛 천마 💎400으로 사면 사진이 바뀌고, 다시 누르면 벗는다, 글자가 읽힌다`,
+      skins === 5 && bought.dia === 200 && bought.skin.cheonma === 'cheonma_gold' && worn !== before && !off.skin.cheonma && back === before && lowK.length === 0 && hanK.length === 0 && kerr2.length === 0,
       JSON.stringify({ skins, dia: bought.dia, skin: bought.skin, changed: worn !== before, off: off.skin, back: back === before, lowK, hanK, kerr2: kerr2.slice(0, 2) }));
     await kp2.close();
   }
@@ -1428,7 +1428,72 @@ async function flow(b, label, viewport, locale, url) {
   }));
   },
   async () => {
-  // 설산(§91): 바다를 깨면 열리고, 30웨이브 장산범 판에서 눈보라·분신이 오류 없이 돌아간다
+  // 광고 제거(§137): 결제는 앱 안내만. 산 사람은 상점에서 사라지고, 새로고침·3배속을 광고 없이 바로 쓴다
+  for (const loc of ['ko-KR', 'en-US']) {
+    const np = await b.newPage({ viewport: { width: 320, height: 640 }, locale: loc });
+    const nerr = []; np.on('pageerror', (e) => nerr.push(e.message));
+    const setUp = (noAds) => np.evaluate((on) => {
+      localStorage.setItem('td-tutorial', 'done');
+      localStorage.setItem('td-save-v1', JSON.stringify({ version: 1, unlocked: 1, records: {}, collection: {}, att: { last: new Date().toLocaleDateString('sv-SE'), total: 1 }, buys: { starter: false, first: [], pass: null, got: null, noAds: on } }));
+    }, noAds);
+    const openShop = async () => { await np.goto(BASE); await np.waitForTimeout(500); await np.click('body', { position: { x: 2, y: 2 } }); await np.waitForTimeout(900); await np.click('#btn-starter'); await np.waitForTimeout(300); };
+    await np.goto(BASE); await setUp(false); await openShop();
+    const price = await np.textContent('#btn-buy-noads');
+    const touch = await np.evaluate(() => { const f = document.querySelector('.shop-banner.noads .flag').getBoundingClientRect(); return f.top < document.querySelector('.shop-banner.pass').getBoundingClientRect().bottom; });
+    const lowN = await lowContrast(np, '#shop'); const hanN = loc === 'en-US' ? await hangulIn(np) : [];
+    await np.click('#btn-buy-noads'); await np.waitForTimeout(100);
+    const msg = await np.textContent('#shop-msg');
+    const owned = () => np.evaluate(() => JSON.parse(localStorage.getItem('td-save-v1')).buys?.noAds === true);
+    const paidYet = await owned();
+    await setUp(true); await openShop();
+    const gone = (await np.locator('#btn-buy-noads').count()) === 0;
+    const roll = await np.textContent('.shop-banner.roll');
+    await np.click('#btn-shop-roll'); await np.waitForTimeout(150);
+    const noAd = (await np.locator('#ad-test').count()) === 0;
+    const rolled = await np.textContent('#shop-msg');
+    const hanO = loc === 'en-US' ? await hangulIn(np) : [];
+    await np.click('#btn-close-shop'); await np.waitForTimeout(200);
+    await np.click('#btn-play'); await np.waitForTimeout(700);
+    const speeds = [];
+    for (let i = 0; i < 3; i++) { speeds.push(await np.textContent('#speed-now')); await np.click('#btn-speed'); await np.waitForTimeout(150); }
+    const tag = await np.textContent('#speed-tag');
+    check(`광고 제거 ${loc}: ₩9,900, 앱 안내만, 산 뒤에는 새로고침·3배속이 광고 없이(320 폭)`,
+      price === '₩9,900' && !touch && msg.length > 3 && !paidYet && gone && !/광고|ad\b/i.test(roll) && noAd && rolled.length > 3 && speeds.join() === '3x,1.5x,3x' && tag === '3x' && lowN.length === 0 && hanN.length === 0 && hanO.length === 0 && nerr.length === 0,
+      JSON.stringify({ price, touch, msg, paidYet, gone, roll, noAd, rolled, speeds, tag, lowN, hanN, hanO, nerr: nerr.slice(0, 2) }));
+    await np.close();
+  }
+  },
+  async () => {
+  // 40웨이브 새 보스(§137): 두억시니·강철이가 기술을 쓰는 동안 오류가 없고, 이름·글자가 언어에 맞다
+  for (const [loc, wave, map, name] of [['ko-KR', 34, 1, '두억시니'], ['en-US', 39, 2, 'Gangcheori']]) {
+    const gp = await b.newPage({ viewport: { width: 320, height: 640 }, locale: loc });
+    const gerr = []; gp.on('pageerror', (e) => gerr.push(e.message));
+    await gp.goto(BASE);
+    await gp.evaluate(async ([wave, map]) => {
+      const { MAPS } = await import('./js/data/maps.js');
+      const { createGame, addTower, emptyCells } = await import('./js/core/game.js');
+      const { snapshotGame } = await import('./js/core/snapshot.js');
+      const g = createGame(MAPS[map]);
+      for (const [c, r] of emptyCells(g).slice(0, 6)) addTower(g, 'penguin', c, r, 2);
+      Object.assign(g, { gold: 500, waveNumber: wave, clearedWave: wave, countdown: 60 });
+      g.schedule = { golden: [], missions: [] };
+      localStorage.setItem('td-tutorial', 'done');
+      localStorage.setItem('td-seen-enemies', JSON.stringify(['runner', 'splitter', 'tank', 'shield', 'bat', 'healer']));
+      localStorage.setItem('td-run-v1', JSON.stringify(snapshotGame(g)));
+    }, [wave, map]);
+    await gp.goto(BASE); await gp.waitForTimeout(500);
+    await gp.click('#btn-continue'); await gp.waitForTimeout(300);
+    await gp.click('#btn-wave'); await gp.waitForTimeout(700);
+    const hanG = loc === 'en-US' ? await hangulIn(gp) : [];
+    await gp.waitForTimeout(6500);
+    const badge = await gp.textContent('#stat-wave');
+    const bar = await gp.evaluate(() => document.body.innerText);
+    check(`새 보스 ${name} (320 폭): ${wave + 1}/40웨이브에서 오류 없이 싸운다`, new RegExp(`${wave + 1}/40`).test(badge) && bar.includes(name) && gerr.length === 0 && hanG.length === 0, JSON.stringify({ badge, named: bar.includes(name), gerr: gerr.slice(0, 2), hanG }));
+    await gp.close();
+  }
+  },
+  async () => {
+  // 설산(§91): 바다를 깨면 열리고, 40웨이브 장산범 판에서 눈보라·분신이 오류 없이 돌아간다
   for (const locale of ['ko-KR', 'en-US']) {
     const sp = await b.newPage({ viewport: { width: 390, height: 844 }, locale });
     const serr = [];
@@ -1442,7 +1507,7 @@ async function flow(b, label, viewport, locale, url) {
       const { snapshotGame } = await import('./js/core/snapshot.js');
       const g = createGame(withLayout(MAPS[3], 0));
       for (const [c, r] of emptyCells(g).slice(0, 10)) addTower(g, 'penguin', c, r, 2);
-      Object.assign(g, { gold: 500, waveNumber: 29, clearedWave: 29, countdown: 1 });
+      Object.assign(g, { gold: 500, waveNumber: 39, clearedWave: 39, countdown: 1 });
       g.schedule = { golden: [], missions: [] };
       localStorage.setItem('td-tutorial', 'done');
       localStorage.setItem('td-seen-enemies', JSON.stringify(['runner', 'splitter', 'tank', 'shield', 'bat', 'healer', 'snowball', 'frost']));

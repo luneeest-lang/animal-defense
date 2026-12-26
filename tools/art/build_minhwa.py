@@ -20,7 +20,7 @@ STAGE_HEIGHTS = [22, 25, 28, 30]
 
 
 # 시트마다: 원본, 나눌 개수, 바탕 지우기 설정, 그림마다 (분류, 이름, 높이)
-# 분류: animal(단계 순서대로 같은 이름), enemy(요괴·보스, 남색 테두리, 걷기 두 프레임), mythic(40칸)
+# 분류: animal(단계 순서대로 같은 이름), enemy(요괴·보스, 남색 테두리, 걷기 두 프레임), big(큰 보스, 48칸), mythic(40칸)
 GLOW = {'tol': 200, 'chroma': 90}   # 각성 단계 옅은 금빛 번짐을 바탕으로 지운다
 PLAIN = {}
 # 기본 동물(§82): 깔끔한 정령 5종. 저장 호환을 위해 id는 예전 동물 이름 그대로다
@@ -51,10 +51,22 @@ SHEETS = [
     ('boss-bulgasari-shadow-imugi.jpg', 3, PLAIN, [('enemy', 'lavaGolem', 30), ('enemy', 'shadowWolf', 32), ('enemy', 'dragon', 32)]),
     # 설산(§91): 눈덩이 요괴·서리 귀신·창귀·장산범
     ('snow-yokai.jpg', 4, PLAIN, [('enemy', 'snowball', 24), ('enemy', 'frost', 28), ('enemy', 'changgwi', 32), ('enemy', 'jangsanbeom', 30)]),
+    # 40웨이브(§137): 두억시니·강철이. 화면에 크게 나와서 48칸으로 촘촘하게
+    ('boss-duoksini-gangcheori.jpg', 2, PLAIN, [('big', 'duoksini', 46), ('big', 'gangcheori', 48)]),
 ]
 
 
 MYTHIC_PX = 64
+BIG_PX = 48  # 큰 보스
+# 색을 줄일 때 뭉개진 노란 눈·흰 엄니를 원본대로 다시 찍는다 (§137): 이름 → [(색, [(x, y)...])]
+TOUCH = {
+    'duoksini': [
+        ('#ffd21f', [(27, 20), (28, 20), (27, 21), (28, 21), (29, 21), (36, 20), (35, 21), (36, 21)]),
+        ('#fbe9d8', [(38, 23), (26, 24), (37, 24), (38, 24), (25, 25), (26, 25), (27, 25), (29, 25), (36, 25), (37, 25), (38, 25), (25, 26), (26, 26), (27, 26)]),
+        ('#1c1440', [(37, 10), (39, 17)]),
+    ],
+    'gangcheori': [('#ffd21f', [(33, 17), (34, 17), (34, 18), (35, 18)])],
+}
 
 
 def brighten_cheonma(img):
@@ -157,7 +169,10 @@ def build():
                 pal, rows = to_rows([img], INK)
                 data['mythics'][name] = {'palette': pal, 'rows': rows[0]}
             else:
-                img = to_sprite(part, 32, height, 14, INDIGO)
+                img = to_sprite(part, BIG_PX, height, 18, INDIGO) if kind == 'big' else to_sprite(part, 32, height, 14, INDIGO)
+                for color, spots in TOUCH.get(name, []):
+                    for xy in spots:
+                        img.putpixel(xy, tuple(int(color[i:i + 2], 16) for i in (1, 3, 5)) + (255,))
                 pal, rows = to_rows([img], INDIGO)
                 data['enemies'][name] = {'palette': pal, 'frames': [rows[0], bob(rows[0])]}
             previews.append(img)
@@ -173,7 +188,7 @@ def write_module(data):
     text = (
         '// 민화 화풍 시험판 그림 (자동 생성: python3 tools/art/build_minhwa.py, 손으로 고치지 않는다)\n'
         '// 원본: tools/art/src의 AI 도트 시트(Figma 이미지 생성), 출처는 docs/art-provenance.md\n'
-        '// 동물·요괴 32x32, 신수 64x64. 아군 테두리 #2a2420, 요괴 테두리 #1c2140 (docs/art-bible.md)\n'
+        '// 동물·요괴 32x32(두억시니·강철이 48x48), 신수 64x64. 아군 테두리 #2a2420, 요괴 테두리 #1c2140 (docs/art-bible.md)\n'
         f'export const MINHWA_SPRITES = {body};\n'
     )
     (ROOT / 'js/data/minhwaSprites.js').write_text(text, encoding='utf-8')

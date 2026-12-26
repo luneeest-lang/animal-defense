@@ -29,7 +29,7 @@ test('새 게임의 초기 상태', () => {
   assert.equal(g.waveNumber, 0);
   assert.equal(g.countdown, 10);
   assert.equal(g.status, 'running');
-  assert.equal(g.waves.length, 30);
+  assert.equal(g.waves.length, 40);
   assert.equal(g.summons, 0);
   assert.equal(summonCost(g), 50);
 });
@@ -415,14 +415,15 @@ test('맵의 체력 배율이 스폰되는 몬스터와 분열체 새끼에 적�
   assert.deepEqual(g2.enemies.map((e) => e.maxHp), [mini, mini]);
 });
 
-test('판의 흐름(§136): 10웨이브 전은 20% 약하게, 그 뒤로 끊기지 않고 세져 20웨이브부터 가장 세다. 첫 보스만 더 약하다', () => {
+test('판의 흐름(§136, §137): 10웨이브 전은 20% 약하게, 그 뒤로 끊기지 않고 세져 26~30웨이브가 가장 높고, 40웨이브까지 체력이 늘 불어난다. 첫 보스만 더 약하다', () => {
   for (const map of MAPS) {
     const plain = { ...map, pace: undefined };
     const rate = (w) => mapHpMult(map, w) / mapHpMult(plain, w);
     for (let w = 1; w <= 9; w++) assert.ok(Math.abs(rate(w) - 0.8) < 1e-9, `${map.id} ${w}`);
-    for (let w = 10; w <= 20; w++) assert.ok(rate(w) > rate(w - 1) && rate(w) - rate(w - 1) < 0.1, `${map.id} ${w}`);
-    assert.ok(rate(20) >= 1.3 && Math.abs(rate(30) - rate(20)) < 1e-9);
+    for (let w = 10; w <= 26; w++) assert.ok(rate(w) > rate(w - 1) && rate(w) - rate(w - 1) < 0.1, `${map.id} ${w}`);
+    assert.ok(rate(26) >= 1.15 && Math.abs(rate(30) - rate(26)) < 1e-9);
     const hp = (m, type, w) => spawnEnemy(createGame(m), type, w).maxHp;
+    for (let w = 2; w <= 60; w++) assert.ok(hp(map, 'soldier', w) > hp(map, 'soldier', w - 1), `${map.id} ${w} 체력`);
     assert.ok(Math.abs(hp(map, 'boss', 5) / hp(plain, 'boss', 5) - 0.8 * 0.65) < 1e-9);
     assert.ok(Math.abs(hp(map, 'slimeKing', 10) / hp(plain, 'slimeKing', 10) - rate(10)) < 1e-9);
   }
