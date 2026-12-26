@@ -1,12 +1,12 @@
 # 인수인계: 쪼꼬미 신수단 (Tiny Mythic Squad)
 
 이 저장소를 처음 여는 AI 작업자를 위한 문서예요. 이 파일만 읽으면 바로 이어서 작업할 수 있게 정리했어요.
-더 자세한 결정 이력은 설계 문서(아래 5절)에 번호(§1~§139)로 쌓여 있어요.
+더 자세한 결정 이력은 설계 문서(아래 5절)에 번호(§1~§140)로 쌓여 있어요.
 
 - 저장소: `luneeest-lang/animal-defense`, 작업 브랜치 `main` (다른 브랜치 없음)
 - 배포 주소: https://luneeest-lang.github.io/animal-defense/ (`main`에 푸시하면 자동 배포)
 - **목표: 플레이스토어·앱스토어 출시** (웹 게임을 Capacitor로 감싸서). 출시 할 일 목록은 [docs/store-release-agenda.md](docs/store-release-agenda.md). 새 기능은 휴대폰 앱 기준으로 만들기
-- 마지막 상태: 2026-12-26, §139까지. 단위 테스트 694개, 브라우저 검사 186개 모두 통과
+- 마지막 상태: 2026-12-26, §140까지. 단위 테스트 724개, 브라우저 검사 206개 모두 통과
 
 ---
 
@@ -125,6 +125,9 @@ await page.click('#btn-continue');
 | `js/core/missions.js`, `achievements.js`, `dex.js`, `stats.js` | 판 중 미션, 업적(줄·단계는 `js/data/achLines.js`), 도감 카드·레벨, 결과 통계 |
 | `js/core/shop.js` | 엽전 계산(`runCoins`), 사기(`buyCard/buyBoost/buyDisc`), 판 도움 적용(`applyBoost`) |
 | `js/core/deals.js`, `paid.js` | 오늘의 상점 6칸, 결제 상품(스타터·월 회원·첫 구매 2배). `grantPurchase`는 결제 확인 뒤에만 부르기 |
+| `js/core/rank.js`, `js/core/names.js` | 랭킹(§140) 점수·기간·보상·말이 안 되는 점수 거르기, 나쁜 닉네임 거르기. **서버와 같이 쓰므로** 웨이브·오늘의 도전 규칙·배속을 바꾸면 서버도 다시 올리기 |
+| `server/`, `js/data/server.js`, `js/net/rank.js`, `js/ui/rankView.js` | 랭킹 서버(Cloudflare Worker + D1, 켜는 방법은 `server/README.md`), 서버 주소(비어 있으면 랭킹 탭이 숨음), 연결, 창 |
+| `js/data/privacy.js`, `privacy.html` | 개인정보 안내 글. 고치면 `node tools/privacy.mjs`. 밖으로 보내는 것이 바뀌면(광고·결제·로그인) 먼저 고치기 |
 | `js/core/quests.js`, `js/data/quests.js` | 오늘·이번 주 임무(이번 주 3개는 주마다 바뀜, 큰 상자 §139), 점수 상자, 모두 받기 |
 | `js/core/daily.js`, `js/data/daily.js` | 오늘의 도전: 날짜→맵·길·규칙(`dailyFor`), 판 만들기, 연속·엽전. 규칙 효과는 game.js가 `ruleOf(game)`로 읽음 |
 | `js/core/snapshot.js` | 이어하기 저장/불러오기(검증 포함) |

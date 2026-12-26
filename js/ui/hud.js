@@ -42,6 +42,7 @@ import { DEX_ENEMIES } from '../data/achLines.js';
 import { playTarget } from './menuPlay.js';
 import { createMenuHero, paintMythic } from './menuHero.js';
 import { waveButton } from './battleHud.js';
+import { badName } from '../core/names.js';
 import { focusTarget, newAchCount, dexReadyCount, timeLeft, weekDaysLeft, leadMythic } from './lobby.js';
 import { drawMinhwaBoard } from './minhwaBoard.js';
 
@@ -1141,6 +1142,7 @@ export function createHud(root, handlers) {
   const saveName = () => {
     const name = cleanName(el.nameInput.value);
     if (!name) { setText(el.nameHelp, t('name.empty')); return; }
+    if (badName(name)) { setText(el.nameHelp, t('name.bad')); return; }
     el.namePop.hidden = true;
     handlers.onName?.(name);
   };

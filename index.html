@@ -94,6 +94,7 @@
       <nav id="tabs" aria-label="메뉴" data-i18n-label="menu.tabs">
         <button id="btn-dex" class="tab-btn" type="button"><span class="tab-ico">📖</span><span class="tab-name" data-i18n="tab.dex">도감</span><span class="new-dot" hidden></span></button>
         <button id="btn-ach" class="tab-btn" type="button"><span class="tab-ico">🏆</span><span class="tab-name" data-i18n="tab.ach">업적</span><span class="new-dot" hidden></span></button>
+        <button id="btn-rank" class="tab-btn" type="button" hidden><span class="tab-ico">👑</span><span class="tab-name" data-i18n="tab.rank">랭킹</span><span class="new-dot" hidden></span></button>
         <button id="btn-shop" class="tab-btn" type="button"><span class="tab-ico">🔘</span><span class="tab-name" data-i18n="tab.shop">상점</span><span class="new-dot" hidden></span></button>
         <button id="btn-settings" class="tab-btn" type="button"><span class="tab-ico">☰</span><span class="tab-name" data-i18n="tab.settings">설정</span></button>
       </nav>
@@ -192,6 +193,26 @@
           <div id="quest-list"></div>
           <button id="btn-quest-all" class="btn primary big-btn allget" type="button" data-i18n="quest.all" hidden>모두 받기</button>
           <p id="quest-msg" class="shop-msg" aria-live="polite"></p>
+        </div>
+      </div>
+      <!-- 랭킹(§140): 서버 주소(js/data/server.js)가 있을 때만 탭이 보인다 -->
+      <div id="rank" class="sheet" hidden>
+        <div class="sheet-inner">
+          <div class="dex-head">
+            <h2 data-i18n="rank.title">👑 랭킹</h2>
+            <button id="btn-close-rank" class="btn" type="button" aria-label="닫기" data-i18n-label="common.close">✕</button>
+          </div>
+          <div id="rank-tabs" class="shop-tabs dex-tabs" role="tablist">
+            <button type="button" class="shop-tab on" data-tab="day" data-i18n="rank.tab.day">오늘의 도전</button>
+            <button type="button" class="shop-tab" data-tab="endless" data-i18n="rank.tab.endless">무한 도전</button>
+          </div>
+          <div id="rank-body"></div>
+          <div id="rank-foot" hidden>
+            <div class="rk-r rk-me rk-mine"></div>
+            <div class="rk-pills"></div>
+            <div class="rk-links"><button type="button" class="rk-link rk-pv" data-i18n="privacy.title">개인정보 안내</button><button type="button" class="rk-link rk-leave" data-i18n="rank.leave">랭킹 나가기</button></div>
+          </div>
+          <p id="rank-msg" class="shop-msg" aria-live="polite"></p>
         </div>
       </div>
       <div id="dex" hidden>
@@ -350,6 +371,7 @@
         </div>
         <button id="btn-lang" class="btn paper big-btn" type="button" data-i18n="menu.lang">🌐 English</button>
         <button id="btn-transfer" class="btn paper big-btn" type="button" data-i18n="transfer.title">💾 기록 옮기기</button>
+        <button id="btn-privacy" class="rk-link" type="button" data-i18n="privacy.title">개인정보 안내</button>
       </div>
     </div>
     <div id="transfer" class="sheet" hidden>
@@ -380,6 +402,14 @@
       </div>
     </div>
     <!-- §107 닉네임 창 -->
+    <!-- 개인정보 안내(§140): 설정과 랭킹 창에서 연다. 글은 js/data/privacy.js -->
+    <div id="privacy" class="pop-back" hidden role="dialog" aria-modal="true" aria-labelledby="privacy-title">
+      <div class="pop pause-pop privacy-pop">
+        <h2 id="privacy-title" class="ribbon" data-i18n="privacy.title">개인정보 안내</h2>
+        <button id="btn-close-privacy" class="pop-x" type="button" aria-label="닫기" data-i18n-label="common.close">✕</button>
+        <div id="privacy-body"></div>
+      </div>
+    </div>
     <div id="name-pop" class="pop-back" hidden role="dialog" aria-modal="true" aria-labelledby="name-title">
       <div class="pop pause-pop name-pop">
         <h2 id="name-title" class="ribbon" data-i18n="name.title">닉네임</h2>

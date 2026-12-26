@@ -10,6 +10,7 @@ import { defaultKeys, cleanKeys, cleanDia, cleanName, KEY } from './core/wallet.
 import { FRAMES } from './data/frames.js';
 import { SKINS } from './data/skins.js';
 import { defaultQuest, cleanQuest } from './core/quests.js';
+import { defaultRank, cleanRank } from './core/rank.js';
 import { defaultDeal, cleanDeal } from './core/deals.js';
 import { defaultBuys, cleanBuys } from './core/paid.js';
 
@@ -25,7 +26,7 @@ export const SAVE_KEY = 'td-save-v1';
 export const RUN_KEY = 'td-run-v1';
 
 export function defaultSave() {
-  return { version: 1, unlocked: 1, records: {}, collection: {}, dex: {}, achievements: {}, totals: emptyTotals(), shop: defaultShop(), daily: defaultDaily(), att: defaultAtt(), ads: defaultAds(), keys: defaultKeys(), dia: 0, name: '', title: null, stages: {}, ystars: {}, dexMs: 0, frames: [], frame: null, titles: [], keyUp: false, skins: [], skin: {}, quest: defaultQuest(), xp: 0, deal: defaultDeal(), buys: defaultBuys() };
+  return { version: 1, unlocked: 1, records: {}, collection: {}, dex: {}, achievements: {}, totals: emptyTotals(), shop: defaultShop(), daily: defaultDaily(), att: defaultAtt(), ads: defaultAds(), keys: defaultKeys(), dia: 0, name: '', title: null, stages: {}, ystars: {}, dexMs: 0, frames: [], frame: null, titles: [], keyUp: false, skins: [], skin: {}, quest: defaultQuest(), rank: defaultRank(), xp: 0, deal: defaultDeal(), buys: defaultBuys() };
 }
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
@@ -141,6 +142,7 @@ export function loadSave(store) {
       daily: cleanDaily(data.daily),
       att: cleanAtt(data.att),
       quest: cleanQuest(data.quest),
+      rank: cleanRank(data.rank), // 랭킹 보상을 받은 기간(§140)
       xp: cleanXp(data.xp), // 계정 경험치(§118)
       // 오늘의 상점에서 받은 칸, 결제 상품(§119)
       deal: cleanDeal(data.deal),

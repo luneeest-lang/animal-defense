@@ -4,6 +4,7 @@ import { loadSave, defaultSave, MERGE_TOTALS } from './storage.js';
 import { cleanShop } from './core/shop.js';
 import { cleanDaily } from './core/daily.js';
 import { mergeAtt } from './core/attendance.js';
+import { mergeRank } from './core/rank.js';
 import { mergeQuest } from './core/quests.js';
 import { mergeDeal } from './core/deals.js';
 import { mergeBuys } from './core/paid.js';
@@ -33,7 +34,7 @@ const check = (s) => {
 
 export function exportCode(save) {
   const body = toB64(JSON.stringify({
-    unlocked: save.unlocked, records: save.records, collection: save.collection ?? {}, dex: save.dex ?? {}, achievements: save.achievements ?? {}, totals: save.totals, shop: save.shop, daily: save.daily, att: save.att, ads: save.ads, keys: save.keys, dia: save.dia, name: save.name, title: save.title ?? null, stages: save.stages ?? {}, ystars: save.ystars ?? {}, dexMs: save.dexMs ?? 0, frames: save.frames ?? [], frame: save.frame ?? null, titles: save.titles ?? [], keyUp: save.keyUp === true, skins: save.skins ?? [], skin: save.skin ?? {}, quest: save.quest, xp: save.xp ?? 0, deal: save.deal, buys: save.buys, ...(save.achChest ? { achChest: save.achChest } : {}),
+    unlocked: save.unlocked, records: save.records, collection: save.collection ?? {}, dex: save.dex ?? {}, achievements: save.achievements ?? {}, totals: save.totals, shop: save.shop, daily: save.daily, att: save.att, ads: save.ads, keys: save.keys, dia: save.dia, name: save.name, title: save.title ?? null, stages: save.stages ?? {}, ystars: save.ystars ?? {}, dexMs: save.dexMs ?? 0, frames: save.frames ?? [], frame: save.frame ?? null, titles: save.titles ?? [], keyUp: save.keyUp === true, skins: save.skins ?? [], skin: save.skin ?? {}, quest: save.quest, rank: save.rank, xp: save.xp ?? 0, deal: save.deal, buys: save.buys, ...(save.achChest ? { achChest: save.achChest } : {}),
   }));
   return `${CODE_PREFIX}${body}.${check(body)}`;
 }
@@ -48,7 +49,7 @@ export function importCode(code) {
     const data = JSON.parse(fromB64(body));
     if (!data || typeof data !== 'object' || typeof data.unlocked !== 'number') return null;
     const raw = JSON.stringify({
-      version: 1, unlocked: data.unlocked, records: data.records, collection: data.collection, dex: data.dex, achievements: data.achievements, totals: data.totals, shop: data.shop, daily: data.daily, att: data.att, ads: data.ads, keys: data.keys, dia: data.dia, name: data.name, title: data.title, stages: data.stages, ystars: data.ystars, dexMs: data.dexMs, frames: data.frames, frame: data.frame, titles: data.titles, keyUp: data.keyUp, skins: data.skins, skin: data.skin, quest: data.quest, xp: data.xp, deal: data.deal, buys: data.buys, achChest: data.achChest,
+      version: 1, unlocked: data.unlocked, records: data.records, collection: data.collection, dex: data.dex, achievements: data.achievements, totals: data.totals, shop: data.shop, daily: data.daily, att: data.att, ads: data.ads, keys: data.keys, dia: data.dia, name: data.name, title: data.title, stages: data.stages, ystars: data.ystars, dexMs: data.dexMs, frames: data.frames, frame: data.frame, titles: data.titles, keyUp: data.keyUp, skins: data.skins, skin: data.skin, quest: data.quest, rank: data.rank, xp: data.xp, deal: data.deal, buys: data.buys, achChest: data.achChest,
     });
     return loadSave({ getItem: () => raw });
   } catch {
@@ -108,6 +109,7 @@ export function mergeSaves(a, b) {
   const [da, db] = [cleanDaily(a.daily), cleanDaily(b.daily)];
   out.att = mergeAtt(a.att, b.att);
   out.quest = mergeQuest(a.quest, b.quest);
+  out.rank = mergeRank(a.rank, b.rank);
   out.xp = max(a.xp, b.xp); // 계정 경험치(§118)
   out.deal = mergeDeal(a.deal, b.deal); // 오늘의 상점·결제 상품(§119)
   out.buys = mergeBuys(a.buys, b.buys);

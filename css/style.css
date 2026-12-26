@@ -1134,8 +1134,8 @@ html, body { background: #efe3c8; }
   #screen-menu:not([hidden]) { animation: lobby-in 0.32s ease-out both; }
   #screen-game:not([hidden]) { animation: fade-in 0.25s ease-out both; }
   #tabs { animation: tabs-in 0.36s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
-  :is(#dex, #ach, #att, #quest, #transfer, #mythic-pick):not([hidden]) > *, #result:not([hidden]) .result-card { animation: pop-in 0.22s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
-  :is(#dex, #ach, #att, #quest, #transfer, #mythic-pick, #result, .pop-back):not([hidden]) { animation: fade-in 0.18s ease-out both; }
+  :is(#dex, #ach, #att, #quest, #rank, #transfer, #mythic-pick):not([hidden]) > *, #result:not([hidden]) .result-card { animation: pop-in 0.22s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+  :is(#dex, #ach, #att, #quest, #rank, #transfer, #mythic-pick, #result, .pop-back):not([hidden]) { animation: fade-in 0.18s ease-out both; }
 }
 @keyframes lobby-in { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
 @keyframes tabs-in { from { transform: translateY(100%); } to { transform: none; } }
@@ -1432,8 +1432,8 @@ html, body { background: #efe3c8; }
 .att-ms .px-icon { width: 1em; height: 1em; }
 #att-msg { min-height: 1.2em; text-align: center; font-weight: 800; color: #7a4a08; }
 /* 오늘의 임무(§114): 출석 창과 같은 가운데 창, 줄은 업적 줄 모양 */
-#quest { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 12px; background: rgba(8, 12, 8, 0.75); }
-#quest[hidden] { display: none; }
+#quest, #rank { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 12px; background: rgba(8, 12, 8, 0.75); }
+#quest[hidden], #rank[hidden] { display: none; }
 #quest .sheet-inner { width: min(100%, 400px); }
 #quest-msg { min-height: 1.2em; text-align: center; font-weight: 800; color: #7a4a08; }
 .att-claim:disabled { opacity: 0.55; }
@@ -1758,7 +1758,7 @@ html, body { font-family: 'Jua', system-ui, -apple-system, "Noto Sans KR", sans-
 .sb-go:disabled { background: #d8ccb2; color: #4d4339; cursor: default; }
 
 /* §119 임무: 점수 막대와 상자 셋, 모두 받기 단추(업적·도감도 같은 단추) */
-#app #quest .sheet-inner { width: min(100%, 420px); }
+#app :is(#quest, #rank) .sheet-inner { width: min(100%, 420px); }
 /* 이번 주 큰 상자와 '이번 주만' 꼬리표(§139) */
 .wk-big { display: flex; align-items: center; gap: 10px; margin: 8px 0 12px; padding: 8px 12px; border: 3px solid #2a1608; border-radius: 16px; background: linear-gradient(#ffe58a, #f7b733); box-shadow: 0 4px 0 #2a1608; color: #3a1d06; }
 .wk-big[hidden] { display: none; }
@@ -1817,8 +1817,55 @@ html, body { font-family: 'Jua', system-ui, -apple-system, "Noto Sans KR", sans-
 }
 @media (max-width: 340px) { :lang(en) #panel .dock-actions .summon-btn .label .px-icon { display: none; } }
 
+/* 랭킹(§140): 가운데만 밀리고 내 순위와 보상은 늘 아래에 보인다 */
+#tabs.five { grid-template-columns: repeat(5, 1fr); }
+#app #tabs.five .tab-name { font-size: 0.86rem; }
+#rank .sheet-inner { display: flex; flex-direction: column; max-height: 100%; overflow: hidden; }
+#rank .sheet-inner > * { flex: none; }
+#rank #rank-body { flex: 0 1 auto; min-height: 0; overflow-y: auto; padding: 0 2px 2px; }
+#rank .shop-tabs { margin: 8px 0 10px; }
+#rank-msg { min-height: 1.2em; margin: 4px 0 0; text-align: center; color: #7a4a08; }
+#rank-msg:empty { display: none; }
+.rk-info { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin: 2px 0 6px; padding: 8px 12px; border-radius: 14px; background: #fffaf0; box-shadow: inset 0 0 0 2px #2a1608; font-size: 0.84rem; color: #3a1d06; }
+.rk-info span { display: inline-flex; gap: 4px; align-items: center; } .rk-info .rk-time { flex: none; } .rk-info b { font-weight: normal; font-variant-numeric: tabular-nums; }
+.rk-info .px-icon { flex: none; width: 17px; height: 17px; }
+.rk-note { margin: 4px 0; text-align: center; font-size: 0.76rem; color: #5f452a; word-break: keep-all; }
+.rk-got { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0; padding: 7px 8px 7px 14px; border: 3px solid #2a1608; border-radius: 14px; background: linear-gradient(#ffe58a, #f7b733); color: #3a1d06; font-size: 0.9rem; }
+#app .rk-got .btn { flex: none; width: auto; margin: 0; min-height: 40px; padding: 4px 12px; font-size: 0.86rem; white-space: nowrap; } .rk-got .px-icon { width: 17px; height: 17px; }
+.rk-pod { display: grid; grid-template-columns: 1fr 1.15fr 1fr; align-items: end; gap: 6px; margin: 20px 0 10px; text-align: center; }
+.rk-pod .p { position: relative; min-width: 0; padding: 8px 4px; border: 3px solid #2a1608; border-radius: 14px 14px 6px 6px; font: inherit; color: #3a1d06; cursor: pointer; touch-action: manipulation; }
+.rk-pod .p1 { background: linear-gradient(#ffe58a, #f7b733); padding-bottom: 22px; } .rk-pod .p2 { background: linear-gradient(#f3f5f8, #c3ccd8); padding-bottom: 12px; } .rk-pod .p3 { background: linear-gradient(#ffd9b0, #d99252); }
+.rk-pod .p > span { display: block; } .rk-pod .av .px-icon { width: 46px; height: 46px; } .rk-pod .p1 .av .px-icon { width: 58px; height: 58px; }
+.rk-pod .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .rk-pod .s { font-size: 0.78rem; }
+.rk-pod .k { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); min-width: 26px; padding: 0 6px; border-radius: 99px; background: #2a1608; color: #ffe58a; font-size: 0.82rem; font-style: normal; line-height: 22px; }
+/* 남의 닉네임은 게임 글꼴에 없는 글자가 섞일 수 있어 한 가지 기본 글꼴로 */
+.rk-pod .n, .rk-r .nm { font-family: system-ui, 'Noto Sans KR', sans-serif; font-weight: 800; font-size: 0.86rem; }
+.rk-l { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; }
+.rk-r { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 44px; padding: 5px 11px; border: 0; border-radius: 12px; background: #f1e7d1; box-shadow: inset 0 0 0 1.5px #c5b592; font: inherit; font-size: 0.92rem; color: #3a1d06; text-align: left; }
+button.rk-r { cursor: pointer; touch-action: manipulation; }
+.rk-r .no { flex: none; min-width: 26px; text-align: center; } .rk-r .av { flex: none; line-height: 0; } .rk-r .av .px-icon { width: 30px; height: 30px; }
+.rk-r .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .rk-r .nm small { display: block; overflow: hidden; text-overflow: ellipsis; font-family: 'Jua', sans-serif; font-weight: normal; font-size: 0.72rem; color: #5f452a; }
+.rk-r .sc { flex: none; font-size: 0.88rem; }
+.rk-r.mine, .rk-me { background: linear-gradient(#fff0b8, #ffd76a); box-shadow: inset 0 0 0 3px #2a1608; } .rk-me { padding: 8px 12px; }
+.rk-pod .mine { outline: 3px solid #fff; outline-offset: -6px; }
+#rank-foot { padding-top: 8px; } #rank-foot[hidden] { display: none; }
+.rk-rw { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; margin-top: 8px; font-size: 0.76rem; color: #3a1d06; }
+.rk-rw span { display: inline-flex; align-items: center; gap: 3px; padding: 1px 8px; border: 2px solid #2a1608; border-radius: 99px; background: #fffaf0; white-space: nowrap; } .rk-rw .px-icon { width: 15px; height: 15px; }
+.rk-links { display: flex; justify-content: space-between; }
+.rk-link { display: block; margin: 0 auto; min-height: 44px; padding: 6px 10px; border: 0; background: none; font: inherit; font-size: 0.82rem; color: #5f452a; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; touch-action: manipulation; }
+.rk-links .rk-link { margin: 0; }
+.rk-wait { margin: 34px 0; text-align: center; color: #5f452a; word-break: keep-all; }
+.rk-hello { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 14px 0; color: #3a1d06; font-size: 1.1rem; } .rk-hello .px-icon { width: 60px; height: 60px; } .rk-hello b { font-weight: normal; }
+#app .rk-rename { flex: none; width: auto; margin: 0; min-height: 40px; padding: 4px 12px; font-size: 0.84rem; }
+#app .rk-go, #app .rk-again { width: 100%; margin-top: 12px; } .rk-join .rk-note { margin: 12px 4px 4px; font-size: 0.86rem; }
+.privacy-pop { display: flex; flex-direction: column; max-height: calc(100dvh - 72px); margin-top: 24px; }
+#settings .big-btn + .big-btn { margin-top: 14px; }
+@media (max-width: 340px) { .rk-rw { gap: 3px; font-size: 0.7rem; } .rk-rw span { padding: 1px 6px; } }
+#privacy-body { min-height: 0; overflow-y: auto; margin-top: 6px; padding: 0 4px 8px; text-align: left; font-family: system-ui, 'Noto Sans KR', sans-serif; font-size: 0.86rem; line-height: 1.55; color: #2a2420; word-break: keep-all; overflow-wrap: anywhere; user-select: text; }
+#privacy-body h3 { margin: 14px 0 2px; font-size: 0.95rem; } #privacy-body ul { margin: 0; padding-left: 1.2em; } #privacy-body .pv-date { margin: 0; color: #5f452a; } #privacy-body a { color: #8a1f17; }
+
 /* 노치·홈 막대 피하기(§122): 화면을 덮는 창은 안전 영역 안에서만 */
-:is(#shop, #ach, #att, #quest, #dex, #transfer, #result) {
+:is(#shop, #ach, #att, #quest, #rank, #dex, #transfer, #result) {
   padding: calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
 }
 /* 전투 화면 맨 아래 여백은 아래 받침 색으로 잇는다 */

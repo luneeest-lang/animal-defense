@@ -1,0 +1,20 @@
+{
+  // 랭킹 서버 설정(§140). 켜는 방법은 server/README.md
+  "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
+  "name": "tiny-mythic-rank",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-26",
+  "observability": { "enabled": true, "traces": { "enabled": true } },
+  "triggers": { "crons": ["17 18 * * *"] }, // 한국 시간 새벽 3시 17분에 오래된 기록 지우기
+  "vars": {
+    // 게임이 열리는 곳: 웹, 안드로이드 앱, 아이폰 앱
+    "ALLOWED_ORIGINS": "https://luneeest-lang.github.io,https://localhost,capacitor://localhost"
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "tiny-mythic-rank", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+  ],
+  "ratelimits": [
+    { "name": "BY_IP", "namespace_id": "1401", "simple": { "limit": 120, "period": 60 } },
+    { "name": "BY_KEY", "namespace_id": "1402", "simple": { "limit": 40, "period": 60 } }
+  ]
+}

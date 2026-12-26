@@ -52,6 +52,9 @@ export function snapshotGame(game) {
     lastMission: game.lastMission,
     counters: { ...game.counters },
     killsBy: { ...game.killsBy },
+    past: (game.past ?? 0) + game.time, // 랭킹(§140): 지금까지 흐른 게임 시간
+    ...(game.ticket ? { ticket: game.ticket } : {}),
+    ...(game.rankMark ? { rankMark: { ...game.rankMark } } : {}),
     ...(game.adContinued ? { adContinued: true } : {}),
     ...(game.diaContinued ? { diaContinued: true } : {}),
     stats: JSON.parse(JSON.stringify(game.stats)),
@@ -155,5 +158,9 @@ export function restoreGame(snap, { dex = {} } = {}) {
   game.countdown = game.cardChoices ? null : waveNumber === 0 ? CONFIG.firstCountdown : CONFIG.waveGap;
   restoreMissions(game, snap);
   game.stats = cleanStats(snap.stats);
+  if (num(snap.past) && snap.past > 0) game.past = snap.past;
+  if (typeof snap.ticket === 'string' && snap.ticket.length < 200) game.ticket = snap.ticket;
+  const rm = snap.rankMark;
+  if (rm && int(rm.wave, 0, 99999) && num(rm.time) && rm.time >= 0) game.rankMark = { wave: rm.wave, time: rm.time };
   return game;
 }

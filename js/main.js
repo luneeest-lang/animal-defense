@@ -47,13 +47,18 @@ import { appStore, createAwake } from './nativeApp.js';
 import { createConfirm } from './ui/confirm.js';
 import { attachBack } from './ui/back.js';
 import { showsTitle, createTitle } from './ui/title.js';
-import { LEAD_KEY } from './ui/lobby.js';
+import { LEAD_KEY, leadMythic } from './ui/lobby.js';
+import { RANK_URL } from './data/server.js';
+import { createRank } from './net/rank.js';
+import { createRankView } from './ui/rankView.js';
+import { rankMark, claimRank } from './core/rank.js';
+import { accInfo } from './core/account.js';
 import { runCoins, addCoins, buyCard, buyBoost, buyDisc, selectDisc, takeBoost, applyBoost } from './core/shop.js';
 
 const MAX_FRAME_DT = 0.25;
 // 게임 전체 진행 속도(배속과 곱한다, §116: 기본 1.5x·광고 3x). 적 이동·공격·웨이브 사이 대기에 모두 걸린다.
 // 규칙(core)은 게임 시간 기준이라 밸런스는 그대로다
-const GAME_SPEED = 1.3;
+const GAME_SPEED = 1.3; // 바꾸면 core/rank.js의 maxRate도
 
 function openStore() {
   try {
@@ -361,7 +366,7 @@ const hud = createHud(document.getElementById('app'), {
     else startMap(id, true);
   },
   onContinue: continueRun,
-  onLead: (id) => { try { store.setItem(LEAD_KEY, id); } catch { /* 저장이 안 되면 다음에 천마로 */ } },
+  onLead: (id) => { try { store.setItem(LEAD_KEY, id); } catch { /* 저장이 안 되면 다음에 천마로 */ } rankView.changed(); },
   // 도감 레벨 업(§99): 카드와 엽전을 쓴다
   onDexLevelUp: (id) => {
     const next = levelUp(save, id);
@@ -486,6 +491,7 @@ const hud = createHud(document.getElementById('app'), {
     save = { ...save, name };
     hud.showSaveWarning(!writeSave(store, save));
     hud.refreshWallet(save);
+    rankView.changed();
   },
   // 칭호 달기(§109)
   onTitle: (id) => {
@@ -522,6 +528,26 @@ const hud = createHud(document.getElementById('app'), {
   onMusic: () => toggleSound('music'),
 });
 
+// 랭킹(§140): 서버 주소가 있고 CrazyGames가 아닐 때만 켜진다
+const rank = createRank({ url: isCrazyGames(window.location.hostname, window.location.search, document.documentElement.dataset.platform) ? '' : RANK_URL, store });
+const rankMe = () => {
+  let lead = null;
+  try { lead = store.getItem(LEAD_KEY); } catch { /* 저장이 안 되면 천마 */ }
+  return { name: save.name ?? '', lead: leadMythic(lead), level: accInfo(save).level };
+};
+const rankView = createRankView({
+  rank, getSave: () => save, getMe: rankMe, ask: askConfirm, openName: () => $('btn-name').click(),
+  onClaim: (r) => {
+    const got = claimRank(save, r);
+    if (!got) return null;
+    save = got.save;
+    hud.showSaveWarning(!writeSave(store, save));
+    hud.refreshWallet(save);
+    sound.play('coin');
+    return got;
+  },
+});
+
 function toggleSound(key) {
   ui[key] = !ui[key];
   applySound();
@@ -551,6 +577,7 @@ function showMenu(s, r, { quiet = false } = {}) {
   let lead = null;
   try { lead = store.getItem(LEAD_KEY); } catch { /* 저장이 안 되면 천마 */ }
   hud.showMenu(s, r, { ui, lead, quiet });
+  rankView.check();
 }
 
 function autosave() {
@@ -700,14 +727,16 @@ function startMap(id, endless = false) {
     hud.showSaveWarning(!writeSave(store, save));
   }
   enterGame(g);
+  rank.begin(g);
 }
-
 
 // 오늘의 도전(§81): 날짜로 정해진 맵·길·규칙으로 20웨이브. 상점 판 도움은 쓰지 않는다
 function startDaily() {
   run = null;
   clearRun(store);
-  enterGame(createDailyGame(todayStr(), { dex: dexLevels(save) }));
+  const g = createDailyGame(todayStr(), { dex: dexLevels(save) });
+  enterGame(g);
+  rank.begin(g);
 }
 
 function continueRun() {
@@ -807,6 +836,7 @@ function finish() {
   run = null;
   clearRun(store);
   sound.play(won ? 'win' : 'lose');
+  rank.finish(game, rankMe());
   if (game.daily) { finishDaily(won); return; }
   // 패배한 웨이브는 막지 못한 것이므로 직전 웨이브까지만 기록한다
   const wave = won ? game.waveNumber : Math.max(0, game.waveNumber - 1);
@@ -940,6 +970,7 @@ function frame(ts) {
     if (game.status !== 'running') { ui.mythicOpen = false; ui.luckOpen = false; }
     // 졌을 때 한 판에 한 번, 광고 보고 이어하기(§103). 첫 전투·오늘의 도전은 빼고
     if (game.status !== 'running' && !finished && !continueAsk) {
+      if (game.status === 'lost') rankMark(game); // 랭킹에는 이어하기 전까지만 올린다(§140)
       if (game.first) finish();
       else if (canContinue(game) && !game.daily) { continueAsk = true; hud.showContinue(true); }
       // §111 광고 이어하기를 쓴 판에서 또 지면 💎20으로 한 번 더 (다이아가 있을 때만 묻는다)

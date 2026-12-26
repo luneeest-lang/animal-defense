@@ -15,7 +15,7 @@ function swap(file, from, to) {
 export function buildApp(out) {
   fs.rmSync(out, { recursive: true, force: true });
   fs.mkdirSync(out, { recursive: true });
-  for (const f of ['index.html', 'manifest.webmanifest', 'css', 'js', 'icons', 'audio']) fs.cpSync(path.join(root, f), path.join(out, f), { recursive: true });
+  for (const f of ['index.html', 'privacy.html', 'manifest.webmanifest', 'css', 'js', 'icons', 'audio']) fs.cpSync(path.join(root, f), path.join(out, f), { recursive: true });
   swap(path.join(out, 'index.html'), '<html lang="ko"', '<html lang="ko" data-platform="app"');
   swap(path.join(out, 'js/platform.js'), "'https://sdk.crazygames.com/crazygames-sdk-v3.js'", "''");
 }

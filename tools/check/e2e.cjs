@@ -1566,6 +1566,116 @@ async function flow(b, label, viewport, locale, url) {
     await sp.close();
   }
   },
+  async () => {
+  // 랭킹(§140). 진짜 서버와 같은 코드를 내 컴퓨터에서 돌린다(server/local.mjs)
+  const { serve } = await import('../../server/local.mjs');
+  const { kstDay } = await import('../../js/core/rank.js');
+  let ahead = 0;
+  const shot = (p, n) => (process.env.SHOT ? p.screenshot({ path: `${process.env.SHOT}/rank-${n}.png` }) : null);
+  const spill = (p, sel) => p.evaluate((q) => {
+    const box = document.querySelector(q).getBoundingClientRect();
+    return [...document.querySelectorAll(`${q} *`)].filter((e) => {
+      const r = e.getBoundingClientRect();
+      if (!r.width || e.closest('.n, .nm')) return false;
+      return e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline' || r.right > box.right + 1 || r.left < box.left - 1;
+    }).map((e) => e.className || e.id || e.tagName).slice(0, 5);
+  }, sel);
+  // 서버 주소가 없으면(지금) 탭이 없다. 개인정보 안내는 설정에서 열린다
+  for (const [loc, w] of [['ko-KR', 390], ['en-US', 320]]) {
+    const p = await b.newPage({ viewport: { width: w, height: 700 }, locale: loc });
+    await p.addInitScript(() => localStorage.setItem('td-tutorial', 'done'));
+    await p.goto(BASE); await p.waitForTimeout(700);
+    const hidden = await p.isHidden('#btn-rank');
+    await p.click('#btn-settings'); await p.waitForTimeout(250); await shot(p, `settings-${w}`);
+    await p.click('#btn-privacy'); await p.waitForTimeout(300); await shot(p, `privacy-${w}`);
+    const st = { hidden, open: await p.isVisible('#privacy'), top: await p.evaluate(() => Math.min(...['privacy-title', 'btn-close-privacy'].map((i) => document.getElementById(i).getBoundingClientRect().top)) >= 0 && document.querySelector('.privacy-pop').getBoundingClientRect().bottom <= innerHeight - 6), len: (await p.textContent('#privacy-body')).length, spill: await spill(p, '#privacy-body'), low: await lowContrast(p, '#privacy'), han: loc === 'en-US' ? await hangulIn(p) : [] };
+    await p.click('#btn-close-privacy');
+    check(`랭킹 ${loc}: 서버가 없으면 탭이 숨고, 개인정보 안내가 설정에서 열린다`, st.hidden && st.open && st.top && st.len > 500 && !st.spill.length && !st.low.length && !st.han.length && await p.isHidden('#privacy'), JSON.stringify(st));
+    await p.close();
+  }
+  for (const [loc, w, h] of [['ko-KR', 390, 844], ['en-US', 320, 640]]) {
+    const ko = loc === 'ko-KR';
+    const s = await serve({ port: 0, origins: new URL(BASE).origin, clock: () => Date.now() + ahead });
+    const p = await b.newPage({ viewport: { width: w, height: h }, locale: loc, timezoneId: 'Asia/Seoul' });
+    const perr = []; const sent = [];
+    p.on('pageerror', (e) => perr.push(e.message));
+    p.on('request', (r) => { if (r.url().includes('/v1/')) sent.push(new URL(r.url()).pathname.slice(4)); });
+    await p.route('**/js/data/server.js', (r) => r.fulfill({ contentType: 'text/javascript', body: `export const RANK_URL = 'http://localhost:${s.port}';` }));
+    await p.addInitScript((name) => {
+      localStorage.setItem('td-tutorial', 'done');
+      if (!localStorage.getItem('td-save-v1')) localStorage.setItem('td-save-v1', JSON.stringify({ version: 1, unlocked: 2, records: { meadow: { bestWave: 40, stars: 3 } }, collection: {}, dia: 5, name, att: { last: new Date().toLocaleDateString('sv-SE'), total: 1 } }));
+      // 저장된 판을 웨이브 8, 생명 1로 바꿔 빨리 끝나게 한다
+      if (sessionStorage.getItem('late')) {
+        sessionStorage.removeItem('late');
+        const run = JSON.parse(localStorage.getItem('td-run-v1'));
+        localStorage.setItem('td-run-v1', JSON.stringify({ ...run, waveNumber: 8, clearedWave: 8, lives: 1, past: 400, towers: [], traitChoice: null, cardChoices: null }));
+      }
+    }, ko ? '달이' : 'Moon');
+    await p.goto(BASE); await p.waitForTimeout(700); await shot(p, `lobby-${w}`);
+    const tabs = await p.evaluate(() => [...document.querySelectorAll('.tab-btn')].map((e) => [e.getBoundingClientRect().width, e.querySelector('.tab-name').scrollWidth <= e.querySelector('.tab-name').clientWidth + 1]));
+    check(`랭킹 ${loc}: 서버가 있으면 아래 탭이 5칸으로 고르게`, tabs.length === 5 && tabs.every(([tw, fit]) => fit && Math.abs(tw - tabs[0][0]) < 1.5), JSON.stringify(tabs));
+    await p.click('#btn-rank'); await p.waitForTimeout(400); await shot(p, `join-${w}`);
+    const before = sent.length;
+    const j = { spill: await spill(p, '#rank'), low: await lowContrast(p, '#rank'), han: ko ? [] : await hangulIn(p) };
+    // 닉네임: 나쁜 말은 못 쓴다
+    await p.click('.rk-rename'); await p.fill('#name-input', 'f.u.c.k'); await p.click('#btn-name-ok');
+    const bad = await p.textContent('#name-help'); await p.click('#btn-close-name');
+    check(`랭킹 ${loc}: 참가하기 전에는 아무것도 보내지 않고, 나쁜 닉네임은 막는다`, before === 0 && sent.length === 0 && /쓸 수 없는|cannot use/.test(bad) && !j.spill.length && !j.low.length && !j.han.length, JSON.stringify({ sent, bad, ...j }));
+    // 다른 사람 12명을 넣고 참가한다
+    const today = `day:${kstDay(Date.now())}`; const yest = `day:${kstDay(Date.now() - 86400000)}`;
+    const names = ko ? ['호랑해', '구름이', '보리차', '도토리왕', '솔방울', '밤톨이', '감자전', '콩떡', '가나다라마바사아자차', '참새', '랭커', ''] : ['Tigerlover', 'Cloud', 'Barley', 'Acorn King', 'Pinecone', 'Chestnut', 'Potato', 'Bean', 'WWWWWWWWWW', 'Sparrow', 'Ranker', ''];
+    const run = (sql, ...a) => s.env.DB.prepare(sql).bind(...a).run();
+    const leads = ['phoenix', 'gumiho', 'cheonma'];
+    for (let i = 0; i < 12; i++) {
+      await run('INSERT INTO players (pid, key_hash, name, lead, level) VALUES (?, ?, ?, ?, ?)', i + 1, `x${i}`, names[i], leads[i % 3], 30 - i);
+      for (const bd of [today, yest]) await run('INSERT INTO scores (board, pid, score, wave, at) VALUES (?, ?, ?, ?, ?)', bd, i + 1, 1940 - i * 45, 20, 1000 + i);
+    }
+    await p.click('.rk-go'); await p.waitForSelector('.rk-pod'); await p.waitForTimeout(300); await shot(p, `board-${w}`);
+    const v = await p.evaluate(() => ({ pod: document.querySelectorAll('.rk-pod .p').length, rows: document.querySelectorAll('.rk-l .rk-r').length, first: document.querySelector('.p1 .n').textContent, blank: document.querySelector('.rk-l .rk-r:last-child .nm').firstChild.textContent, me: document.querySelector('.rk-mine').getBoundingClientRect().bottom <= innerHeight && document.querySelector('.rk-links').getBoundingClientRect().bottom <= innerHeight }));
+    const q = { spill: await spill(p, '#rank'), low: await lowContrast(p, '#rank'), han: ko ? [] : await hangulIn(p) };
+    check(`랭킹 ${loc}: 1~3위 단상, 4위부터 줄, 내 줄이 늘 보인다`, v.pod === 3 && v.rows === 9 && v.first === names[0] && /신수단장|Squad Leader/.test(v.blank) && v.me && !q.spill.length && !q.low.length && !q.han.length, JSON.stringify({ ...v, ...q }));
+    // 신고
+    await p.click('.rk-pod .p2'); await p.waitForTimeout(200); await shot(p, `report-${w}`); await p.click('#confirm-ok'); await p.waitForTimeout(300);
+    check(`랭킹 ${loc}: 점수가 없으면 신고하지 못한다고 알린다`, /점수를 올린 뒤|after you have/.test(await p.textContent('#rank-msg')));
+    await p.click('[data-tab="endless"]'); await p.waitForTimeout(500); await shot(p, `endless-${w}`);
+    const e = { txt: await p.textContent('#rank-body'), spill: await spill(p, '#rank') };
+    check(`랭킹 ${loc}: 무한 도전은 비어 있으면 그렇게 알린다`, /아직 아무도|No one yet/.test(e.txt) && !e.spill.length, JSON.stringify(e.spill));
+    await p.click('#btn-close-rank');
+    // 오늘의 도전을 시작하고, 이어하기로 돌아와 진다 → 점수가 올라간다
+    {
+      await p.click('#daily-banner'); await p.waitForTimeout(200); await p.click('#btn-daily-go'); await p.waitForTimeout(600);
+      await p.click('#btn-summon'); await p.waitForTimeout(400);
+      const kept = await p.evaluate(() => { sessionStorage.setItem('late', '1'); return JSON.parse(localStorage.getItem('td-run-v1')).ticket ?? ''; });
+      ahead = 700000;
+      await p.reload(); await p.waitForTimeout(600);
+      await p.click('#btn-continue'); await p.waitForTimeout(300); await p.click('#btn-wave');
+      await p.waitForSelector('#result:not([hidden])', { timeout: 60000 }); await p.waitForTimeout(600);
+      ahead = 0;
+      const mine = await s.env.DB.prepare('SELECT s.score, s.wave, p.pid, p.name FROM scores s JOIN players p USING (pid) WHERE p.pid > 12').first();
+      check(`랭킹 ${loc}: 이어하기를 거친 오늘의 도전 점수가 올라간다`, kept.startsWith(today) && mine?.wave === 8 && mine.score === 400 && mine.name === (ko ? '달이' : 'Moon'), JSON.stringify({ kept: kept.slice(0, 14), mine }));
+      // 어제 2위였다면 보상을 한 번 받는다
+      if (mine) await run('INSERT INTO scores (board, pid, score, wave, at) VALUES (?, ?, ?, ?, ?)', yest, mine.pid, 1920, 20, 5);
+      ahead = 3700000; // 자정 바로 뒤에 돌려도 보상이 열려 있게
+      await p.click('#btn-result-menu'); await p.waitForTimeout(400); await p.click('#btn-rank'); await p.waitForSelector('.rk-got, .rk-wait'); await p.waitForTimeout(300); await shot(p, `reward-${w}`);
+      const dot = await p.isVisible('#btn-rank .new-dot');
+      const r = { spill: await spill(p, '#rank'), low: await lowContrast(p, '#rank') };
+      const dia = () => p.evaluate(() => JSON.parse(localStorage.getItem('td-save-v1')).dia);
+      const d0 = await dia();
+      await p.click('.rk-got .btn'); await p.waitForTimeout(200);
+      check(`랭킹 ${loc}: 끝난 순위의 보상을 한 번만 받는다`, dot && await dia() === d0 + 30 && await p.locator('.rk-got').count() === 0 && await p.isHidden('#btn-rank .new-dot') && !r.spill.length && !r.low.length, JSON.stringify({ dot, d0, d1: await dia(), ...r }));
+      ahead = 0;
+      await p.click('.rk-leave'); await p.waitForTimeout(150); await p.click('#confirm-ok'); await p.waitForTimeout(400);
+      const gone = await s.env.DB.prepare('SELECT COUNT(*) AS n FROM players WHERE pid > 12').first();
+      check(`랭킹 ${loc}: 나가면 서버와 기기에서 지워진다`, gone.n === 0 && await p.evaluate(() => localStorage.getItem('td-rank')) === null && await p.isVisible('.rk-go'));
+      await p.click('.rk-go'); await p.waitForTimeout(300);
+    }
+    // 연결이 끊기면
+    await p.route('**/v1/**', (x) => x.abort());
+    await p.click('[data-tab="day"]').catch(() => {}); await p.click('#btn-close-rank'); await p.click('#btn-rank'); await p.waitForSelector('.rk-again'); await shot(p, `offline-${w}`);
+    check(`랭킹 ${loc}: 연결이 안 되면 다시 불러오기를 보여 주고 오류가 없다`, perr.length === 0, perr.slice(0, 2).join(' '));
+    await p.close(); s.close();
+  }
+  },
   ];
   // E2E_ONLY=글자: 그 글자가 든 묶음만 돌린다
   if (process.env.E2E_ONLY) parts.splice(0, parts.length, ...parts.filter((f) => String(f).includes(process.env.E2E_ONLY)));
