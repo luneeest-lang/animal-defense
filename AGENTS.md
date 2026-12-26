@@ -73,6 +73,8 @@ ffmpeg -y -ss 1 -i promo/_raw.webm -t 17 -vf scale=1080:1620:flags=neighbor -c:v
 
 # 스토어 스크린샷 8장 × 한·영 × 크기 3가지 → promo/store/<언어>/ (서버 필요, §141)
 node tools/promo/store.cjs promo/store          # 하나만: ... promo/store ko battle
+# 플레이스토어 대표 이미지 1024x500 한·영 → promo/store/<언어>/feature-1024x500.png (서버 필요, §142)
+node tools/promo/feature.cjs promo/store
 python3 tools/promo/store_text.py               # 스토어 소개 글(promo/STORE.md) 글자 수 검사
 
 # 파일 하나짜리 게임 (약 750KB) 과 zip (69개 파일)
