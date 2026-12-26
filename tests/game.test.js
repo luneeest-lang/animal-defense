@@ -7,7 +7,7 @@ import { createEnemy } from '../js/core/enemies.js';
 import {
   CONFIG, createGame, addTower, summonCost, emptyCells, summonTower, canMerge, mergeTowers,
   sellTower, callNextWave, step, upgradeCost, upgradeAnimal, chooseCard,
-  mapHpMult,
+  mapHpMult, spawnEnemy,
 } from '../js/core/game.js';
 
 // 배치·합성·전투 규칙은 좌표가 정해진 옛 가로 맵으로 확인한다(tests/fixtures.js)
@@ -413,6 +413,19 @@ test('맵의 체력 배율이 스폰되는 몬스터와 분열체 새끼에 적�
   step(g2, 0.05);
   const mini = createEnemy(0, 'mini', 1).maxHp * mapHpMult(hard, 1);
   assert.deepEqual(g2.enemies.map((e) => e.maxHp), [mini, mini]);
+});
+
+test('판의 흐름(§136): 10웨이브 전은 20% 약하게, 그 뒤로 끊기지 않고 세져 20웨이브부터 가장 세다. 첫 보스만 더 약하다', () => {
+  for (const map of MAPS) {
+    const plain = { ...map, pace: undefined };
+    const rate = (w) => mapHpMult(map, w) / mapHpMult(plain, w);
+    for (let w = 1; w <= 9; w++) assert.ok(Math.abs(rate(w) - 0.8) < 1e-9, `${map.id} ${w}`);
+    for (let w = 10; w <= 20; w++) assert.ok(rate(w) > rate(w - 1) && rate(w) - rate(w - 1) < 0.1, `${map.id} ${w}`);
+    assert.ok(rate(20) >= 1.3 && Math.abs(rate(30) - rate(20)) < 1e-9);
+    const hp = (m, type, w) => spawnEnemy(createGame(m), type, w).maxHp;
+    assert.ok(Math.abs(hp(map, 'boss', 5) / hp(plain, 'boss', 5) - 0.8 * 0.65) < 1e-9);
+    assert.ok(Math.abs(hp(map, 'slimeKing', 10) / hp(plain, 'slimeKing', 10) - rate(10)) < 1e-9);
+  }
 });
 
 test('합성 결과는 5종 중 무작위 동물의 다음 단계다', () => {

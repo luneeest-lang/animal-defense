@@ -7,10 +7,15 @@
 // look: 맵 그림(ui/minhwaBoard.js). ground 땅(물) 두 색, lane 길 자국, water 물길인지, top 발판 체크 두 색, side 발판 옆면, seam 재질 결(stone·earth·plank), props 맨 아랫줄 빈 땅 장식(rock·pine·reed)
 import { fillBlocks } from '../core/path.js';
 
+// 판의 흐름(§136, core/game.js mapHpMult): 10웨이브 전은 20% 약하게, 그 뒤로 조금씩 세져 20웨이브부터 late배.
+// 첫 보스(5웨이브)는 거기에 firstBoss배 더
+const pace = (late) => ({ early: 0.8, firstBoss: 0.65, late });
+
 export const MAPS = [
   // 초급 돌산: 길이 가장 길고 많이 꺾인다
   {
     id: 'meadow',
+    pace: pace(1.4),
     name: '초급',
     place: '돌산',
     theme: 'minhwa',
@@ -33,6 +38,7 @@ export const MAPS = [
   },
   {
     id: 'forest',
+    pace: pace(1.4),
     name: '중급',
     place: '숲',
     theme: 'minhwa',
@@ -56,6 +62,7 @@ export const MAPS = [
   // 고급 바다: 물길. 먹구멍(소용돌이)이 판 안쪽에 있기도 하다
   {
     id: 'canyon',
+    pace: pace(1.4),
     name: '고급',
     place: '바다',
     theme: 'minhwa',
@@ -79,6 +86,7 @@ export const MAPS = [
   // 최상급 설산(§91): 고급을 깨면 열린다. 눈 덮인 땅, 설산 전용 몬스터·보스(core/waves.js map.waves)
   {
     id: 'snow',
+    pace: pace(1.5),
     name: '최상급',
     place: '설산',
     theme: 'minhwa',

@@ -377,15 +377,22 @@ function updateGrowth(game, dt) {
 // 맵 난이도(체력 배율)는 첫 웨이브부터 바로 다 걸지 않고 HP_RAMP_WAVES 웨이브 동안 서서히 올린다.
 // 어려운 맵에서 소환·합성 운이 나쁘면 2~3웨이브에 바로 지던 것을 줄인다.
 const HP_RAMP_WAVES = 8;
+// 판의 흐름(§136): map.pace = { early, late }. 10웨이브 전은 early배로 약하게, 10웨이브부터 조금씩 세져 PACE_FULL 웨이브부터 late배.
+// 첫 보스(5웨이브)는 신수가 나오기 전이라 firstBoss배로 한 번 더 낮춘다
+const PACE_EARLY = 9;
+const PACE_FULL = 20;
 export function mapHpMult(map, waveNumber) {
   const m = map.hpMult ?? 1;
-  return 1 + (m - 1) * Math.min(1, waveNumber / HP_RAMP_WAVES);
+  const { early, late } = map.pace ?? { early: 1, late: 1 };
+  const k = Math.min(1, Math.max(0, (waveNumber - PACE_EARLY) / (PACE_FULL - PACE_EARLY)));
+  return (1 + (m - 1) * Math.min(1, waveNumber / HP_RAMP_WAVES)) * (early + (late - early) * k);
 }
 
 // 몬스터를 길 위 dist 지점에 만든다. 맵 체력 배율과 보스 능력을 함께 정한다.
 export function spawnEnemy(game, type, waveNumber, dist = 0) {
   const rule = ruleOf(game);
-  const ruleHp = (rule.hpMult ?? 1) * (isBoss(type) ? rule.bossHpMult ?? 1 : 1);
+  const firstBoss = isBoss(type) && waveNumber <= PACE_EARLY ? game.map.pace?.firstBoss ?? 1 : 1;
+  const ruleHp = (rule.hpMult ?? 1) * (isBoss(type) ? rule.bossHpMult ?? 1 : 1) * firstBoss;
   const e = createEnemy(game.nextId++, type, waveNumber, mapHpMult(game.map, waveNumber) * ruleHp);
   e.dist = dist;
   if (ENEMIES[type].golden) {
