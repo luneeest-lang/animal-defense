@@ -803,6 +803,43 @@ async function flow(b, label, viewport, locale, url) {
   }
   },
   async () => {
+  // 이번 주 임무(§139): 큰 상자 안내, 주마다 바뀌는 3개, 로비 단추의 이번 주 점수
+  for (const loc of ['ko-KR', 'en-US']) {
+    const wp = await b.newPage({ viewport: { width: 320, height: 640 }, locale: loc });
+    const werr = []; wp.on('pageerror', (e) => werr.push(e.message));
+    await wp.addInitScript(() => {
+      localStorage.setItem('td-tutorial', 'done');
+      const day = new Date().toLocaleDateString('sv-SE');
+      const d = new Date(`${day}T00:00:00Z`); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+      if (!localStorage.getItem('td-save-v1')) localStorage.setItem('td-save-v1', JSON.stringify({ version: 1, unlocked: 2, records: { meadow: { bestWave: 40, stars: 3 } }, collection: {}, att: { last: day, total: 1 },
+        quest: { day: { key: day, prog: [1, 0, 0, 0, 0], got: 1, ch: 0 }, week: { key: d.toISOString().slice(0, 10), prog: [5, 10, 9999, 9999, 9999], got: 3, ch: 1, v: 2 } } }));
+    });
+    await wp.goto(BASE); await wp.waitForTimeout(800);
+    const tag = () => wp.textContent('#btn-quest .rail-time');
+    const before = await tag();
+    const hits = await wp.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(); const x = r('#btn-quest .rail-time'); const y = r('#btn-quest .rail-name'); const z = r('#btn-quest .rail-tag'); return x.bottom > y.top + 1 || z.bottom > x.top + 1; });
+    await wp.click('#btn-quest'); await wp.waitForTimeout(300);
+    await wp.click('#quest-tabs [data-tab="day"]'); const dayHid = await wp.isHidden('#quest-big');
+    await wp.click('#quest-tabs [data-tab="week"]'); await wp.waitForTimeout(150);
+    if (process.env.SHOT) await wp.screenshot({ path: `${process.env.SHOT}/week-${loc}.png` });
+    const big = (await wp.textContent('#quest-big')).replace(/\s+/g, ' ');
+    const fresh = await wp.locator('#quest-list .wk-new').count();
+    const low = await lowContrast(wp, '#quest'); const han = loc === 'en-US' ? await hangulIn(wp) : [];
+    const fit = await wp.evaluate(() => { const o = document.querySelector('#quest-big').getBoundingClientRect(); const p = document.querySelector('#quest-pts').getBoundingClientRect(); const c = [...document.querySelectorAll('.pts-chest small')].map((e) => e.getBoundingClientRect());
+      return { gap: p.top - o.bottom, side: [...document.querySelectorAll('#quest-big *, .pts-chest small, .wk-new')].some((e) => { const r = e.getBoundingClientRect(); return r.right > innerWidth - 12 || r.left < 12; }), chest: c.some((x, i) => i && x.left < c[i - 1].right + 2) }; });
+    await wp.click('#btn-quest-all'); await wp.waitForTimeout(200);
+    if (process.env.SHOT) await wp.screenshot({ path: `${process.env.SHOT}/week-got-${loc}.png` });
+    const sv = await wp.evaluate(() => JSON.parse(localStorage.getItem('td-save-v1')));
+    const got = await wp.evaluate(() => document.querySelector('#quest-big').classList.contains('got'));
+    const lowG = await lowContrast(wp, '#quest');
+    await wp.click('#btn-close-quest'); await wp.waitForTimeout(100); const after = await tag();
+    check(`이번 주 임무 ${loc}: 큰 상자 💎50·카드 5장·열쇠 20, '이번 주만' 3개, 로비 점수 40→100(320 폭)`,
+      before === '40/100' && after === '100/100' && !hits && dayHid && /50.*×5.*20/.test(big) && fresh === 3 && fit.gap >= 6 && !fit.side && !fit.chest && got && sv.dia === 60 && sv.keys.n === 70 && low.length === 0 && lowG.length === 0 && han.length === 0 && werr.length === 0,
+      JSON.stringify({ before, after, hits, dayHid, big, fresh, fit, got, dia: sv.dia, keys: sv.keys?.n, low, lowG, han, werr }));
+    await wp.close();
+  }
+  },
+  async () => {
   // 임무·오늘의 상점·모두 받기(§119)
   for (const [loc, label] of [['ko-KR', '한국어'], ['en-US', '영어']]) {
     const qp = await b.newPage({ viewport: { width: 320, height: 640 }, locale: loc });

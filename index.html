@@ -77,7 +77,7 @@
           <!-- 출석 보상(§102): 하루 한 번, 받을 게 있으면 빨간 점 -->
           <button id="btn-att" class="rail-btn" type="button"><span class="rail-ico">📅</span><span class="rail-name" data-i18n="lobby.att">출석</span><span class="rail-dot" hidden></span></button>
           <!-- 임무(§114, §119): 오늘 5개·이번 주 5개, 받을 게 있으면 숫자 -->
-          <button id="btn-quest" class="rail-btn" type="button"><span class="rail-ico">📋</span><span class="rail-name" data-i18n="lobby.quest">임무</span><span class="rail-tag" hidden></span></button>
+          <button id="btn-quest" class="rail-btn" type="button"><span class="rail-ico">📋</span><span class="rail-name" data-i18n="lobby.quest">임무</span><span class="rail-time"></span><span class="rail-tag" hidden></span></button>
           <button id="btn-lead" class="rail-btn" type="button"><span class="rail-ico">🐎</span><span class="rail-name" data-i18n="lobby.lead">신수 바꾸기</span></button>
         </div>
         <button id="lead-name" class="lead-name" type="button"></button>
@@ -186,6 +186,8 @@
             <button type="button" class="shop-tab on" data-tab="day" data-i18n="quest.tab.day">오늘</button>
             <button type="button" class="shop-tab" data-tab="week" data-i18n="quest.tab.week">이번 주</button>
           </div>
+          <!-- 이번 주 큰 상자(§139): 이번 주 탭에서만 -->
+          <div id="quest-big" class="wk-big" hidden></div>
           <div id="quest-pts" class="pts"></div>
           <div id="quest-list"></div>
           <button id="btn-quest-all" class="btn primary big-btn allget" type="button" data-i18n="quest.all" hidden>모두 받기</button>

@@ -78,7 +78,7 @@ export function createHud(root, handlers) {
     btnMaps: $('btn-maps'), mapPop: $('map-pop'), btnCloseMaps: $('btn-close-maps'), btnMapOk: $('btn-map-ok'),
     leadPop: $('lead-pop'), leadList: $('lead-list'), btnCloseLead: $('btn-close-lead'), btnLead: $('btn-lead'), btnProf: $('btn-prof'),
     leadName: $('lead-name'), profAv: root.querySelector('#btn-prof .prof-av'), btnEndless: $('btn-endless'), btnQuest: $('btn-quest'), questTag: root.querySelector('#btn-quest .rail-tag'), quest: $('quest'), questList: $('quest-list'),
-    questTabs: $('quest-tabs'), questPts: $('quest-pts'), questMsg: $('quest-msg'), btnQuestAll: $('btn-quest-all'), btnCloseQuest: $('btn-close-quest'),
+    questTabs: $('quest-tabs'), questPts: $('quest-pts'), questBig: $('quest-big'), questWeek: root.querySelector('#btn-quest .rail-time'), questMsg: $('quest-msg'), btnQuestAll: $('btn-quest-all'), btnCloseQuest: $('btn-close-quest'),
     btnAtt: $('btn-att'), attDot: root.querySelector('#btn-att .rail-dot'), att: $('att'), attGrid: $('att-grid'), attSum: $('att-sum'), attMsg: $('att-msg'),
     btnAttClaim: $('btn-att-claim'), btnAttAd: $('btn-att-ad'),
     continuePop: $('continue-pop'), btnAdContinue: $('btn-ad-continue'), btnDiaContinue: $('btn-dia-continue'), continueText: root.querySelector('#continue-pop .continue-text'), continueMsg: $('continue-msg'), btnContinueNo: $('btn-continue-no'), btnCloseAtt: $('btn-close-att'),
@@ -443,13 +443,15 @@ export function createHud(root, handlers) {
     const n = questReadyCount(save, day);
     el.questTag.hidden = !n;
     el.questTag.textContent = String(n);
+    const w = questInfo(save, day, 'week'); // 이번 주 점수(§139)
+    el.questWeek.textContent = `${w.points}/${w.max}`;
   }
   const questLeft = () => {
     const d = questTab === 'week' ? weekDaysLeft() : 0;
     return t('quest.left', { time: d ? t('quest.dh', { d, h: Number(timeLeft().slice(0, 2)) }) : timeLeft() });
   };
   const tickQuest = () => { const n = el.questPts.querySelector('.pts-left b'); if (n) n.textContent = questLeft(); };
-  const chestText = (c) => (c.coins ? `🔘${c.coins}` : c.dia ? `💎${c.dia}` : c.mythic ? `${iconOf('phoenix')}×${c.mythic}` : t('quest.cards', { n: c.spirit }));
+  const chestText = (c) => (c.big ? t('quest.big') : c.coins ? `🔘${c.coins}` : c.dia ? `💎${c.dia}` : c.mythic ? `${iconOf('phoenix')}×${c.mythic}` : t('quest.cards', { n: c.spirit }));
   function renderQuest(msg = '') {
     const info = questInfo(questSave, questDay, questTab);
     for (const tab of el.questTabs.children) {
@@ -457,6 +459,13 @@ export function createHud(root, handlers) {
       tab.classList.toggle('on', on);
       tab.setAttribute('aria-selected', String(on));
       tab.classList.toggle('has-new', questReadyCount(questSave, questDay, tab.dataset.tab) > 0);
+    }
+    const big = info.chests.find((c) => c.big);
+    el.questBig.hidden = !big;
+    el.questBig.classList.toggle('got', !!big?.got);
+    if (big) {
+      el.questBig.innerHTML = iconize(`<span class="wk-ico">${big.got ? '✔' : '🎁'}</span><div><b>${t(big.got ? 'quest.bigGot' : 'quest.bigHow')}</b>`
+        + `<div class="wk-rw"><span>💎${big.dia}</span><span>${iconOf('phoenix')}×${big.mythic}</span><span>🔑${big.keys}</span></div></div>`);
     }
     el.questPts.innerHTML = iconize(`<div class="pts-hd"><span>${t(`quest.score.${questTab}`, { n: info.points, max: info.max })}</span><span class="pts-left">⏱<b>${questLeft()}</b></span></div>`
       + `<div class="pts-track"><i style="width:${(info.points / info.max) * 100}%"></i>`
@@ -475,7 +484,7 @@ export function createHud(root, handlers) {
         : q.done ? `<button type="button" class="btn primary ach-claim">${t('ach.claim')}<small>${pt}</small></button>`
           : `<span class="ach-rw">${pt}</span>`;
       row.innerHTML = iconize(`<span class="ach-icon">${q.icon}</span><div class="ach-info">`
-        + `<div class="dex-name">${t(`quest.${q.id}`, { goal: q.goal })}</div>`
+        + `<div class="dex-name">${t(`quest.${q.id}`, { goal: q.goal })}${q.fresh ? `<span class="wk-new">${t('quest.fresh')}</span>` : ''}</div>`
         + `<div class="dex-bar"><span style="width:${(q.have / q.goal) * 100}%"></span></div>`
         + `<div class="dex-sub">${q.have}/${q.goal}</div></div>${side}`);
       row.querySelector('.ach-claim')?.addEventListener('click', () => handlers.onQuest?.('claim', questTab, i));

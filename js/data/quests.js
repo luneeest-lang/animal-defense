@@ -16,16 +16,26 @@ export const DAY_POOL = [
   { id: 'feeds', icon: '🌰', goal: 5 },
   { id: 'upgrades', icon: '⚡', goal: 5 },
 ];
-// 이번 주: 늘 같은 5개, 월요일에 새로
-export const WEEK_QUESTS = [
+// 이번 주(§139): 앞의 2개는 늘 있고, 3개를 주마다 이 목록에서 고른다. 월요일에 새로. 목표는 열 판쯤 하면 닿는 크기
+export const WEEK_FIXED = [
   { id: 'days', icon: '📅', goal: 5 },
   { id: 'plays', icon: '▶️', goal: 10 },
-  { id: 'kills', icon: '⚔️', goal: 3000 },
-  { id: 'mythics', icon: '🔥', goal: 5 },
+];
+export const WEEK_POOL = [
+  { id: 'wins', icon: '🏆', goal: 3 },
+  { id: 'waves', icon: '🚩', goal: 250 },
+  { id: 'kills', icon: '⚔️', goal: 4000 },
+  { id: 'bosses', icon: '☠️', goal: 40 },
+  { id: 'golden', icon: '🪙', goal: 5 },
+  { id: 'summons', icon: '✨', goal: 600 },
+  { id: 'merges', icon: '🌀', goal: 400 },
+  { id: 'mythics', icon: '🔥', goal: 8 },
+  { id: 'feeds', icon: '🌰', goal: 30 },
+  { id: 'upgrades', icon: '⚡', goal: 30 },
   { id: 'daily', icon: '🎯', goal: 3 },
 ];
 export const QUEST_COUNT = 5;
 export const QUEST_POINT = 20; // 임무 하나
-// 점수 상자: coins 골드, spirit 정령 카드, mythic 신수 카드, dia 다이아
+// 점수 상자: coins 골드, spirit 정령 카드, mythic 신수 카드, dia 다이아, keys 열쇠, big 큰 상자(창 위에 따로 보여 준다)
 export const DAY_CHESTS = [{ points: 40, coins: 75 }, { points: 60, spirit: 3 }, { points: 100, dia: 5 }];
-export const WEEK_CHESTS = [{ points: 40, coins: 300 }, { points: 60, mythic: 3 }, { points: 100, dia: 20 }];
+export const WEEK_CHESTS = [{ points: 40, coins: 500 }, { points: 60, dia: 10 }, { points: 100, dia: 50, mythic: 5, keys: 20, big: true }];
